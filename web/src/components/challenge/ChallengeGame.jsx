@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   challengeList, challengeMine, challengeStandings, challengeWomCompetition,
   challengeJoin, challengeLeave, challengeDeclare, challengeTick, womPulse,
@@ -59,6 +60,8 @@ export default function ChallengeGame({
 
   const [rsn, setRsn] = useState('');
   const [figure, setFigure] = useState('');
+  // Which evidence sheet is open: 'start', 'finish', or null for neither.
+  const [proofOpen, setProofOpen] = useState(null);
 
   const isOpen = game.status === 'setup' || game.status === 'placement';
   const isActive = game.status === 'active';
@@ -142,7 +145,7 @@ export default function ChallengeGame({
     signedUrls(shotPaths.split('|'))
       .then((map) => { if (live) setShotUrls(map); })
       // A shot that will not sign is one broken picture, not a broken page:
-      // ShotBox says so in place of the link and the rest of the screen stays.
+      // ShotLink says so in place of the link and the rest of the screen stays.
       .catch(() => { if (live) setShotUrls({}); });
     return () => { live = false; };
   }, [shotPaths]);
@@ -267,7 +270,7 @@ export default function ChallengeGame({
     () => uploadChallengeShot({
       gameId: game.id, entryId: mine?.entry_id, phase, file, note,
     }),
-    phase === 'start' ? 'Start shot added.' : 'Finish shot added.',
+    phase === 'start' ? 'Starting evidence submitted.' : 'Finishing evidence submitted.',
   );
 
   const startShots = (mine?.evidence ?? []).filter((e) => e.phase === 'start');
@@ -846,39 +849,41 @@ export default function ChallengeGame({
 
             {setup?.declared_label && (
               <>
-                <h3 className="shots-head">The shots behind it</h3>
-                <p className="muted shots-intro">
-                  The site cannot read a screenshot, so these are what make the
-                  number checkable. One from before you started and one from
-                  when you finished — drag it in, paste it, or pick it off your
-                  machine.
-                </p>
-
-                <div className="shot-boxes">
-                  <ShotBox
-                    phase="start"
-                    title="Before you started"
-                    hint="Whatever the number is counted from — the bank, the log, the collection."
+                <h3 className="shots-head">Evidence</h3>
+                <div className="proof-tiles">
+                  <ProofTile
+                    step={1}
+                    title="Starting evidence"
+                    todo="Screenshot before you begin"
                     shots={startShots}
-                    urls={shotUrls}
-                    max={MAX_EVIDENCE}
-                    busy={busy}
                     closed={isFinished}
-                    onAdd={addShot}
+                    onOpen={() => setProofOpen('start')}
                   />
-                  <ShotBox
-                    phase="finish"
-                    title="When you finished"
-                    hint="The same thing at the end. The difference between the two is what gets checked."
+                  <ProofTile
+                    step={2}
+                    title="Finishing evidence"
+                    todo="Screenshot when you are done"
                     shots={finishShots}
-                    urls={shotUrls}
-                    max={MAX_EVIDENCE}
-                    busy={busy}
                     closed={isFinished}
-                    onAdd={addShot}
+                    onOpen={() => setProofOpen('finish')}
                   />
                 </div>
               </>
+            )}
+
+            {proofOpen && (
+              <ProofDialog
+                phase={proofOpen}
+                label={setup?.declared_label ?? 'number'}
+                shots={proofOpen === 'start' ? startShots : finishShots}
+                urls={shotUrls}
+                max={MAX_EVIDENCE}
+                busy={busy}
+                closed={isFinished}
+                error={error}
+                onAdd={addShot}
+                onClose={() => setProofOpen(null)}
+              />
             )}
           </section>
         )}
@@ -899,121 +904,267 @@ export default function ChallengeGame({
 }
 
 /**
- * One phase's shot: the one that counts, and the way to replace it.
+ * One half of the evidence, as a single line: what it is, and whether it is in.
  *
- * WHY TWO OF THESE, rather than the one form with a Start/Finish dropdown that
- * this replaced. The dropdown existed only because a single form served two
- * lists, so adding a finish shot meant setting a mode, typing a link, and then
- * working out which of two lists further up the page had grown by one. A box
- * per phase deletes the control and the hunt together: what you add turns up
- * in the box you added it to.
+ * WHY A TILE AND NOT THE FORM. Each half used to be a box holding a hint, the
+ * picture, a note field and its buttons -- all of it on screen all week, for
+ * something a player does twice. What they need to see the rest of the time is
+ * one fact per half: in, or not yet. So that is all the tile says. The
+ * instructions and the drop zone live behind it, in a sheet with room to
+ * explain them.
  *
- * WHY ONE SHOT, where this drew five numbered slots. The cap was never an ask
- * for five -- challenge_max_evidence() allows a handful so that a picture
- * cropped wrong can be taken again, and says so -- but a box headed "0 of 5"
- * beside an empty list reads as a demand for five. A loot tracker needs one
- * picture. So one shows, and the second try is a Replace rather than four
- * slots standing empty under it.
- *
- * Replace SUPERSEDES; it does not delete. Evidence is immutable for players on
- * purpose -- 0021 grants no delete policy and says why -- so an earlier try
- * stays where an organiser can still open it, folded away rather than gone.
- *
- * STAGED, THEN SENT. A dropped file sits in the box until a second press,
- * which is the only moment a player can change their mind: once it is up it is
- * up. It also means a picture dropped on the wrong box is not permanently
- * filed against the wrong half of the event. Same rule, same reason, as the
- * tile uploader.
+ * Numbered, because the order is the point: a finish shot with no start shot
+ * behind it proves nothing.
  */
-function ShotBox({ phase, title, hint, shots, urls, max, busy, closed, onAdd }) {
+function ProofTile({ step, title, todo, shots, closed, onOpen }) {
+  const current = shots.length ? shots[shots.length - 1] : null;
+  const state = proofState(current, closed);
+  return (
+    <button type="button" className={`proof-tile ${state}`} onClick={onOpen}>
+      <span className="proof-step" aria-hidden="true">{current ? '✓' : step}</span>
+      <span className="proof-tile-text">
+        <span className="proof-tile-title">{title}</span>
+        <span className="proof-tile-sub">
+          {current ? (current.note || 'Screenshot added') : closed ? 'The event has ended' : todo}
+        </span>
+      </span>
+      <ProofStatus state={state} />
+      <span className="proof-chevron" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+const proofState = (current, closed) => (current ? 'done' : closed ? 'missed' : 'todo');
+
+function ProofStatus({ state }) {
+  const text = { done: 'Submitted', todo: 'Not submitted yet', missed: 'Not submitted' }[state];
+  return <span className={`pill proof-status ${state}`}>{text}</span>;
+}
+
+/* What each half is for and how to make it, in the player's words. `label` is
+   the event's own name for the number, lower-cased: "loot value". */
+const PROOF_COPY = {
+  start: {
+    title: 'Starting evidence',
+    what: (label) => `The "before" picture. Your ${label} is measured from what this shows.`,
+    open: (label) => `Before you start, open whatever shows your ${label} right now: the RuneLite loot tracker, your bank, or the collection log.`,
+  },
+  finish: {
+    title: 'Finishing evidence',
+    what: (label) => `The "after" picture. An organiser compares it with your starting evidence: the difference between the two is your ${label}.`,
+    open: () => 'When you are done, open the same screen you used for your starting evidence.',
+  },
+};
+
+/**
+ * The sheet behind a tile: what this picture is, how to take it, and where it
+ * goes.
+ *
+ * STAGED, THEN SENT, as before. A dropped file sits in the sheet until Submit,
+ * which is the only moment a player can change their mind: once it is up it is
+ * up. Replace SUPERSEDES rather than deletes -- evidence is immutable for
+ * players on purpose (0021 grants no delete policy) -- so an earlier try stays
+ * where an organiser can open it, folded away.
+ *
+ * ONE SHOT SHOWS, not a row of slots. challenge_max_evidence() allows a handful
+ * so that a picture cropped wrong can be taken again; it is not an ask for five.
+ *
+ * PASTE WORKS ANYWHERE IN THE SHEET. On the page there were two drop zones, so
+ * the paste listener had to sit on each one and the player had to click the
+ * right one first. In here there is only one place a picture can go, so a
+ * fresh Win+Shift+S lands with a plain Ctrl+V, wherever focus is.
+ */
+function ProofDialog({ phase, label, shots, urls, max, busy, closed, error, onAdd, onClose }) {
+  const copy = PROOF_COPY[phase];
+  const thing = label.toLowerCase();
   const [file, setFile] = useState(null);
   const [note, setNote] = useState('');
   const [replacing, setReplacing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const panelRef = useRef(null);
 
-  /* The server hands these back ordered by added_at, in both the player's
-     entry and the organiser's review list, so the last one is the newest --
-     and the newest is the one the player meant. */
   const current = shots.length ? shots[shots.length - 1] : null;
   const earlier = shots.slice(0, -1);
   const full = shots.length >= max;
   const asking = !closed && !full && (!current || replacing);
+  const state = proofState(current, closed);
 
-  const clear = () => { setFile(null); setNote(''); setReplacing(false); };
+  // Not while a picture is going up: closing mid-upload would hide the error
+  // if it failed, and the player would think it had gone.
+  const close = useCallback(() => { if (!busy) onClose(); }, [busy, onClose]);
 
-  return (
-    <section className="shot-box">
-      <header className="shot-box-head">
-        <h4>{title}</h4>
-      </header>
-      <p className="muted shot-box-hint">{hint}</p>
+  useEffect(() => {
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [close]);
 
-      {current ? (
-        <p className="shot-current">
-          <ShotLink shot={current} urls={urls} label="The picture" />
-          {current.note && <span className="muted"> — {current.note}</span>}
-        </p>
-      ) : !asking && (
-        <p className="muted shot-box-empty">Nothing here yet.</p>
-      )}
+  useEffect(() => {
+    if (!asking) return undefined;
+    function onPaste(e) {
+      // The drop zone takes its own paste first and says so.
+      if (busy || e.defaultPrevented) return;
+      const picked = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      if (picked) { e.preventDefault(); setFile(picked); }
+    }
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [asking, busy]);
 
-      {/* Folded away rather than listed beside the one that counts: these are
-          the tries that did not come out, and an organiser only wants them
-          when the current one does not settle it. */}
-      {earlier.length > 0 && (
-        <details className="shot-earlier">
-          <summary>
-            {earlier.length === 1 ? 'An earlier try' : `${earlier.length} earlier tries`}
-          </summary>
-          <ol className="shot-list">
-            {earlier.map((s, i) => (
-              <li key={s.id}>
-                <ShotLink shot={s} urls={urls} label={`Try ${i + 1}`} />
-                {s.note && <span className="muted"> — {s.note}</span>}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+  // Into the drop zone when there is one to fill, otherwise onto Close.
+  useEffect(() => {
+    const panel = panelRef.current;
+    (panel?.querySelector('.shot-drop') ?? panel?.querySelector('.proof-close'))?.focus();
+  }, [asking]);
 
-      {asking && (
-        <div className="shot-add">
-          <ShotDrop file={file} onFile={setFile} disabled={busy} phase={phase} />
-          <label>
-            <span>Note <span className="muted">(optional)</span></span>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="What it shows"
-              disabled={busy}
-            />
-          </label>
-          <div className="shot-add-buttons">
-            <button
-              disabled={busy || !file}
-              onClick={async () => {
-                const ok = await onAdd(phase, file, note.trim() || null);
-                if (ok) clear();
-              }}
-            >
-              {current ? 'Replace it' : 'Add it'}
-            </button>
-            {current && (
-              <button className="ghost" disabled={busy} onClick={clear}>
-                Keep the one I have
-              </button>
-            )}
+  // Same as the other dialogs: hand focus back to the tile that opened this.
+  const openerRef = useRef(undefined);
+  if (openerRef.current === undefined) openerRef.current = document.activeElement;
+  useEffect(() => () => {
+    const opener = openerRef.current;
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+  }, []);
+
+  const keep = () => { setFile(null); setNote(''); setReplacing(false); setFailed(false); };
+  const submit = async () => {
+    setFailed(false);
+    const ok = await onAdd(phase, file, note.trim() || null);
+    if (ok) onClose(); else setFailed(true);
+  };
+
+  const href = current ? (current.storage_path ? urls[current.storage_path] : current.url) : null;
+
+  return createPortal(
+    <div
+      className="confirm-backdrop"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
+    >
+      <div
+        ref={panelRef}
+        className="confirm proof-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="proof-title"
+      >
+        <header className="proof-dialog-head">
+          <h3 id="proof-title">{copy.title}</h3>
+          <ProofStatus state={state} />
+        </header>
+        <p className="confirm-message">{copy.what(thing)}</p>
+
+        {current && !replacing && (
+          <div className="proof-current">
+            <ProofThumb href={href} />
+            <div className="proof-current-text">
+              <strong>Your screenshot</strong>
+              {current.note && <span className="muted">{current.note}</span>}
+              <ShotLink shot={current} urls={urls} label="Open full size" />
+              {earlier.length > 0 && (
+                <details className="shot-earlier">
+                  <summary>
+                    {earlier.length === 1 ? 'An earlier try' : `${earlier.length} earlier tries`}
+                  </summary>
+                  <ol className="shot-list">
+                    {earlier.map((s, i) => (
+                      <li key={s.id}>
+                        <ShotLink shot={s} urls={urls} label={`Try ${i + 1}`} />
+                        {s.note && <span className="muted"> — {s.note}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {current && !closed && !replacing && (full ? (
-        <p className="muted shot-box-full">That is as many tries as this takes.</p>
-      ) : (
-        <button className="ghost shot-replace" disabled={busy} onClick={() => setReplacing(true)}>
-          Replace it
-        </button>
-      ))}
-    </section>
+        {asking && (
+          <>
+            <ol className="proof-steps">
+              <li>{copy.open(thing)}</li>
+              <li>
+                Take a screenshot. On Windows, <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>{' '}
+                puts it straight on your clipboard.
+              </li>
+              <li>
+                Paste it below with <kbd>Ctrl</kbd> + <kbd>V</kbd>, drag it in, or pick the file.
+              </li>
+            </ol>
+
+            <ShotDrop file={file} onFile={setFile} disabled={busy} phase={phase} />
+
+            {file && (
+              <label className="proof-note">
+                <span>Note <span className="muted">(optional)</span></span>
+                <input
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="What it shows, if it is not obvious"
+                  disabled={busy}
+                />
+              </label>
+            )}
+          </>
+        )}
+
+        {closed && !current && (
+          <p className="muted proof-closed">The event has ended, so nothing can be added now.</p>
+        )}
+        {current && full && !closed && (
+          <p className="muted proof-closed">That is as many tries as this takes.</p>
+        )}
+
+        {failed && error && <p className="error" role="alert">{error}</p>}
+
+        <div className="confirm-actions">
+          {asking ? (
+            <>
+              <button className="ghost" disabled={busy} onClick={current ? keep : close}>
+                {current ? 'Keep the one I have' : 'Cancel'}
+              </button>
+              <button disabled={busy || !file} onClick={submit}>
+                {busy ? 'Sending…' : current ? 'Replace it' : 'Submit'}
+              </button>
+            </>
+          ) : (
+            <>
+              {current && !closed && !full && (
+                <button className="ghost" onClick={() => setReplacing(true)}>Replace it</button>
+              )}
+              <button className="proof-close" onClick={close}>Done</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * A small picture of the shot that counts, so "Submitted" can be checked at a
+ * glance. A link pasted before uploads existed may not be a picture at all, and
+ * a file is signed on a round trip, so anything that will not draw becomes a
+ * plain frame rather than a broken-image icon.
+ */
+function ProofThumb({ href }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => { setBroken(false); }, [href]);
+  if (!href || broken) {
+    return (
+      <span className="proof-thumb empty" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <circle cx="9" cy="10" r="1.8" />
+          <path d="M21 16l-5-5-8 8" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <a className="proof-thumb" href={href} target="_blank" rel="noreferrer">
+      <img src={href} alt="Your screenshot" onError={() => setBroken(true)} />
+    </a>
   );
 }
 
@@ -1038,11 +1189,9 @@ function ShotLink({ shot, urls, label }) {
  * screenshot is already on the clipboard, and asking someone to save it to
  * disk first is asking them not to bother.
  *
- * The paste listener is on this element rather than the window, so the two
- * boxes on the screen cannot both claim the same Ctrl+V. It is focusable for
- * that reason -- and a zone you have to click before pasting is also a zone
- * that tells you, by its highlight, which half of the event you are about to
- * paste into.
+ * It lives in ProofDialog, which also catches a paste anywhere in the sheet.
+ * The zone keeps its own listener and is focusable so it still takes a paste
+ * from the keyboard alone, and ProofDialog focuses it on open.
  */
 function ShotDrop({ file, onFile, disabled, phase }) {
   const [over, setOver] = useState(false);

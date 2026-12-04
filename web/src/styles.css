@@ -6525,13 +6525,13 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 
    This was one undifferentiated run of fields: the number, its button, two
    bare <h4> lists, and a four-control row whose first control was a
-   Start/Finish dropdown. The dropdown is gone -- each phase has its own box
-   and adds to itself -- and what is left is grouped into the three things a
-   player is actually doing here. Same scales as Home and the setup wizard. */
+   Start/Finish dropdown. The dropdown is gone -- each phase is its own row,
+   with its own sheet behind it (the .proof-* rules below) -- and what is left
+   is grouped into the three things a player is actually doing here. Same
+   scales as Home and the setup wizard. */
 
 .entry-box,
-.figure-box,
-.shot-box {
+.figure-box {
   padding: var(--s-4);
   background: var(--fill-3);
   border: 1px solid var(--hairline);
@@ -6579,8 +6579,7 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 }
 
 .entry-head,
-.figure-head,
-.shot-box-head {
+.figure-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -6595,8 +6594,7 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 .figure-head-name .tile-icon { flex: none; width: 1.5rem; height: 1.5rem; object-fit: contain; }
 
 .entry-head h4,
-.figure-head h4,
-.shot-box-head h4 {
+.figure-head h4 {
   margin: 0;
   font-size: var(--t-subhead);
   letter-spacing: var(--tr-body);
@@ -6648,28 +6646,6 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 .declare-field input { width: 9rem; }
 
 .shots-head { margin: var(--s-2) 0 var(--s-2); }
-.shots-intro { margin: 0 0 var(--s-4); font-size: var(--t-footnote); }
-
-/* auto-fit, not auto-fill: there are exactly two, and they should share the
-   width rather than leave an empty track beside them. */
-.shot-boxes {
-  display: grid;
-  gap: var(--s-3);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
-}
-
-.shot-box-hint {
-  margin: 0 0 var(--s-3);
-  font-size: var(--t-footnote);
-  line-height: var(--lh-body);
-}
-
-.shot-box-empty,
-.shot-box-full {
-  margin: 0;
-  font-size: var(--t-footnote);
-}
 
 .shot-list {
   list-style: none;
@@ -6693,22 +6669,6 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 }
 
 .shot-list a:hover { border-bottom-color: var(--gold); }
-
-.shot-add {
-  display: grid;
-  gap: var(--s-2);
-  margin-top: var(--s-3);
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--hairline);
-}
-
-.shot-add label {
-  display: grid;
-  gap: var(--s-1);
-  font-size: var(--t-footnote);
-}
-
-.shot-add-buttons { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 
 /* Where a screenshot goes in.
    Deliberately the same creature as `.evidence-drop` further up -- dashed
@@ -6750,34 +6710,128 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
   border-radius: var(--r-sm); object-fit: contain;
 }
 .shot-drop-input { display: none; }
-.shot-add button { justify-self: start; }
 
-/* The shot that counts, and the tries before it folded away under it. */
-.shot-current { margin: 0 0 var(--s-2); font-size: var(--t-footnote); }
-.shot-current a { color: var(--gold); border-bottom: 1px solid transparent; }
-.shot-current a:hover { border-bottom-color: var(--gold); }
-/* Quieter than `.ghost` leaves it. The picture is what this box is about,
-   and a 16px gold-bordered button under a 13px line is the loudest thing in
-   it -- which is backwards for something only a bad screenshot calls for. */
-.shot-box .shot-replace,
-.shot-add-buttons .ghost {
-  margin-top: var(--s-2);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--label-2);
-  font-size: var(--t-footnote);
-  font-weight: 400;
-}
-.shot-add-buttons .ghost { margin-top: 0; }
-.shot-box .shot-replace:hover,
-.shot-add-buttons .ghost:hover { background: none; color: var(--gold); }
+/* The tries before the one that counts, folded away. */
 .shot-earlier { margin: 0 0 var(--s-2); font-size: var(--t-footnote); }
 .shot-earlier summary { color: var(--label-3); cursor: pointer; }
 .shot-earlier summary:hover { color: var(--label-2); }
 .shot-earlier .shot-list { margin-top: var(--s-2); }
 /* Quieter than the one that counts, in the organiser's review row. */
 .shot-earlier-link { color: var(--label-3); }
+
+/* ---- Evidence: a checklist of two, and a sheet behind each ----
+   (ProofTile and ProofDialog in ChallengeGame.jsx.) On the page, one row per
+   half that says what it is and whether it is in. Everything needed to hand it
+   in -- the steps, the drop zone, the note -- is one press away, in the sheet. */
+.proof-tiles { display: grid; gap: var(--s-2); }
+
+/* A whole-row button, so it undoes the gold fill every button starts with. */
+.proof-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  text-align: left;
+  background: var(--fill-3);
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  font-weight: 400;
+  transition: border-color .2s var(--ease-out), background .2s var(--ease-out),
+              transform .16s var(--ease-out);
+}
+.proof-tile:hover:not(:disabled) { filter: none; background: var(--fill-2); border-color: var(--gold-deep); }
+.proof-tile:active:not(:disabled) { filter: none; transform: scale(.99); }
+.proof-tile:focus-visible { outline: 3px solid rgba(242, 193, 78, .55); outline-offset: 1px; }
+/* Still to do: ringed in gold, the same mark the deciding figure above wears. */
+.proof-tile.todo { border-color: var(--gold-dim); }
+
+.proof-step {
+  display: grid; place-items: center;
+  width: 1.75rem; height: 1.75rem;
+  border-radius: 50%;
+  font-size: var(--t-footnote); font-weight: 700;
+  background: var(--fill); color: var(--label-2);
+}
+.proof-tile.todo .proof-step { background: rgba(242, 193, 78, .16); color: var(--gold); }
+.proof-tile.done .proof-step { background: rgba(48, 209, 88, .18); color: var(--strike); }
+
+.proof-tile-text { display: grid; gap: 2px; min-width: 0; }
+.proof-tile-title { font-size: var(--t-subhead); font-weight: 600; }
+.proof-tile-sub {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--t-footnote); color: var(--label-2);
+}
+.proof-chevron { font-size: 1.4rem; line-height: 1; color: var(--label-3); }
+.proof-tile:hover .proof-chevron { color: var(--gold); }
+
+.pill.proof-status { white-space: nowrap; }
+.pill.proof-status.done   { color: var(--strike); background: rgba(48, 209, 88, .18); }
+.pill.proof-status.todo   { color: var(--gold); background: rgba(242, 193, 78, .16); }
+.pill.proof-status.missed { color: var(--label-2); background: var(--fill); }
+
+/* On a phone the status drops under the title rather than squeezing it. */
+@media (max-width: 480px) {
+  .proof-tile { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--s-1); }
+  .proof-step { grid-row: 1 / span 2; }
+  .proof-tile .proof-status { grid-row: 2; grid-column: 2; justify-self: start; }
+  .proof-chevron { grid-row: 1 / span 2; grid-column: 3; }
+}
+
+.proof-dialog { width: min(34rem, 100%); }
+.proof-dialog-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s-3); margin-bottom: .5rem;
+}
+.proof-dialog-head h3 { margin: 0; }
+
+.proof-steps {
+  display: grid; gap: var(--s-2);
+  margin: var(--s-4) 0 var(--s-4);
+  padding-left: 1.3rem;
+  font-size: var(--t-subhead); line-height: var(--lh-body); color: var(--text);
+}
+.proof-steps li { padding-left: var(--s-1); }
+.proof-steps li::marker { color: var(--gold); font-weight: 700; }
+
+.proof-dialog kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 .4em;
+  border: 1px solid var(--line-lit); border-bottom-width: 2px; border-radius: var(--r-xs);
+  background: var(--fill-2);
+  font: inherit; font-size: .8em; line-height: 1.5; text-align: center; color: var(--text);
+}
+
+/* The steps already say what goes here, so the zone drops its label and
+   takes the room instead. */
+.proof-dialog .shot-drop-label { display: none; }
+.proof-dialog .shot-drop { padding: var(--s-6) var(--s-3); }
+.proof-dialog .shot-drop-say { font-size: var(--t-footnote); }
+.proof-dialog .shot-drop-shot { max-height: 14rem; }
+
+.proof-note { display: grid; gap: var(--s-1); margin-top: var(--s-3); font-size: var(--t-footnote); }
+.proof-note input { width: 100%; }
+
+.proof-current {
+  display: flex; align-items: flex-start; gap: var(--s-3);
+  margin-top: var(--s-4); padding: var(--s-3);
+  background: var(--fill-3);
+  border: 1px solid var(--hairline); border-radius: var(--r-md);
+}
+.proof-current-text { display: grid; gap: var(--s-1); min-width: 0; font-size: var(--t-footnote); }
+.proof-current-text a { color: var(--gold); text-decoration: none; }
+.proof-current-text a:hover { text-decoration: underline; }
+.proof-current .shot-earlier { margin: 0; }
+
+.proof-thumb {
+  flex: none; display: grid; place-items: center;
+  width: 5.5rem; height: 4rem; overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--fill-2); color: var(--label-3);
+}
+.proof-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.proof-closed { margin: var(--s-3) 0 0; font-size: var(--t-footnote); }
 
 /* ---- Admin console card heads (components/CardHead.jsx) ----
 
