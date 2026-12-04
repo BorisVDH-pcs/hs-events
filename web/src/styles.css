@@ -6666,12 +6666,14 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 .entry-box { margin: var(--s-4) 0; }
 
 /* Two figures, or one -- auto-fit so a lone figure takes the row rather than
-   sitting next to an empty track. */
+   sitting next to an empty track. Stretched, so two side by side are always
+   the same height: the one with the input in it is taller, and the one beside
+   it stopping short read as a mistake. */
 .figure-boxes {
   display: grid;
   gap: var(--s-3);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
+  align-items: stretch;
   margin-bottom: var(--s-4);
 }
 
@@ -6703,7 +6705,6 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
   line-height: var(--lh-body);
 }
 
-.entry-head,
 .figure-head {
   display: flex;
   flex-wrap: wrap;
@@ -6718,7 +6719,6 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 .figure-head-name { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .figure-head-name .tile-icon { flex: none; width: 1.5rem; height: 1.5rem; object-fit: contain; }
 
-.entry-head h4,
 .figure-head h4 {
   margin: 0;
   font-size: var(--t-subhead);
@@ -6747,10 +6747,82 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 
 /* The picker and its button on one line where there is room, stacked where
    there is not -- the button used to sit in a .row of its own below. */
-.entry-name { margin-top: var(--s-3); }
 .entry-name > button { margin-top: var(--s-2); }
 
-.entry-counting { margin: var(--s-4) 0 var(--s-2); font-size: var(--t-footnote); }
+/* ---- Who is playing (challenge/ChallengeWho.jsx) ----
+   One line -- a monogram, "Playing as", the name, its tags -- and the picker
+   and the counted accounts folded under it. The line is the whole box's top,
+   so the box gives up its padding to it and the press target is all of it. */
+.entry-box.who-box { padding: 0; overflow: hidden; }
+.entry-box.who-box.problem { border-color: rgba(255, 69, 58, .45); }
+
+.who-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  background: none;
+  color: var(--text);
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+}
+button.who-head { transition: background .2s var(--ease-out); }
+button.who-head:hover:not(:disabled) { filter: none; background: var(--fill-3); }
+button.who-head:active:not(:disabled) { transform: none; filter: none; background: var(--fill-2); }
+button.who-head:focus-visible { outline: 3px solid rgba(242, 193, 78, .55); outline-offset: -3px; }
+
+.who-avatar {
+  display: grid; place-items: center;
+  width: 2.5rem; height: 2.5rem;
+  border-radius: 50%;
+  background: linear-gradient(160deg, rgba(242, 193, 78, .30), rgba(242, 193, 78, .08));
+  border: 1px solid rgba(242, 193, 78, .35);
+  color: var(--gold-lit);
+  font-family: var(--display); font-size: 1.1rem; font-weight: 700;
+}
+.who-text { display: grid; gap: 1px; min-width: 0; }
+.who-label {
+  font-size: var(--t-caption); letter-spacing: var(--tr-caps);
+  text-transform: uppercase; color: var(--label-3);
+}
+.who-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--t-body); font-weight: 600; color: var(--text);
+}
+.who-sub { font-size: var(--t-footnote); color: var(--label-2); }
+.who-sub.problem { color: var(--hit-lit); }
+.who-tags { justify-content: flex-end; }
+.who-chevron {
+  font-size: 1.4rem; line-height: 1; color: var(--label-3);
+  transition: transform .25s var(--ease-out), color .2s var(--ease-out);
+}
+button.who-head:hover .who-chevron { color: var(--gold); }
+.entry-box.who-box.open .who-chevron { transform: rotate(90deg); }
+
+.who-panel {
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border-top: 1px solid var(--hairline);
+}
+.who-panel > :first-child { margin-top: 0; }
+.who-panel .error { margin: 0 0 var(--s-3); }
+.who-counting {
+  margin: var(--s-4) 0 var(--s-1);
+  font-size: var(--t-caption); letter-spacing: var(--tr-caps);
+  text-transform: uppercase; color: var(--label-3);
+}
+.who-panel > .who-counting:first-child { margin-top: 0; }
+
+/* On a phone the tags drop under the name rather than squeezing it. */
+@media (max-width: 480px) {
+  .who-head { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--s-2); }
+  .who-tags { grid-row: 2; grid-column: 2; justify-content: flex-start; }
+  .who-tags:empty { display: none; }
+  .who-chevron { grid-row: 1; grid-column: 3; }
+}
 
 /* minmax(0, …) on neither track by design: the input gets a readable measure
    and the button takes what it needs, and at a phone width they wrap. */

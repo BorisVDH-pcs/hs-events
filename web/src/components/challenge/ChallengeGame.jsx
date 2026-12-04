@@ -18,6 +18,7 @@ import WaitingScreen from '../WaitingScreen.jsx';
 import TileIcon from '../TileIcon.jsx';
 import ChallengeLadder from './ChallengeLadder.jsx';
 import ChallengeRsnField from './ChallengeRsnField.jsx';
+import ChallengeWho from './ChallengeWho.jsx';
 
 /**
  * The player's view of a challenge.
@@ -654,111 +655,23 @@ export default function ChallengeGame({
           <section className="card challenge-mine">
             <h2>Your event</h2>
             {/* ---- Who is playing ----
-                Name, team and the organiser's verdict used to be one run-on
-                muted line with middle dots between them, which made the two
-                that matter -- checked, or quietly changed -- read as asides.
-                They are tags now, beside the name they belong to. */}
-            <section className="entry-box">
-              <header className="entry-head">
-                <h4>{mine.rsn ? `Playing as ${mine.rsn}` : 'No RuneScape name on this entry'}</h4>
-                <span className="entry-tags">
-                  {myTeam && <span className="entry-tag">{myTeam.name}</span>}
-                  {mine.verified && <span className="entry-tag ok">Checked</span>}
-                  {mine.altered && !mine.verified && (
-                    <span className="entry-tag warn">Number changed by an organiser</span>
-                  )}
-                </span>
-              </header>
-
-              {/* Being on this ranking and being on WOM's competition are two
-                  different things. The one unacceptable outcome is a player
-                  finding out at the end of the week that they were never the
-                  same, so it is said here, in red, while there is time to fix
-                  it. The worse of the two is the one that looks fine: WOM
-                  takes any name of the right shape and invents a player for
-                  it, so a typo is accepted and then scores nothing for a
-                  week. */}
-              {mine.wom_found === false && (
-                <p className="error">
-                  Wise Old Man has <strong>{mine.rsn}</strong> on the competition,
-                  but has never found that name on the hiscores — so it is being
-                  counted as zero. Either it is spelled differently in game, or
-                  the account is too new to be ranked. Correct it below and it
-                  will be swapped over.
-                </p>
-              )}
-
-              {mine.wom_added === false && (
-                <p className="error">
-                  Wise Old Man has not taken {mine.rsn} yet, so nothing is being
-                  counted for you. It is tried again every minute.
-                </p>
-              )}
-
-              {/* A name can be corrected for as long as the event runs, because
-                  a wrong one is the usual reason WOM has not taken it, and
-                  nobody should have to sit out a week over a typo. */}
-              {isActive && setup?.wom_metric && (
-                <div className="entry-name">
-                  {/* Wrapped, because ChallengeRsnField returns a fragment --
-                      its select and its "Not the right name?" hint are two
-                      siblings, and a flex row here laid them out side by side
-                      with the hint stranded between the two controls. */}
-                  <div className="entry-name-field">
-                    <ChallengeRsnField
-                      accounts={accounts}
-                      value={rsn}
-                      onChange={setRsn}
-                    disabled={busy}
-                      freeform={freeform}
-                      onFreeform={setFreeform}
-                      onOpenAccounts={onOpenAccounts}
-                    />
-                  </div>
-                  <button
-                    className="ghost"
-                    disabled={busy || !rsn.trim() || rsn.trim() === mine.rsn}
-                    onClick={() => run(() => challengeJoin(game.id, rsn.trim()), 'Name saved.')}
-                  >
-                    Save my name
-                  </button>
-                </div>
-              )}
-
-              {/* In an all-accounts event the entry's one name is not the whole
-                  story, so the accounts actually behind the figure are listed
-                  with what WOM made of each. The partly-broken case is the
-                  point: a player with three accounts and one typo is still
-                  scoring, and a single banner over the lot of them would say
-                  nothing is wrong. */}
-              {setup?.all_accounts && entryAccounts.length > 0 && (
-                <>
-                  <p className="muted entry-counting">
-                    Counting {entryAccounts.length} account{entryAccounts.length === 1 ? '' : 's'}:
-                  </p>
-                  <ul className="rsn-list">
-                    {entryAccounts.map((a) => (
-                      <li key={a.rsn} className="rsn-row">
-                        <div className="rsn-name">
-                          <strong>{a.rsn}</strong>
-                          <span className="muted"> · {womLabel(a.wom_gained)}</span>
-                        </div>
-                        {a.wom_found === false && (
-                          <p className="error">
-                            Never found on the hiscores — this one is counting as zero.
-                          </p>
-                        )}
-                        {!a.wom_added && (
-                          <p className="error">
-                            Wise Old Man has not taken this name yet. It is tried again every minute.
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
+                One line -- the name, with the team and the organiser's verdict
+                as tags beside it -- and the picker and the accounts behind it
+                folded under. See ChallengeWho for why. */}
+            <ChallengeWho
+              entry={mine}
+              team={myTeam}
+              canRename={isActive && Boolean(setup?.wom_metric)}
+              countedAccounts={setup?.all_accounts ? entryAccounts : []}
+              accounts={accounts}
+              rsn={rsn}
+              onRsn={setRsn}
+              freeform={freeform}
+              onFreeform={setFreeform}
+              onOpenAccounts={onOpenAccounts}
+              busy={busy}
+              onSaveName={(name) => run(() => challengeJoin(game.id, name), 'Name saved.')}
+            />
 
             {/* ---- The two figures ----
                 An event can carry a number read off the hiscores, a number the

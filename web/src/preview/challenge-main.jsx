@@ -40,6 +40,19 @@ const OPEN = new URLSearchParams(window.location.search).get('phase') === 'open'
 const LADDER = new URLSearchParams(window.location.search).get('ladder');
 const ME = '00000000-0000-4000-8000-000000000001';
 
+/*
+ * `?who=all` for an event that counts every account, with two behind the
+ * entry; `?who=broken` for a name Wise Old Man never found, which is the one
+ * case the "Playing as" line must not fold away.
+ */
+const WHO = new URLSearchParams(window.location.search).get('who');
+if (WHO === 'all') {
+  challengeFixtures.entryAccounts = [
+    { rsn: 'Zezima', wom_gained: 184, wom_found: true, wom_added: true },
+    { rsn: 'Zezima Alt', wom_gained: 0, wom_found: true, wom_added: true },
+  ];
+}
+
 // An event scored on the hiscores with a declared figure beside it, which is
 // the shape that shows every part of the screen at once: the WOM reading, the
 // number the player types, and both sets of shots behind it.
@@ -50,7 +63,7 @@ previewGames.rows = [{
   wom_metric: 'zulrah',
   declared_label: 'Loot value',
   declared_unit: 'gp',
-  all_accounts: false,
+  all_accounts: WHO === 'all',
   entrants: OPEN ? 3 : 7,
 }];
 
@@ -78,6 +91,7 @@ challengeFixtures.entry = OPEN ? null : {
   verified: false,
   altered: false,
   wom_gained: 184,
+  wom_found: WHO !== 'broken',
   evidence: [
     { id: 'shot-0', phase: 'start', url: 'https://i.imgur.com/start.png', note: 'Bank before' },
   ],
