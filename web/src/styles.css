@@ -5803,17 +5803,12 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
   border-top: 1px solid var(--hairline);
 }
 
-.challenge-shots { margin: .4rem 0; font-size: .8125rem; }
-.challenge-shots h4 { margin: 0 0 .15rem; font-size: .8125rem; color: var(--label-2); font-weight: 600; }
-.challenge-shots ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
-.challenge-shot-form { align-items: end; }
-
-/* ---- the organiser's review list ----
+/* ---- the organiser's review list (challenge/ChallengeEntries.jsx) ----
  *
- * One entrant per card. The screen's only job is holding a number against the
- * two pictures behind it, so the pictures are thumbnails rather than links and
- * the figures are set as figures: a label over a value, not a colon in a
- * sentence. Everything else on the card gets out of their way.
+ * A queue rather than a wall of cards: one line per entrant that says where
+ * it stands -- ready to check, waiting on the player, checked -- and a sheet
+ * behind each line with the two screenshots large enough to read a number
+ * off, side by side, with the number to hold against them.
  */
 .challenge-entries-head {
   display: flex; align-items: baseline; justify-content: space-between;
@@ -5821,39 +5816,8 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 }
 .challenge-entries-head h2 { margin: 0; }
 .challenge-entries-head p { margin: 0; }
-.tabs.entries-tabs { margin: .9rem 0 0; }
-.entries-tabs .team-count { margin-left: .3rem; }
 
-.challenge-entry-list { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .6rem; }
-.challenge-entry-list > li {
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
-  background: var(--fill-3);
-  padding: .85rem .9rem;
-  display: grid;
-  gap: .75rem;
-}
-/* Checked is a state, not a prize. The card goes quiet instead of gold, so in
-   a list of forty what stands out is the work that is left. */
-.challenge-entry-list > li.checked { background: none; }
-.challenge-entry-list > li.checked .challenge-figure strong { color: var(--label-2); }
-
-.challenge-entry-head {
-  display: flex; align-items: start; justify-content: space-between; gap: .8rem;
-}
-.challenge-entry-who { display: grid; gap: .1rem; min-width: 0; }
-.challenge-entry-who strong {
-  font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em;
-}
-/* The name they play under, when it is not the name they signed up under:
-   quiet, because it only matters when the hiscores disagree with it. */
-.challenge-entry-who .muted { font-size: .78rem; }
-.challenge-entry-head .pill { flex: 0 0 auto; }
-
-/* `start`, so every label sits on one line and every value on the next. With
-   `end` the figure carrying "set by an organiser" pushed its own value up and
-   left the others hanging below it. */
-.challenge-entry-figures { display: flex; gap: 1.1rem 1.6rem; flex-wrap: wrap; align-items: start; }
+/* Label over value. Shared with the Wise Old Man card (ChallengeWom). */
 .challenge-figure { display: grid; gap: .1rem; }
 .challenge-figure strong {
   font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em;
@@ -5864,38 +5828,233 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
   font-size: .6875rem; letter-spacing: .04em; text-transform: uppercase;
   font-weight: 600; color: var(--label-3);
 }
-.challenge-entry-team select { margin-top: .15rem; }
 
-/* Big enough to compare, which is the whole point of them being here: the same
-   thumbnail treatment the evidence review uses, in the shape a screenshot is. */
-/* `start`, or the column with no earlier tries under it stretches to match the
-   one that has them and drops its picture half a line down. */
-.challenge-entry-shots { display: flex; gap: .6rem; flex-wrap: wrap; align-items: start; }
-.challenge-shot { display: grid; gap: .3rem; justify-items: start; align-content: start; }
-.challenge-shot img {
-  width: 150px; height: 98px; object-fit: cover; display: block;
-  border-radius: var(--r-md); border: 1px solid var(--hairline);
+/* The filter: capsules with a count, "Ready to check" in gold because it is
+   the work. */
+.review-tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-4) 0 0; }
+.review-tab {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .4rem .55rem .4rem .85rem;
+  background: var(--fill-3); color: var(--label-2);
+  border: 1px solid var(--hairline); border-radius: var(--r-pill);
+  font-size: var(--t-footnote); font-weight: 600;
 }
-.challenge-shot a:hover img { border-color: var(--line-lit); }
-.challenge-shot-empty {
-  width: 150px; height: 98px;
-  border: 1px dashed var(--hairline); border-radius: var(--r-md);
+.review-tab:hover:not(:disabled) { filter: none; background: var(--fill-2); color: var(--text); }
+.review-tab:active:not(:disabled) { transform: scale(.97); }
+.review-tab.on { background: var(--fill); color: var(--text); border-color: var(--line-lit); }
+.review-tab.st-ready.on { background: rgba(242, 193, 78, .14); color: var(--gold); border-color: rgba(242, 193, 78, .45); }
+.review-tab-n {
+  min-width: 1.5em; padding: .05rem .4em;
+  border-radius: var(--r-pill);
+  background: var(--fill-2); color: var(--label-2);
+  font-size: var(--t-caption); text-align: center; font-variant-numeric: tabular-nums;
+}
+.review-tab.st-ready .review-tab-n { background: rgba(242, 193, 78, .22); color: var(--gold); }
+
+.review-empty { margin: var(--s-4) 0 0; font-size: var(--t-footnote); }
+
+/* ---- the rows ---- */
+.review-list { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-1); }
+.review-row {
+  display: grid;
+  grid-template-columns: auto minmax(8rem, 1.2fr) minmax(0, 1.5fr) auto minmax(9.5rem, auto) auto;
+  grid-template-areas: "avatar who figures pieces state chevron";
+  align-items: center;
+  gap: var(--s-4);
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  background: var(--fill-3); color: var(--text);
+  border: 1px solid transparent; border-radius: var(--r-md);
+  font-weight: 400; text-align: left;
+  transition: background .2s var(--ease-out), border-color .2s var(--ease-out);
+}
+.review-row:hover:not(:disabled) { filter: none; background: var(--fill-2); border-color: var(--line-lit); }
+.review-row:active:not(:disabled) { transform: none; filter: none; }
+.review-row:focus-visible { outline: 3px solid rgba(242, 193, 78, .55); outline-offset: 1px; }
+/* Ready is the work, so it carries the ring. Checked is a state, not a prize:
+   it goes quiet, so in a list of forty what stands out is what is left. */
+.review-row.st-ready { border-color: rgba(242, 193, 78, .32); }
+.review-row.st-checked { background: none; border-color: var(--hairline); }
+.review-row.st-checked .review-name,
+.review-row.st-checked .review-figure-value { color: var(--label-2); }
+
+.review-avatar {
+  grid-area: avatar;
   display: grid; place-items: center;
-  color: var(--label-3); font-size: .78rem;
+  width: 2.25rem; height: 2.25rem;
+  border-radius: 50%;
+  background: var(--fill-2); color: var(--label-2);
+  font-family: var(--display); font-weight: 700;
 }
-.challenge-shot-earlier { display: flex; gap: .55rem; font-size: .78rem; }
+.review-row.st-ready .review-avatar { background: rgba(242, 193, 78, .18); color: var(--gold); }
+.review-row.st-checked .review-avatar { background: rgba(48, 209, 88, .16); color: var(--strike); }
 
-.challenge-entry-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-.challenge-correct { align-items: end; margin: 0; }
-.challenge-entry-note { font-size: .78rem; margin: 0; }
+.review-who { grid-area: who; display: grid; gap: 1px; min-width: 0; }
+.review-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--t-subhead); font-weight: 600;
+}
+.review-sub {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .4rem;
+  font-size: var(--t-caption); color: var(--label-3);
+}
+.review-flag {
+  padding: .05rem .45rem;
+  border-radius: var(--r-pill);
+  background: rgba(255, 159, 10, .16); color: #ff9f0a;
+  font-size: .625rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+}
+
+.review-figures { grid-area: figures; display: flex; gap: var(--s-5); min-width: 0; }
+.review-figure { display: grid; gap: 1px; min-width: 0; }
+.review-figure-label {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--label-3);
+}
+.review-figure-value {
+  font-family: var(--display); font-size: 1.05rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+
+/* Which halves of the pair are in: a tick, or an empty dashed ring. */
+.review-pieces { grid-area: pieces; display: flex; gap: var(--s-3); }
+.review-piece { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--t-caption); color: var(--label-3); }
+.review-piece-dot {
+  display: grid; place-items: center;
+  width: 1.05rem; height: 1.05rem;
+  border-radius: 50%;
+  border: 1px dashed var(--line-lit);
+  font-size: .6rem; font-weight: 700;
+}
+.review-piece.on { color: var(--label-2); }
+.review-piece.on .review-piece-dot { border: 0; background: rgba(48, 209, 88, .22); color: var(--strike); }
+
+.review-state { grid-area: state; display: grid; gap: 2px; justify-items: end; text-align: right; }
+.pill.review-pill { white-space: nowrap; }
+.pill.review-pill.st-ready   { color: var(--gold); background: rgba(242, 193, 78, .16); }
+.pill.review-pill.st-waiting { color: var(--label-2); background: var(--fill); }
+.pill.review-pill.st-checked { color: var(--strike); background: rgba(48, 209, 88, .18); }
+.review-missing { font-size: var(--t-caption); color: var(--label-3); }
+.review-chevron { grid-area: chevron; font-size: 1.4rem; line-height: 1; color: var(--label-3); }
+.review-row:hover .review-chevron { color: var(--gold); }
+
+/* Narrower: who and the state on top, the figures and the pieces under. */
+@media (max-width: 760px) {
+  .review-row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "avatar who     state  chevron"
+      "avatar figures pieces chevron";
+    row-gap: var(--s-2);
+  }
+  .review-pieces { justify-self: end; }
+}
+@media (max-width: 480px) {
+  .review-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "avatar who     chevron"
+      "avatar figures chevron"
+      "avatar pieces  chevron"
+      "avatar state   chevron";
+  }
+  .review-pieces { justify-self: start; }
+  .review-state { justify-items: start; text-align: left; }
+}
+
+/* ---- the review sheet ----
+   The confirm sheet's material, at the width a pair of screenshots needs. Its
+   head and its actions stay put while the pictures scroll between them. */
+.confirm.review-sheet { width: min(64rem, 100%); padding: 0; outline: none; }
+.review-sheet-head {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  background: var(--panel-solid);
+  border-bottom: 1px solid var(--hairline);
+}
+.review-sheet-who { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
+.confirm .review-sheet-who h3 { margin: 0; font-size: var(--t-title3); }
+.review-nav { display: flex; align-items: center; gap: var(--s-1); }
+.review-pos { margin-right: var(--s-2); font-size: var(--t-footnote); color: var(--label-3); font-variant-numeric: tabular-nums; }
+button.ghost.review-nav-btn {
+  display: grid; place-items: center;
+  width: 2.1rem; height: 2.1rem; padding: 0;
+  border-radius: 50%;
+  color: var(--label-2); font-size: 1.05rem; line-height: 1;
+}
+button.ghost.review-nav-btn:hover:not(:disabled) { color: var(--text); }
+
+.review-shots {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4);
+  align-items: start;
+  padding: var(--s-4) var(--s-5) 0;
+}
+.review-shot { display: grid; gap: var(--s-2); align-content: start; min-width: 0; margin: 0; }
+.review-shot-frame {
+  position: relative;
+  display: grid; place-items: center;
+  height: clamp(13rem, 40vh, 26rem);
+  overflow: hidden;
+  border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  background: #0c0c0e;
+  color: var(--label-3); font-size: var(--t-footnote);
+  transition: border-color .2s var(--ease-out);
+}
+.review-shot-frame img { width: 100%; height: 100%; object-fit: contain; }
+a.review-shot-frame:hover { border-color: var(--line-lit); }
+.review-shot-frame.empty { border-style: dashed; background: none; }
+.review-shot-open {
+  position: absolute; right: .5rem; bottom: .5rem;
+  padding: .2rem .6rem;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, .7); color: var(--text);
+  font-size: var(--t-caption);
+  opacity: 0; transition: opacity .2s var(--ease-out);
+}
+a.review-shot-frame:hover .review-shot-open,
+a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
+.review-shot-meta {
+  display: flex; flex-wrap: wrap; gap: .25rem .8rem;
+  font-size: var(--t-caption); color: var(--label-2);
+}
+.review-shot-earlier { color: var(--label-3); }
+.review-shot-earlier a { margin-right: .4rem; }
+
+.review-facts {
+  display: flex; flex-wrap: wrap; align-items: start; gap: var(--s-4) var(--s-8);
+  padding: var(--s-4) var(--s-5) var(--s-5);
+}
+.review-fact { display: grid; gap: 2px; align-content: start; }
+.review-fact-value {
+  font-family: var(--display); font-size: var(--t-title2); font-weight: 700;
+  line-height: var(--lh-tight); font-variant-numeric: tabular-nums; color: var(--text);
+}
+.review-fact.declared .review-fact-value { color: var(--gold-lit); }
+.review-fact-note { font-size: var(--t-caption); color: var(--label-3); }
+.review-fact-note .link { padding: 0; font-size: inherit; }
+.review-correct { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: 2px; }
+.review-correct input { width: 8rem; }
+.review-team select { margin-top: 2px; }
+
+.review-actions {
+  position: sticky; bottom: 0;
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2);
+  padding: var(--s-3) var(--s-5);
+  background: var(--fill-3-solid);
+  border-top: 1px solid var(--hairline);
+}
+.review-actions-note { margin-right: auto; font-size: var(--t-footnote); color: var(--label-2); }
 
 /* A phone: the pair still sits side by side, because one above the other is
-   not a comparison. */
-@media (max-width: 520px) {
-  .challenge-entry-shots { gap: .4rem; }
-  .challenge-shot img,
-  .challenge-shot-empty { width: 132px; height: 86px; }
-  .challenge-entry-figures { gap: .8rem 1.1rem; }
+   not a comparison -- just shorter. */
+@media (max-width: 620px) {
+  .review-sheet-head, .review-facts, .review-actions { padding-left: var(--s-4); padding-right: var(--s-4); }
+  .review-shots { gap: var(--s-2); padding: var(--s-3) var(--s-4) 0; }
+  .review-shot-frame { height: clamp(9rem, 28vh, 14rem); }
+  .review-actions button { flex: 1 1 auto; min-height: 44px; }
+  .review-actions-note { flex-basis: 100%; }
 }
 
 .cnew-create { margin-top: 1.3rem; align-items: center; }

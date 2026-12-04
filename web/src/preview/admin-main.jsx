@@ -85,6 +85,23 @@ challengeFixtures.entries = [
     altered_by: null, altered_by_name: null,
     evidence: [],
   },
+  // A second one ready to check, so "Mark checked & next" has somewhere to
+  // go, and one with only half the pair in.
+  {
+    entry_id: 'e5', name: 'RisqueRaichu', rsn: 'RisqueRaichu', team_id: wise.id,
+    declared: 1840, wom_gained: 77, verified_at: null,
+    altered_by: null, altered_by_name: null,
+    evidence: [
+      { id: 's4', phase: 'start', url: '/logo.png', note: 'Loot tracker reset' },
+      { id: 's5', phase: 'finish', url: '/territory/osrs-world.webp', note: null },
+    ],
+  },
+  {
+    entry_id: 'e6', name: 'Jashin', rsn: 'Jashin', team_id: tide.id,
+    declared: 620, wom_gained: 80, verified_at: null,
+    altered_by: null, altered_by_name: null,
+    evidence: [{ id: 's6', phase: 'start', url: '/icons/coins.png', note: null }],
+  },
 ];
 
 challengeFixtures.standings = [

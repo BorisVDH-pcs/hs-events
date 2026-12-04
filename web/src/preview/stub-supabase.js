@@ -585,9 +585,21 @@ export const myModeratorModes = none;
 export const addAccount = noop;
 export const setPrimaryAccount = noop;
 export const removeAccount = noop;
-export const adminChallengeSetFigure = noop;
-export const adminChallengeSetTeam = noop;
-export const adminChallengeVerify = noop;
+// The organiser's three writes on an entry stick in the fixture, so the review
+// queue can be worked through here: checking moves an entry out of "Ready to
+// check", and a correction shows who made it.
+const patchEntry = (entryId, patch) => {
+  challengeFixtures.entries = challengeFixtures.entries.map((e) => (
+    e.entry_id === entryId ? { ...e, ...patch } : e));
+  return Promise.resolve(null);
+};
+export const adminChallengeSetFigure = (entryId, amount) => patchEntry(entryId, {
+  declared: amount, altered_by: 'preview', altered_by_name: 'You',
+});
+export const adminChallengeSetTeam = (entryId, teamId) => patchEntry(entryId, { team_id: teamId });
+export const adminChallengeVerify = (entryId, ok) => patchEntry(entryId, {
+  verified_at: ok ? new Date().toISOString() : null,
+});
 export const adminChallengeWomLink = noop;
 export const adminChallengeWomRetry = noop;
 export const adminNewChallenge = noop;

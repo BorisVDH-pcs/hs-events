@@ -1,23 +1,30 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { figureLabel, figureToStored, metricLabel, storedToInput, womLabel } from '../../lib/challenge.js';
 import { signedUrls } from '../../lib/evidence.js';
 
 /**
  * The organiser's review list.
  *
- * One card per entrant, with the number they gave, the shots behind it, and the
- * two things only an organiser can do: correct the number, and say it has been
- * checked. The site cannot read a screenshot — that was settled when the mode
- * was designed — so this list is the whole of how a declared figure becomes
- * trustworthy.
+ * The number each entrant gave, the shots behind it, and the two things only
+ * an organiser can do: correct the number, and say it has been checked. The
+ * site cannot read a screenshot — that was settled when the mode was designed
+ * — so this screen is the whole of how a declared figure becomes trustworthy.
  *
- * WHICH IS WHY THE PICTURES ARE THE CARD. They used to be two 13px links
- * reading "open", underneath a full-width correction box that was the largest
- * thing on every card whether or not anything needed correcting. The job here
- * is to hold one number against two screenshots, so the screenshots are now
- * thumbnails in the middle of the card, the figures read as figures rather
- * than as a sentence with colons in it, and the correction box is folded away
- * behind a quiet button until an organiser asks for it (see EntryCard).
+ * A QUEUE, NOT A WALL OF CARDS. Every entrant used to be a full card -- both
+ * figures, two thumbnails, a gold Mark checked -- including the ones with
+ * nothing in them yet, so a weekly event was a long scroll of identical gold
+ * buttons and the work left was not visible from any of it. Now each entrant
+ * is one line that says where it stands:
+ *
+ *   READY TO CHECK    a number and both shots: something to hold up
+ *   WAITING ON PLAYER something is missing, and the line says which piece
+ *   CHECKED           done, and quiet
+ *
+ * and the list opens on what is ready. Pressing a line opens the review sheet:
+ * both screenshots large and side by side, the numbers beside them, and
+ * "Mark checked & next", which moves straight on to the next one. Correcting
+ * the number and setting the team live in the sheet too.
  *
  * Correcting a figure records who corrected it and shows it on every screen
  * afterwards, here and on the player's own. A number quietly changed behind
@@ -49,30 +56,48 @@ export default function ChallengeEntries({
     signedUrls(paths.split('|'))
       .then((map) => { if (live) setUrls(map); })
       // One picture that will not sign must not take the review list with it:
-      // ShotFrame says so where the picture would have been.
+      // the sheet says so where the picture would have been.
       .catch(() => { if (live) setUrls({}); });
     return () => { live = false; };
   }, [paths]);
 
-  const checked = entries.filter((e) => e.verified_at).length;
+  const states = useMemo(
+    () => Object.fromEntries(entries.map((e) => [e.entry_id, entryState(e, hasDeclared)])),
+    [entries, hasDeclared],
+  );
+  const count = (key) => entries.filter((e) => states[e.entry_id].key === key).length;
+  const ready = count('ready');
+  const waiting = count('waiting');
+  const checked = count('checked');
   const noTeam = entries.filter((e) => !e.team_id).length;
 
   /*
-   * Which entrants are shown.
+   * Which entrants are shown. A filter and not a sort: re-ordering the list
+   * under somebody mid-check moves the line they were reading.
    *
-   * A weekly event runs to forty-odd of them, and the question an organiser has
-   * while working down the list is always "what is left?". That is a filter and
-   * not a sort: re-ordering the list under somebody mid-check moves the card
-   * they were reading.
-   *
-   * Only offered where there is something to check -- on a hiscores-only event
-   * every card is the same kind of card.
+   * Until an organiser picks a tab it follows the work: "Ready to check" while
+   * there is any, everyone once there is not. Only offered where there is
+   * something to check -- on a hiscores-only event every line is the same kind.
    */
-  const [show, setShow] = useState('all');
-  const shown = useMemo(() => {
-    if (!hasDeclared || show === 'all') return entries;
-    return entries.filter((e) => (show === 'checked' ? e.verified_at : !e.verified_at));
-  }, [entries, hasDeclared, show]);
+  const [picked, setPicked] = useState(null);
+  const show = !hasDeclared ? 'all' : (picked ?? (ready > 0 ? 'ready' : 'all'));
+  const shown = useMemo(
+    () => (show === 'all' ? entries : entries.filter((e) => states[e.entry_id].key === show)),
+    [entries, states, show],
+  );
+
+  // The entry open in the review sheet, by id, so a reload of the list after
+  // an action keeps the sheet on the same person.
+  const [openId, setOpenId] = useState(null);
+  const open = entries.find((e) => e.entry_id === openId) ?? null;
+  // Prev/next walk the list as it is shown -- unless the open entry has just
+  // left it (checked, under "Ready to check"), when they walk everyone.
+  const navList = shown.some((e) => e.entry_id === openId) ? shown : entries;
+  const at = navList.findIndex((e) => e.entry_id === openId);
+  const step = (by) => {
+    const next = navList[at + by];
+    if (next) setOpenId(next.entry_id);
+  };
 
   return (
     <section className="card challenge-entries">
@@ -89,246 +114,419 @@ export default function ChallengeEntries({
         <p className="muted">Nobody has signed up yet.</p>
       ) : (
         <>
-          {hasDeclared && entries.length > 1 && (
-            <div className="tabs entries-tabs" role="tablist" aria-label="Which entrants to show">
+          {hasDeclared && (
+            <div className="review-tabs" role="tablist" aria-label="Which entrants to show">
               {[
-                ['all', 'All', entries.length],
-                ['todo', 'To check', entries.length - checked],
+                ['ready', 'Ready to check', ready],
+                ['waiting', 'Waiting on player', waiting],
                 ['checked', 'Checked', checked],
+                ['all', 'All', entries.length],
               ].map(([key, label, n]) => (
                 <button
                   key={key}
                   role="tab"
                   aria-selected={show === key}
-                  className={show === key ? 'on' : undefined}
-                  onClick={() => setShow(key)}
+                  className={`review-tab st-${key}${show === key ? ' on' : ''}`}
+                  onClick={() => setPicked(key)}
                 >
-                  {label} <span className="team-count">{n}</span>
+                  {label} <span className="review-tab-n">{n}</span>
                 </button>
               ))}
             </div>
           )}
 
           {shown.length === 0 ? (
-            <p className="muted">
-              {show === 'todo' ? 'Every number has been checked.' : 'None checked yet.'}
+            <p className="muted review-empty">
+              {show === 'ready'
+                ? 'Nothing waiting to be checked. Everything sent in so far has been looked at.'
+                : show === 'waiting' ? 'Nobody is missing anything.' : 'None checked yet.'}
             </p>
           ) : (
-            <ul className="challenge-entry-list">
+            <ul className="review-list">
               {shown.map((e) => (
-                <EntryCard
+                <EntryRow
                   key={e.entry_id}
                   entry={e}
+                  state={states[e.entry_id]}
                   setup={setup}
-                  teams={teams}
-                  busy={busy}
                   hasWom={hasWom}
                   hasDeclared={hasDeclared}
                   solo={solo}
-                  urls={urls}
-                  onSetFigure={onSetFigure}
-                  onVerify={onVerify}
-                  onSetTeam={onSetTeam}
+                  teams={teams}
+                  onOpen={() => setOpenId(e.entry_id)}
                 />
               ))}
             </ul>
           )}
         </>
       )}
+
+      {open && (
+        <ReviewSheet
+          entry={open}
+          state={states[open.entry_id]}
+          setup={setup}
+          teams={teams}
+          busy={busy}
+          hasWom={hasWom}
+          hasDeclared={hasDeclared}
+          solo={solo}
+          urls={urls}
+          position={at >= 0 ? `${at + 1} of ${navList.length}` : null}
+          hasPrev={at > 0}
+          hasNext={at >= 0 && at < navList.length - 1}
+          onPrev={() => step(-1)}
+          onNext={() => step(1)}
+          onClose={() => setOpenId(null)}
+          onSetFigure={onSetFigure}
+          onSetTeam={onSetTeam}
+          onVerify={async (ok, thenNext) => {
+            // Worked out before the write: once it lands this entry leaves
+            // "Ready to check", and the list it would have been found in is gone.
+            const next = thenNext ? navList[at + 1] ?? null : undefined;
+            await onVerify?.(open.entry_id, ok);
+            if (next !== undefined) setOpenId(next ? next.entry_id : null);
+          }}
+        />
+      )}
     </section>
   );
 }
 
-function EntryCard({ entry, setup, teams, busy, hasWom, hasDeclared, solo, urls, onSetFigure, onVerify, onSetTeam }) {
+/**
+ * Where one entry stands. Only an event that collects a declared figure has
+ * anything to check; on a hiscores-only one every entry is just a reading.
+ */
+function entryState(e, hasDeclared) {
+  if (!hasDeclared) return { key: 'none' };
+  const shots = e.evidence ?? [];
+  const start = shots.some((s) => s.phase === 'start');
+  const finish = shots.some((s) => s.phase === 'finish');
+  const number = e.declared !== null && e.declared !== undefined;
+  if (e.verified_at) return { key: 'checked', label: 'Checked', start, finish, number };
+  if (number && start && finish) return { key: 'ready', label: 'Ready to check', start, finish, number };
+  const missing = [!number && 'number', !start && 'start shot', !finish && 'finish shot'].filter(Boolean);
+  return {
+    key: 'waiting',
+    label: 'Waiting on player',
+    start, finish, number,
+    missing: missing.length === 3 ? 'Nothing sent yet' : `No ${listOf(missing)}`,
+  };
+}
+
+const listOf = (parts) => (parts.length < 2
+  ? parts.join('')
+  : `${parts.slice(0, -1).join(', ')} or ${parts[parts.length - 1]}`);
+
+/** One entrant, one line: who, the figures, which pieces are in, and the state. */
+function EntryRow({ entry, state, setup, hasWom, hasDeclared, solo, teams, onOpen }) {
+  const unit = setup?.declared_unit ?? null;
+  const team = teams.find((t) => t.id === entry.team_id) ?? null;
+  const sub = [
+    entry.rsn && entry.rsn !== entry.name && `${entry.rsn} in game`,
+    !solo && (team ? team.name : null),
+  ].filter(Boolean).join(' · ');
+
+  return (
+    <li>
+      <button type="button" className={`review-row st-${state.key}`} onClick={onOpen}>
+        <span className="review-avatar" aria-hidden="true">
+          {(entry.name ?? '?').trim().charAt(0).toUpperCase() || '?'}
+        </span>
+
+        <span className="review-who">
+          <span className="review-name">{entry.name}</span>
+          {(sub || (!solo && !team)) && (
+            <span className="review-sub">
+              {sub}
+              {!solo && !team && <span className="review-flag">No team</span>}
+            </span>
+          )}
+        </span>
+
+        <span className="review-figures">
+          {hasWom && (
+            <span className="review-figure">
+              <span className="review-figure-label">{metricLabel(setup.wom_metric)}</span>
+              <span className="review-figure-value">{womLabel(entry.wom_gained)}</span>
+            </span>
+          )}
+          {hasDeclared && (
+            <span className="review-figure">
+              <span className="review-figure-label">{setup.declared_label}</span>
+              <span className="review-figure-value">{figureLabel(entry.declared, unit)}</span>
+            </span>
+          )}
+        </span>
+
+        {hasDeclared && (
+          <span className="review-pieces" aria-label={pieceWords(state)}>
+            <Piece on={state.start} label="Start" />
+            <Piece on={state.finish} label="Finish" />
+          </span>
+        )}
+
+        {hasDeclared ? (
+          <span className="review-state">
+            <span className={`pill review-pill st-${state.key}`}>{state.label}</span>
+            {state.missing && <span className="review-missing">{state.missing}</span>}
+          </span>
+        ) : <span />}
+
+        <span className="review-chevron" aria-hidden="true">›</span>
+      </button>
+    </li>
+  );
+}
+
+function Piece({ on, label }) {
+  return (
+    <span className={`review-piece${on ? ' on' : ''}`}>
+      <span className="review-piece-dot" aria-hidden="true">{on ? '✓' : ''}</span>
+      {label}
+    </span>
+  );
+}
+
+const pieceWords = (s) => `Start shot ${s.start ? 'sent' : 'missing'}, finish shot ${s.finish ? 'sent' : 'missing'}`;
+
+/**
+ * The review sheet: one entrant, the two screenshots large and side by side,
+ * the numbers to hold against them, and what an organiser can do about it.
+ *
+ * ← and → step through the list, Escape closes. Neither while a field has
+ * focus, so typing a corrected number cannot jump to somebody else.
+ */
+function ReviewSheet({
+  entry, state, setup, teams, busy, hasWom, hasDeclared, solo, urls,
+  position, hasPrev, hasNext, onPrev, onNext, onClose, onSetFigure, onSetTeam, onVerify,
+}) {
   const unit = setup?.declared_unit ?? null;
   const [figure, setFigure] = useState(() => storedToInput(entry.declared, unit));
-  // Folded away until asked for: on most cards the number is right, and a box
-  // standing open on all forty of them is forty invitations to change one.
+  // Folded away until asked for: on most entries the number is right.
   const [correcting, setCorrecting] = useState(false);
+  const panelRef = useRef(null);
 
-  // Follows the entry rather than freezing at what it was when the list was
-  // drawn: a player can send a new number in while this is on screen.
+  // Follows the entry rather than freezing at what it was when the sheet
+  // opened: a player can send a new number in while this is on screen. One
+  // sheet serves the whole walk through the list, so moving to the next
+  // entrant also folds the correction away.
   useEffect(() => { setFigure(storedToInput(entry.declared, unit)); }, [entry.declared, unit]);
+  useEffect(() => { setCorrecting(false); }, [entry.entry_id]);
 
   const typed = figureToStored(figure, unit);
   const unchanged = typed !== null && typed === (entry.declared ?? null);
   const shots = entry.evidence ?? [];
-  const startShots = shots.filter((s) => s.phase === 'start');
-  const finishShots = shots.filter((s) => s.phase === 'finish');
   const nothing = entry.declared === null || entry.declared === undefined;
+  const team = teams.find((t) => t.id === entry.team_id) ?? null;
 
-  return (
-    <li className={entry.verified_at ? 'checked' : undefined}>
-      <div className="challenge-entry-head">
-        <div className="challenge-entry-who">
-          <strong>{entry.name}</strong>
-          {entry.rsn && entry.rsn !== entry.name && (
-            <span className="muted">{entry.rsn} in game</span>
-          )}
-        </div>
+  const close = useCallback(() => { if (!busy) onClose(); }, [busy, onClose]);
+  useEffect(() => {
+    function onKey(e) {
+      const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (typing || busy) return;
+      if (e.key === 'ArrowLeft' && hasPrev) { e.preventDefault(); onPrev(); }
+      if (e.key === 'ArrowRight' && hasNext) { e.preventDefault(); onNext(); }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [close, busy, hasPrev, hasNext, onPrev, onNext]);
+
+  // Focus into the sheet so the keys above work at once, and back to the
+  // row that opened it on the way out.
+  useEffect(() => { panelRef.current?.focus(); }, [entry.entry_id]);
+  const openerRef = useRef(undefined);
+  if (openerRef.current === undefined) openerRef.current = document.activeElement;
+  useEffect(() => () => {
+    const opener = openerRef.current;
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+  }, []);
+
+  return createPortal(
+    <div
+      className="confirm-backdrop"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="confirm review-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="review-title"
+      >
+        <header className="review-sheet-head">
+          <div className="review-sheet-who">
+            <h3 id="review-title">{entry.name}</h3>
+            <span className="review-sub">
+              {[entry.rsn && entry.rsn !== entry.name && `${entry.rsn} in game`, !solo && team?.name]
+                .filter(Boolean).join(' · ')}
+            </span>
+          </div>
+          {hasDeclared && <span className={`pill review-pill st-${state.key}`}>{state.label}</span>}
+          <div className="review-nav">
+            {position && <span className="review-pos">{position}</span>}
+            <button className="ghost review-nav-btn" disabled={!hasPrev || busy} onClick={onPrev} aria-label="Previous entrant">‹</button>
+            <button className="ghost review-nav-btn" disabled={!hasNext || busy} onClick={onNext} aria-label="Next entrant">›</button>
+            <button className="ghost review-nav-btn" onClick={close} aria-label="Close">✕</button>
+          </div>
+        </header>
+
         {hasDeclared && (
-          <span className={entry.verified_at ? 'pill active' : 'pill'}>
-            {entry.verified_at ? 'Checked' : 'To check'}
-          </span>
-        )}
-      </div>
-
-      {/* Label over value, so two figures read as two figures. */}
-      <div className="challenge-entry-figures">
-        {hasWom && (
-          <div className="challenge-figure">
-            <span className="challenge-figure-label">{metricLabel(setup.wom_metric)}</span>
-            <strong>{womLabel(entry.wom_gained)}</strong>
+          <div className="review-shots">
+            <ShotPane label="Start" shots={shots.filter((s) => s.phase === 'start')} urls={urls} who={entry.name} />
+            <ShotPane label="Finish" shots={shots.filter((s) => s.phase === 'finish')} urls={urls} who={entry.name} />
           </div>
         )}
-        {hasDeclared && (
-          <div className="challenge-figure">
-            <span className="challenge-figure-label">{setup.declared_label}</span>
-            <strong>{figureLabel(entry.declared, unit)}</strong>
-            {entry.altered_by && (
-              <span className="muted">set by {entry.altered_by_name ?? 'an organiser'}</span>
-            )}
-          </div>
-        )}
-        {!solo && (
-          <label className="challenge-figure challenge-entry-team">
-            <span className="challenge-figure-label">Team</span>
-            <select
-              value={entry.team_id ?? ''}
-              disabled={busy}
-              onChange={(ev) => onSetTeam?.(entry.entry_id, ev.target.value || null)}
-            >
-              <option value="">— none —</option>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
 
-      {hasDeclared && (
-        <>
-          {/* Somebody who has sent nothing at all gets a line, not a pair of
-              empty frames: there is nothing to compare yet. A number with no
-              pictures behind it is a different thing, and keeps the frames --
-              that is the case an organiser has to see. */}
-          {nothing && shots.length === 0 ? (
-            <p className="muted challenge-entry-note">
-              Nothing sent yet — no number, no screenshots.
-            </p>
-          ) : (
-            <div className="challenge-entry-shots">
-              <ShotFrame label="Start" shots={startShots} urls={urls} who={entry.name} />
-              <ShotFrame label="Finish" shots={finishShots} urls={urls} who={entry.name} />
+        <div className="review-facts">
+          {hasWom && (
+            <div className="review-fact">
+              <span className="review-figure-label">{metricLabel(setup.wom_metric)}</span>
+              <span className="review-fact-value">{womLabel(entry.wom_gained)}</span>
+              <span className="review-fact-note">From the hiscores</span>
             </div>
           )}
 
-          <div className="challenge-entry-actions">
-            {correcting ? (
-              <div className="row challenge-correct">
-                <label className="field-size">
-                  <span>
-                    {nothing ? 'The number' : 'Correct it'}
-                    {unit === 'gp' && <span className="muted"> (millions)</span>}
-                  </span>
+          {hasDeclared && (
+            <div className="review-fact declared">
+              <span className="review-figure-label">{setup.declared_label}</span>
+              {correcting ? (
+                <div className="review-correct">
                   <input
                     value={figure}
                     inputMode="decimal"
                     disabled={busy}
                     autoFocus
+                    aria-label={`${setup.declared_label}${unit === 'gp' ? ' in millions' : ''}`}
                     onChange={(ev) => setFigure(ev.target.value)}
                   />
-                </label>
-                <button
-                  disabled={busy || typed === null || unchanged}
-                  onClick={async () => {
-                    await onSetFigure?.(entry.entry_id, typed);
-                    setCorrecting(false);
-                  }}
-                >
-                  Save
-                </button>
-                <button
-                  className="link"
-                  disabled={busy}
-                  onClick={() => { setFigure(storedToInput(entry.declared, unit)); setCorrecting(false); }}
-                >
-                  Cancel
-                </button>
-              </div>
+                  {unit === 'gp' && <span className="muted">million</span>}
+                  <button
+                    disabled={busy || typed === null || unchanged}
+                    onClick={async () => {
+                      await onSetFigure?.(entry.entry_id, typed);
+                      setCorrecting(false);
+                    }}
+                  >
+                    Save
+                  </button>
+                  <button
+                    className="link"
+                    disabled={busy}
+                    onClick={() => { setFigure(storedToInput(entry.declared, unit)); setCorrecting(false); }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <span className="review-fact-value">{figureLabel(entry.declared, unit)}</span>
+                  <span className="review-fact-note">
+                    {entry.altered_by ? `Set by ${entry.altered_by_name ?? 'an organiser'} · ` : 'Sent in by the player · '}
+                    <button className="link" disabled={busy} onClick={() => setCorrecting(true)}>
+                      {nothing ? 'Enter it' : 'Correct it'}
+                    </button>
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+
+          {!solo && (
+            <label className="review-fact review-team">
+              <span className="review-figure-label">Team</span>
+              <select
+                value={entry.team_id ?? ''}
+                disabled={busy}
+                onChange={(ev) => onSetTeam?.(entry.entry_id, ev.target.value || null)}
+              >
+                <option value="">— none —</option>
+                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+
+        {hasDeclared && (
+          <footer className="review-actions">
+            <span className="review-actions-note">
+              {entry.verified_at
+                ? 'Checked — the player cannot change the number now.'
+                : state.missing ?? 'Hold the number against the two screenshots.'}
+            </span>
+            {entry.verified_at ? (
+              <button className="ghost" disabled={busy} onClick={() => onVerify(false, false)}>
+                Undo checked
+              </button>
             ) : (
               <>
-                {/* The one action the screen is for keeps the filled button.
-                    Correcting a number is the rarer of the two and reads as a
-                    link, so forty cards are not forty gold pairs. */}
-                <button
-                  className={entry.verified_at ? 'ghost' : undefined}
-                  disabled={busy}
-                  onClick={() => onVerify?.(entry.entry_id, !entry.verified_at)}
-                >
-                  {entry.verified_at ? 'Undo checked' : 'Mark checked'}
+                <button className="ghost" disabled={busy} onClick={() => onVerify(true, false)}>
+                  Mark checked
                 </button>
-                <button className="link" disabled={busy} onClick={() => setCorrecting(true)}>
-                  {nothing ? 'Enter the number' : 'Correct the number'}
-                </button>
+                {hasNext && (
+                  <button disabled={busy} onClick={() => onVerify(true, true)}>
+                    Mark checked &amp; next ›
+                  </button>
+                )}
               </>
             )}
-          </div>
-
-          {entry.verified_at && !correcting && (
-            <p className="muted challenge-entry-note">
-              Checked — the player cannot change it now.
-            </p>
-          )}
-        </>
-      )}
-    </li>
+          </footer>
+        )}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
 /**
- * One phase's shots, as the picture itself.
+ * One phase's screenshot, as large as the sheet allows.
  *
  * The newest is the one that counts: a player who replaced a picture cropped
- * wrong meant the second one. So that is the thumbnail, and the tries before it
- * follow quietly underneath rather than as equal numbered siblings -- which is
- * what they were, leaving an organiser to guess which of "1 2 3" to open.
- *
- * A phase with nothing in it draws an empty frame rather than the word "none"
- * in grey: half a pair of screenshots is what this screen most needs to show at
- * a glance, and an outline says it without having to be read.
+ * wrong meant the second one. So that is the picture, and the tries before it
+ * follow quietly underneath. A phase with nothing in it is an empty frame
+ * that says so -- half a pair is what this screen most needs to show.
  */
-function ShotFrame({ label, shots, urls, who }) {
+function ShotPane({ label, shots, urls, who }) {
   const current = shots.length ? shots[shots.length - 1] : null;
   const earlier = shots.slice(0, -1);
   const href = current && (current.storage_path ? urls[current.storage_path] : current.url);
 
   return (
-    <div className="challenge-shot">
-      <span className="challenge-figure-label">{label}</span>
+    <figure className="review-shot">
+      <figcaption className="review-figure-label">{label}</figcaption>
       {!current ? (
-        <span className="challenge-shot-empty">Not sent</span>
+        <span className="review-shot-frame empty">No {label.toLowerCase()} screenshot</span>
       ) : !href ? (
-        <span className="challenge-shot-empty">Signing…</span>
+        <span className="review-shot-frame empty">Loading…</span>
       ) : (
-        <a href={href} target="_blank" rel="noreferrer" title={current.note ?? undefined}>
-          <img src={href} alt={`${label} screenshot from ${who}`} loading="lazy" />
+        <a className="review-shot-frame" href={href} target="_blank" rel="noreferrer" title="Open full size">
+          <img src={href} alt={`${label} screenshot from ${who}`} />
+          <span className="review-shot-open">Open full size ↗</span>
         </a>
       )}
-      {earlier.length > 0 && (
-        <span className="challenge-shot-earlier">
-          {earlier.map((s, i) => (
-            <Shot key={s.id} shot={s} urls={urls} text={`try ${i + 1}`} />
-          ))}
+      {(current?.note || earlier.length > 0) && (
+        <span className="review-shot-meta">
+          {current?.note && <span>“{current.note}”</span>}
+          {earlier.length > 0 && (
+            <span className="review-shot-earlier">
+              Earlier:{' '}
+              {earlier.map((s, i) => (
+                <Shot key={s.id} shot={s} urls={urls} text={`try ${i + 1}`} />
+              ))}
+            </span>
+          )}
         </span>
       )}
-    </div>
+    </figure>
   );
 }
 
 /** An earlier try, signed if it is a file and plain if it is an older pasted link. */
 function Shot({ shot, urls, text }) {
   const href = shot.storage_path ? urls[shot.storage_path] : shot.url;
-  if (!href) return <span className="muted">{text} — signing…</span>;
+  if (!href) return <span className="muted">{text} — loading…</span>;
   return (
     <a
       className="shot-earlier-link"
