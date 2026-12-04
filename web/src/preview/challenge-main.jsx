@@ -32,12 +32,20 @@ const GAME_ID = 'c1';
  */
 const OPEN = new URLSearchParams(window.location.search).get('phase') === 'open';
 
+/*
+ * Which ranking to draw: `?ladder=solo` for a solo event with you fifth -- the
+ * podium full and you in the list under it -- and `?ladder=zero` for one
+ * where nobody has scored yet. Anything else is the team ladder below.
+ */
+const LADDER = new URLSearchParams(window.location.search).get('ladder');
+const ME = '00000000-0000-4000-8000-000000000001';
+
 // An event scored on the hiscores with a declared figure beside it, which is
 // the shape that shows every part of the screen at once: the WOM reading, the
 // number the player types, and both sets of shots behind it.
 previewGames.rows = [{
   game_id: GAME_ID,
-  solo: false,
+  solo: LADDER === 'solo' || LADDER === 'zero',
   ranked_by: 'declared',
   wom_metric: 'zulrah',
   declared_label: 'Loot value',
@@ -87,6 +95,21 @@ challengeFixtures.standings = [
   { place: 3, name: 'Varrock Vanguard', team_id: 't3', declared: 900, wom_gained: 77, entrants: 3 },
 ];
 
+const SOLO_NAMES = ['Gunnarican', 'RisqueRaichu', 'Jashin', 'Themikkel', 'Zezima', 'Sub', 'Lynx Titan', 'B0aty'];
+if (LADDER === 'solo') {
+  const loot = [6120, 4380, 3950, 2710, 2500, 1340, 610, 0];
+  const kills = [402, 288, 260, 190, 184, 97, 41, 0];
+  challengeFixtures.standings = SOLO_NAMES.map((name, i) => ({
+    place: i + 1, name, declared: loot[i], wom_gained: kills[i],
+    profile_id: name === 'Zezima' ? ME : `p${i}`,
+  }));
+} else if (LADDER === 'zero') {
+  challengeFixtures.standings = SOLO_NAMES.slice(0, 6).map((name, i) => ({
+    place: i + 1, name, declared: 0, wom_gained: 0,
+    profile_id: name === 'Zezima' ? ME : `p${i}`,
+  }));
+}
+
 /*
  * A dropped picture lands here.
  *
@@ -124,7 +147,7 @@ createRoot(document.getElementById('root')).render(
         game={GAME}
         teams={[{ id: 't1', name: 'The Crimson Tide' }]}
         events={[]}
-        profileId="00000000-0000-4000-8000-000000000001"
+        profileId={ME}
       />
     </main>
   </StrictMode>
