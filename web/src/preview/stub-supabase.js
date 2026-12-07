@@ -603,6 +603,13 @@ export const adminChallengeVerify = (entryId, ok) => patchEntry(entryId, {
 export const adminChallengeWomLink = noop;
 export const adminChallengeWomRetry = noop;
 export const adminNewChallenge = noop;
+// What an event counts sticks in the row it came from, as the real call
+// leaves it: the list, with its first as wom_metric.
+export const adminChallengeSetMetrics = (gameId, metrics) => {
+  previewGames.rows = previewGames.rows.map((r) => (r.game_id === gameId
+    ? { ...r, wom_metric: metrics[0], wom_metrics: metrics } : r));
+  return Promise.resolve(metrics);
+};
 export const challengeStart = noop;
 export const claimTile = noop;
 export const fireTile = noop;

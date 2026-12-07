@@ -1,4 +1,4 @@
-import { figureLabel, metricLabel, rankedLabel, womLabel } from '../../lib/challenge.js';
+import { figureLabel, metricLabel, rankedLabel, setupMetrics, womLabel } from '../../lib/challenge.js';
 
 /**
  * The ranking.
@@ -49,7 +49,7 @@ export default function ChallengeLadder({
     // answered without it is not a row with nobody in it.
     aside: [
       byWom && hasDeclared && `${setup.declared_label} ${figureLabel(s.declared, unit)}`,
-      !byWom && hasWom && `${metricLabel(setup.wom_metric)} ${womLabel(s.wom_gained)}`,
+      !byWom && hasWom && `${metricLabel(setupMetrics(setup))} ${womLabel(s.wom_gained)}`,
       !solo && Number.isFinite(s.entrants)
         && `${s.entrants} ${s.entrants === 1 ? 'entrant' : 'entrants'}`,
     ].filter(Boolean).join(' · '),

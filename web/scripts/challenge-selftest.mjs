@@ -4,7 +4,8 @@ import {
   CLOCK_TICK_MS, MAX_EVIDENCE, MAX_FIGURE, METRIC_GROUPS, RAIDS, WOM_METRICS,
   WOM_PULSE_MS,
   challengeEventText, figureLabel, figureToStored, isKnownMetric, metricIcon,
-  metricInitials, metricLabel, rankedLabel, searchMetrics, storedToInput,
+  metricInitials, metricLabel, metricsLabel, rankedLabel, searchMetrics,
+  setupMetrics, storedToInput,
   womCompetitionUrl, womLabel,
 } from '../src/lib/challenge.js';
 import { ICONS } from '../src/lib/icons.js';
@@ -113,6 +114,22 @@ assert.equal(womCompetitionUrl(0), null, 'no competition is ever id zero');
 assert.equal(rankedLabel({ ranked_by: 'wom', wom_metric: 'zulrah' }), 'Boss — Zulrah');
 assert.equal(rankedLabel({ ranked_by: 'declared', declared_label: 'Total loot' }), 'Total loot');
 assert.equal(rankedLabel(null), '');
+
+// ---- Several metrics at once (20261207120000) ----
+
+assert.deepEqual(setupMetrics({ wom_metric: 'zulrah' }), ['zulrah'], 'an old setup is a list of one');
+assert.deepEqual(setupMetrics({ wom_metric: 'theatre_of_blood', wom_metrics: ['theatre_of_blood', 'theatre_of_blood_hard_mode'] }),
+  ['theatre_of_blood', 'theatre_of_blood_hard_mode']);
+assert.deepEqual(setupMetrics(null), []);
+assert.equal(metricsLabel(['theatre_of_blood']), 'Raid — Theatre Of Blood', 'one is named as it always was');
+assert.equal(metricsLabel(['theatre_of_blood', 'theatre_of_blood_hard_mode']),
+  'Raids — Theatre Of Blood + Theatre Of Blood (HM)');
+assert.equal(metricsLabel(RAIDS), 'All raids', 'every raid is "All raids", however many there are');
+assert.equal(metricsLabel(RAIDS.slice(0, 4)), 'Raids — 4 together', 'past three, the count');
+assert.equal(metricsLabel(['zulrah', 'theatre_of_blood']), 'Zulrah + Theatre Of Blood', 'across groups, just the names');
+assert.equal(metricLabel('theatre_of_blood,theatre_of_blood_hard_mode'),
+  'Raids — Theatre Of Blood + Theatre Of Blood (HM)', 'the feed\'s comma list reads as the same words');
+assert.equal(rankedLabel({ ranked_by: 'wom', wom_metric: 'chambers_of_xeric', wom_metrics: RAIDS }), 'All raids');
 
 // ---- The feed ----
 //

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { metricLabel, womCompetitionUrl } from '../../lib/challenge.js';
+import { metricLabel, setupMetrics, womCompetitionUrl } from '../../lib/challenge.js';
 
 /**
  * The competition behind the event, for whoever is running it.
@@ -86,8 +86,8 @@ export default function ChallengeWom({
         <span className={stateTone ? `pill ${stateTone}` : 'pill'}>{stateLabel}</span>
       </div>
       <p className="muted challenge-wom-lead">
-        {metricLabel(setup.wom_metric)} is counted by the competition this event
-        made on Wise Old Man.
+        The competition this event made on Wise Old Man counts{' '}
+        {metricLabel(setupMetrics(setup))}.
       </p>
 
       {id ? (

@@ -233,7 +233,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
 function LeadCard({ game, onPick }) {
   const remaining = useCountdown(game.startsAt ?? null);
   const status = cardStatus(game);
-  const score = game.mode === 'challenge' ? metricLabel(game.metric) : null;
+  const score = game.mode === 'challenge' ? metricLabel(game.metrics ?? game.metric) : null;
   // Only while it is still ahead. A clock sitting at zero over a game that is
   // already running says nothing, and a countdown under a finished one is a
   // lie.
@@ -299,7 +299,7 @@ function LeadCard({ game, onPick }) {
  */
 function GameCard({ game, onPick }) {
   const status = cardStatus(game);
-  const score = game.mode === 'challenge' ? metricLabel(game.metric) : null;
+  const score = game.mode === 'challenge' ? metricLabel(game.metrics ?? game.metric) : null;
   const when = whenLine(game);
 
   return (
@@ -332,7 +332,7 @@ function GameCard({ game, onPick }) {
  */
 function GameArt({ game }) {
   if (game.mode === 'challenge') {
-    const label = metricLabel(game.metric);
+    const label = metricLabel(game.metrics ?? game.metric);
     return (
       <TileIcon
         slug={metricIcon(game.metric)}

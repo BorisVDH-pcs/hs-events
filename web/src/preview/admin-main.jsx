@@ -28,11 +28,16 @@ rpcFixtures.admin_list_evidence = [];
 // puts every part of the screen on at once.
 const [tide, wise] = previewChallenge.teams;
 
+// `?raids=two` counts Theatre of Blood and its Hard Mode together, which is
+// what Track -> Wise Old Man -> "What is counted" exists to change.
+const RAIDS_TWO = new URLSearchParams(window.location.search).get('raids') === 'two';
+
 previewGames.rows = [{
   game_id: previewChallenge.gameId,
   solo: false,
   ranked_by: 'wom',
-  wom_metric: 'zulrah',
+  wom_metric: RAIDS_TWO ? 'theatre_of_blood' : 'zulrah',
+  wom_metrics: RAIDS_TWO ? ['theatre_of_blood', 'theatre_of_blood_hard_mode'] : ['zulrah'],
   declared_label: 'Loot value',
   declared_unit: 'gp',
   all_accounts: false,

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { figureLabel, figureToStored, metricLabel, storedToInput, womLabel } from '../../lib/challenge.js';
+import {
+  figureLabel, figureToStored, metricLabel, setupMetrics, storedToInput, womLabel,
+} from '../../lib/challenge.js';
 import { signedUrls } from '../../lib/evidence.js';
 
 /**
@@ -247,7 +249,7 @@ function EntryRow({ entry, state, setup, hasWom, hasDeclared, solo, teams, onOpe
         <span className="review-figures">
           {hasWom && (
             <span className="review-figure">
-              <span className="review-figure-label">{metricLabel(setup.wom_metric)}</span>
+              <span className="review-figure-label">{metricLabel(setupMetrics(setup))}</span>
               <span className="review-figure-value">{womLabel(entry.wom_gained)}</span>
             </span>
           )}
@@ -383,7 +385,7 @@ function ReviewSheet({
         <div className="review-facts">
           {hasWom && (
             <div className="review-fact">
-              <span className="review-figure-label">{metricLabel(setup.wom_metric)}</span>
+              <span className="review-figure-label">{metricLabel(setupMetrics(setup))}</span>
               <span className="review-fact-value">{womLabel(entry.wom_gained)}</span>
               <span className="review-fact-note">From the hiscores</span>
             </div>

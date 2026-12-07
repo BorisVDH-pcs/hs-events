@@ -4158,6 +4158,99 @@ button.danger.ghost:hover:not(:disabled) {
 
 .metric-empty { margin: 0; font-size: var(--t-footnote); }
 
+/* Several at once (2026-12-07). The tabs say how many of theirs are picked,
+   the corner of each tile says whether it is, and the tally under the grid
+   names the whole list -- the only place a pick in another tab is visible. */
+.metric-groups-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+.metric-group-count {
+  display: inline-grid; place-items: center;
+  min-width: 1.15rem; height: 1.15rem; margin-left: .35rem; padding: 0 .3rem;
+  border-radius: var(--r-pill);
+  background: var(--gold); color: #1a1405;
+  font-size: .6875rem; font-weight: 700;
+}
+.metric-take-group {
+  margin-left: auto;
+  padding: .3rem .7rem;
+  border: 1px dashed var(--gold-dim);
+  border-radius: var(--r-pill);
+  background: transparent; color: var(--gold);
+  font-size: var(--t-footnote); font-weight: 600;
+  box-shadow: none;
+}
+.metric-take-group:hover:not(:disabled) { background: rgba(242, 193, 78, .1); filter: none; }
+
+.metric-choice { position: relative; }
+.metric-check {
+  position: absolute; top: .35rem; right: .35rem;
+  display: grid; place-items: center;
+  width: 1.05rem; height: 1.05rem;
+  border: 1px solid var(--line-lit, var(--hairline));
+  border-radius: 50%;
+  font-size: .625rem; font-weight: 800; line-height: 1;
+}
+.metric-choice.on .metric-check { background: var(--gold); border-color: var(--gold); color: #1a1405; }
+
+.metric-tally {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+  font-size: var(--t-footnote);
+}
+.metric-tally-head { display: grid; gap: .1rem; margin-right: auto; }
+.metric-tally-what { color: var(--label-2); font-size: var(--t-caption); }
+.metric-tally-head strong { color: var(--text); font-weight: 600; }
+.metric-chips { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.metric-chip {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .2rem .35rem .2rem .6rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--r-pill);
+  background: rgba(242, 193, 78, .12); color: var(--gold-lit);
+  font-size: var(--t-caption); font-weight: 500;
+  box-shadow: none;
+}
+.metric-chip span { opacity: .7; font-size: .8125rem; }
+.metric-chip:hover:not(:disabled) { background: rgba(242, 193, 78, .2); filter: none; }
+.metric-note { flex-basis: 100%; color: var(--label-2); font-size: var(--t-caption); }
+
+/* ---- what a running challenge counts (console) ---- */
+.counts-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.counts-list { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.counts-chip {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  padding: .3rem .8rem .3rem .35rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--r-pill);
+  background: rgba(242, 193, 78, .1);
+  color: var(--text);
+  font-size: var(--t-footnote); font-weight: 500;
+}
+.counts-chip-art {
+  display: grid; place-items: center;
+  width: 1.75rem; height: 1.75rem;
+  border-radius: 50%;
+  background: var(--fill-3);
+  color: var(--gold); font-family: var(--mono); font-size: .625rem; font-weight: 700;
+}
+.counts-chip-art .tile-icon { width: 1.35rem; height: 1.35rem; object-fit: contain; }
+.counts-foot { margin: var(--s-3) 0 0; font-size: var(--t-footnote); }
+
+.confirm.counts-sheet { width: min(44rem, 100%); }
+.counts-sheet .metric-grid { max-height: 17rem; }
+.counts-warn {
+  margin: var(--s-3) 0 0;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--r-md);
+  background: rgba(242, 193, 78, .08);
+  color: var(--label-2);
+  font-size: var(--t-footnote); line-height: 1.45;
+}
+.counts-warn strong { color: var(--gold-lit); }
+
 /* ---- the tile form ---- */
 
 .tile-form { display: grid; gap: .7rem; }

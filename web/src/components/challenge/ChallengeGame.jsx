@@ -9,7 +9,7 @@ import { signedUrls, uploadChallengeShot } from '../../lib/evidence.js';
 import {
   CLOCK_TICK_MS, MAX_EVIDENCE, WOM_PULSE_MS,
   figureLabel, figureToStored, metricIcon, metricInitials, metricLabel,
-  rankedLabel, storedToInput, womCompetitionUrl, womLabel,
+  rankedLabel, setupMetrics, storedToInput, womCompetitionUrl, womLabel,
 } from '../../lib/challenge.js';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { waitingWords } from '../../lib/site.js';
@@ -307,7 +307,7 @@ export default function ChallengeGame({
     const picking = pickAccount || (needsName && accounts.length === 0);
     const changed = joined && Boolean(rsn.trim()) && rsn.trim() !== mine.rsn;
     const subtitle = [
-      needsName ? metricLabel(setup.wom_metric) : null,
+      needsName ? metricLabel(setupMetrics(setup)) : null,
       setup ? `ranked by ${rankedLabel(setup)}` : null,
     ].filter(Boolean).join(' · ');
 
@@ -319,7 +319,7 @@ export default function ChallengeGame({
             slug={metricIcon(setup.wom_metric)}
             fallback={(
               <span className="waiting-art-word" aria-hidden="true">
-                {metricInitials(metricLabel(setup.wom_metric))}
+                {metricInitials(metricLabel(setupMetrics(setup)))}
               </span>
             )}
           />
@@ -438,7 +438,7 @@ export default function ChallengeGame({
                   slug={metricIcon(setup.wom_metric)}
                   fallback={(
                     <span className="challenge-hero-word" aria-hidden="true">
-                      {metricInitials(metricLabel(setup.wom_metric))}
+                      {metricInitials(metricLabel(setupMetrics(setup)))}
                     </span>
                   )}
                 />
@@ -455,7 +455,7 @@ export default function ChallengeGame({
                   person who had committed to a week of it was the one who
                   could not read which boss it was. */}
               {setup?.wom_metric && (
-                <p className="challenge-hero-metric">{metricLabel(setup.wom_metric)}</p>
+                <p className="challenge-hero-metric">{metricLabel(setupMetrics(setup))}</p>
               )}
               {/* "won on" said what the figure does without naming the thing
                   it does it to, so the card and the panel at the bottom of the
@@ -509,7 +509,7 @@ export default function ChallengeGame({
                 <ul className="challenge-asks">
                   {setup?.wom_metric && (
                     <li>
-                      <strong>{metricLabel(setup.wom_metric)}</strong>
+                      <strong>{metricLabel(setupMetrics(setup))}</strong>
                       <span className="muted">
                         {' — counted off the hiscores by Wise Old Man. Nothing to send in.'}
                       </span>
@@ -688,7 +688,7 @@ export default function ChallengeGame({
                         and what it is counted off are one thing. */}
                     <span className="figure-head-name">
                       <TileIcon slug={metricIcon(setup.wom_metric)} fallback={null} />
-                      <h4>{metricLabel(setup.wom_metric)}</h4>
+                      <h4>{metricLabel(setupMetrics(setup))}</h4>
                     </span>
                     {setup.ranked_by === 'wom' && (
                       <span className="figure-decides">decides the ranking</span>

@@ -518,17 +518,33 @@ export async function womPulse(gameId) {
 // ---- Challenge, organiser side ---------------------------------------------
 
 /** Its own call, not admin_new_game: that one has no room for a metric or a ranking. */
-export const adminNewChallenge = ({
-  name, startsAt, endsAt, solo = true, womMetric = null,
+export const adminNewChallenge = async ({
+  name, startsAt, endsAt, solo = true, womMetric = null, womMetrics = null,
   declaredLabel = null, declaredUnit = null, rankedBy = null, teams = [],
   allAccounts = false,
-}) =>
-  rpc('admin_new_challenge', {
+}) => {
+  // A list since 20261207120000. admin_new_challenge still takes one, which
+  // becomes the first; the rest go on with the call that changes the list,
+  // so creating an event kept its signature and its one round trip for the
+  // usual case of a single metric.
+  const list = womMetrics?.length ? womMetrics : (womMetric ? [womMetric] : []);
+  const gameId = await rpc('admin_new_challenge', {
     p_name: name, p_starts_at: startsAt, p_ends_at: endsAt,
-    p_solo: solo, p_wom_metric: womMetric,
+    p_solo: solo, p_wom_metric: list[0] ?? null,
     p_declared_label: declaredLabel, p_declared_unit: declaredUnit,
     p_ranked_by: rankedBy, p_teams: teams, p_all_accounts: allAccounts,
   });
+  if (gameId && list.length > 1) await adminChallengeSetMetrics(gameId, list);
+  return gameId;
+};
+
+/**
+ * What a challenge counts on Wise Old Man, replaced whole. Before the start or
+ * while it runs: everyone is recounted from the start of the event, because
+ * that is what Wise Old Man's competition keeps.
+ */
+export const adminChallengeSetMetrics = (gameId, metrics) =>
+  rpc('admin_challenge_set_metrics', { p_game_id: gameId, p_metrics: metrics });
 
 /** Every entry with its figures and every screenshot behind them. */
 export const adminChallengeEntries = (gameId) =>

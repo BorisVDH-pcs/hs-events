@@ -16,6 +16,7 @@ import { createRoot } from 'react-dom/client';
 import ChallengeGame from '../components/challenge/ChallengeGame.jsx';
 import { previewGames, challengeFixtures, accountFixtures } from './stub-supabase.js';
 import { evidenceHandlers } from './stub-evidence.js';
+import { RAIDS } from '../lib/challenge.js';
 import '../styles.css';
 import '../seasons.css';
 import '../lib/season.js';
@@ -56,11 +57,19 @@ if (WHO === 'all') {
 // An event scored on the hiscores with a declared figure beside it, which is
 // the shape that shows every part of the screen at once: the WOM reading, the
 // number the player types, and both sets of shots behind it.
+// `?raids=two` for Theatre of Blood and its Hard Mode counted together, and
+// `?raids=all` for every raid: an event that counts a list (20261207120000).
+const RAID_LIST = {
+  two: ['theatre_of_blood', 'theatre_of_blood_hard_mode'],
+  all: RAIDS,
+}[new URLSearchParams(window.location.search).get('raids')];
+
 previewGames.rows = [{
   game_id: GAME_ID,
   solo: LADDER === 'solo' || LADDER === 'zero',
-  ranked_by: 'declared',
-  wom_metric: 'zulrah',
+  ranked_by: RAID_LIST ? 'wom' : 'declared',
+  wom_metric: RAID_LIST?.[0] ?? 'zulrah',
+  wom_metrics: RAID_LIST ?? ['zulrah'],
   declared_label: 'Loot value',
   declared_unit: 'gp',
   all_accounts: WHO === 'all',

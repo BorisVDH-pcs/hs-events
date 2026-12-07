@@ -19,7 +19,7 @@ import {
   adminListTileSubmissions, adminAcceptTileSubmission, adminRefuseTileSubmission,
   adminNewChallenge, adminChallengeEntries, adminChallengeSetFigure,
   adminChallengeVerify, adminChallengeSetTeam, adminChallengeWom,
-  adminChallengeWomLink, adminChallengeWomRetry,
+  adminChallengeWomLink, adminChallengeWomRetry, adminChallengeSetMetrics,
   challengeStart, challengeList,
   challengeStandings, womPulse,
 } from '../lib/supabase.js';
@@ -37,6 +37,7 @@ import ChallengeNewGame from './challenge/ChallengeNewGame.jsx';
 import ChallengeEntries from './challenge/ChallengeEntries.jsx';
 import ChallengeLadder from './challenge/ChallengeLadder.jsx';
 import ChallengeWom from './challenge/ChallengeWom.jsx';
+import ChallengeCounts from './challenge/ChallengeCounts.jsx';
 import BoardBuilder from './BoardBuilder.jsx';
 import AdminOverview from './AdminOverview.jsx';
 import BingoOverview from './bingo/BingoOverview.jsx';
@@ -2202,6 +2203,22 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
 
               {challengeSetup?.wom_metric && (
                 <div className="config-pane" hidden={trackTab !== 'wom'}>
+                  {/* First, because it is the one thing on this tab an
+                      organiser comes to change rather than to check. */}
+                  <ChallengeCounts
+                    setup={challengeSetup}
+                    status={game.status}
+                    busy={busy}
+                    onSave={async (list) => worked(await run(
+                      () => adminChallengeSetMetrics(game.id, list),
+                      game.status === 'active'
+                        ? 'Saved. Everyone is recounted from the start — the ranking moves within a minute.'
+                        : 'Saved.',
+                      // 'games' because that is the read that carries the setup.
+                      { refresh: ['games', 'challenge'] },
+                    ))}
+                  />
+
                   <section className="card">
                     {/* Not "Wise Old Man": the tab is called that, and so is
                         ChallengeWom's own card directly below this one. */}

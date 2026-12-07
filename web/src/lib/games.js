@@ -34,6 +34,9 @@ async function listMyChallenges() {
       // it is scored. A card with this on it needs no explaining; without it,
       // five challenges in a row are five identical grey rows.
       metric: c.wom_metric,
+      // Every metric it counts, when that is more than one (20261207120000).
+      // `metric` stays the first, for the picture.
+      metrics: c.wom_metrics ?? (c.wom_metric ? [c.wom_metric] : []),
       rankedBy: c.ranked_by,
       declaredLabel: c.declared_label,
       solo: c.solo,

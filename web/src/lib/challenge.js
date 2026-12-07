@@ -362,18 +362,67 @@ export function isKnownMetric(metric) {
   return WOM_METRICS.some((m) => m.value === metric);
 }
 
-/** `clue_scrolls_all` -> `Clues — all tiers`, or the raw value if it is not ours. */
+/**
+ * `clue_scrolls_all` -> `Clues — all tiers`, or the raw value if it is not ours.
+ *
+ * Also takes a list, or the comma-separated one a finished event writes into
+ * its feed line, and names the lot: see metricsLabel.
+ */
 export function metricLabel(metric) {
   if (!metric) return null;
+  if (Array.isArray(metric)) return metricsLabel(metric);
+  if (metric.includes(',')) return metricsLabel(metric.split(','));
   const known = WOM_METRICS.find((m) => m.value === metric);
   return known ? known.label : metric.replace(/_/g, ' ');
+}
+
+/**
+ * Every metric an event counts, first one first.
+ *
+ * An event counts a LIST since 20261207120000 -- Theatre of Blood and its Hard
+ * Mode together, say, or every raid -- and the figure is their sum. A setup
+ * from before then, or one read off a fixture, has only `wom_metric`, which is
+ * a list of one.
+ */
+export function setupMetrics(setup) {
+  if (Array.isArray(setup?.wom_metrics) && setup.wom_metrics.length) return setup.wom_metrics;
+  return setup?.wom_metric ? [setup.wom_metric] : [];
+}
+
+/**
+ * What a list of metrics is called, in the voice metricLabel uses for one.
+ *
+ *   one                  Raid — Theatre Of Blood
+ *   a whole group        All raids
+ *   a few from a group   Raids — Theatre Of Blood + Theatre Of Blood (HM)
+ *   more than three      Raids — 5 together
+ *
+ * Three names is where a line stops being read and starts being skimmed, so
+ * past it the count says it and the chips on the page carry the names.
+ */
+export function metricsLabel(list) {
+  const metrics = (list ?? []).filter(Boolean);
+  if (metrics.length === 0) return null;
+  if (metrics.length === 1) return metricLabel(metrics[0]);
+
+  const known = metrics.map((v) => WOM_METRICS.find((m) => m.value === v));
+  const groups = new Set(known.map((m) => m?.group ?? null));
+  const group = groups.size === 1 ? [...groups][0] : null;
+
+  if (group) {
+    const whole = WOM_METRICS.filter((m) => m.group === group);
+    if (whole.length === metrics.length) return `All ${group.toLowerCase()}`;
+  }
+  const names = known.map((m, i) => m?.name ?? metrics[i].replace(/_/g, ' '));
+  const body = names.length > 3 ? `${names.length} together` : names.join(' + ');
+  return group ? `${group} — ${body}` : body;
 }
 
 /** What the ranking is sorted on, in words. */
 export function rankedLabel(setup) {
   if (!setup) return '';
   return setup.ranked_by === 'wom'
-    ? (metricLabel(setup.wom_metric) ?? 'the hiscores')
+    ? (metricsLabel(setupMetrics(setup)) ?? 'the hiscores')
     : (setup.declared_label ?? 'the declared number');
 }
 

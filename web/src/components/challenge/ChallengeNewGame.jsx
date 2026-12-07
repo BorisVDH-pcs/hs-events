@@ -57,7 +57,9 @@ export default function ChallengeNewGame({ busy, onCreate }) {
   const [teamNames, setTeamNames] = useState(['', '']);
 
   const [kind, setKind] = useState('hiscores');
-  const [metric, setMetric] = useState('clue_scrolls_all');
+  // A list since 2026-12-07: Raid of the Week counts ToB and its Hard Mode
+  // together, or every raid. One is still the usual answer.
+  const [metrics, setMetrics] = useState(['clue_scrolls_all']);
   // One account per person unless the organiser says otherwise: that is the
   // rule the weekly events run on, and the one the schema has enforced since
   // the mode existed.
@@ -74,6 +76,7 @@ export default function ChallengeNewGame({ busy, onCreate }) {
     && startsAt
     && endsAt
     && ordered
+    && metrics.length > 0
     && (solo || (filled.length >= 1 && !duplicate));
 
   const setTeam = (i, value) => setTeamNames((prev) => prev.map((n, j) => (j === i ? value : n)));
@@ -179,7 +182,7 @@ export default function ChallengeNewGame({ busy, onCreate }) {
           Pictures rather than a list: see MetricPicker for why. */}
       <fieldset className="pick-set">
         <legend className="pick-ask">What is counted?</legend>
-        <MetricPicker value={metric} disabled={busy} onChange={setMetric} />
+        <MetricPicker multiple value={metrics} disabled={busy} onChange={setMetrics} />
 
         {/* HOW MANY ACCOUNTS COUNT PER PERSON. Off is the rule a weekly
             XP or kill-count event wants: one account each, or somebody
@@ -226,7 +229,7 @@ export default function ChallengeNewGame({ busy, onCreate }) {
               startsAt: new Date(startsAt).toISOString(),
               endsAt: new Date(endsAt).toISOString(),
               solo,
-              womMetric: metric.trim(),
+              womMetrics: metrics,
               // Both halves of the loot figure, or neither. `gp` is the unit
               // millions.js already formats everywhere else.
               declaredLabel: loot ? LOOT_LABEL : null,

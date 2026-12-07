@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  METRIC_GROUPS, WOM_METRICS, metricIcon, metricInitials, searchMetrics,
+  METRIC_GROUPS, WOM_METRICS, metricIcon, metricInitials, metricsLabel, searchMetrics,
 } from '../../lib/challenge.js';
 import TileIcon from '../TileIcon.jsx';
+
+/** admin_challenge_set_metrics' ceiling: each one is a read of Wise Old Man a minute. */
+export const MAX_METRICS = 12;
 
 /**
  * What the event counts, chosen by looking at it.
@@ -35,19 +38,70 @@ import TileIcon from '../TileIcon.jsx';
  * being brought up to date. It is gone, so an event counts what WOM_METRICS
  * holds and nothing else: a metric they know and this does not is added there,
  * in lib/challenge.js, rather than typed past the grid here.
+ *
+ * SEVERAL AT ONCE, with `multiple` (2026-12-07). Raid of the Week wanted
+ * Theatre of Blood and its Hard Mode counted together, or every raid, so with
+ * it the value is a list and a tile toggles. Two rules come with the list:
+ *
+ *   One group per list. Raids add to raids and bosses to bosses; a hundred
+ *   kills plus a million Fishing xp means nothing, and a clue tier left over
+ *   from the default is not something anyone meant to add to Theatre of Blood.
+ *   Picking from another group starts a new list, and says so, rather than
+ *   refusing the click.
+ *
+ *   Twelve at most, MAX_METRICS above.
+ *
+ * A group small enough to take whole gets "All N" -- the seven raids, the clue
+ * tiers -- because "every raid" is the event people actually describe.
  */
-export default function MetricPicker({ value, disabled, onChange }) {
-  const [group, setGroup] = useState(() => groupOf(value));
+export default function MetricPicker({ value, multiple = false, disabled, onChange }) {
+  const list = multiple ? (value ?? []) : (value ? [value] : []);
+  const [group, setGroup] = useState(() => groupOf(list[0]));
   const [query, setQuery] = useState('');
+  const [note, setNote] = useState('');
 
   // Follows the value the form holds, so the grid opens on the group that
-  // choice sits in rather than on whichever one is the default.
-  useEffect(() => { setGroup(groupOf(value)); }, [value]);
+  // choice sits in rather than on whichever one is the default. Only when the
+  // first choice changes: toggling a second raid must not jump the tabs.
+  const first = list[0];
+  useEffect(() => { if (first) setGroup(groupOf(first)); }, [first]);
 
   const searching = query.trim().length > 0;
   const shown = searching
     ? searchMetrics(query)
     : WOM_METRICS.filter((m) => m.group === group);
+
+  const full = multiple && list.length >= MAX_METRICS;
+
+  const pick = (m) => {
+    setNote('');
+    if (!multiple) { onChange(m.value); return; }
+    if (list.includes(m.value)) { onChange(list.filter((v) => v !== m.value)); return; }
+    if (list.length && groupOf(list[0]) !== m.group) {
+      setNote(`One group at a time, so that replaced ${metricsLabel(list)}.`);
+      onChange([m.value]);
+      return;
+    }
+    if (full) return;
+    onChange([...list, m.value]);
+  };
+
+  // "All N" for the group on screen, when it fits the ceiling.
+  const groupAll = WOM_METRICS.filter((m) => m.group === group).map((m) => m.value);
+  const canTakeGroup = multiple && !searching && groupAll.length > 1
+    && groupAll.length <= MAX_METRICS;
+  const hasGroup = canTakeGroup && groupAll.every((v) => list.includes(v));
+
+  const takeGroup = () => {
+    setNote('');
+    // Off if they are all on; otherwise the whole group, in place of
+    // anything picked from another one.
+    if (hasGroup) { onChange([]); return; }
+    if (list.length && groupOf(list[0]) !== group) {
+      setNote(`One group at a time, so that replaced ${metricsLabel(list)}.`);
+    }
+    onChange(groupAll);
+  };
 
   return (
     <div className="metric-picker">
@@ -62,20 +116,40 @@ export default function MetricPicker({ value, disabled, onChange }) {
       />
 
       {!searching && (
-        <div className="metric-groups" role="tablist" aria-label="Kind of metric">
-          {METRIC_GROUPS.map((g) => (
+        <div className="metric-groups-row">
+          <div className="metric-groups" role="tablist" aria-label="Kind of metric">
+            {METRIC_GROUPS.map((g) => {
+              const n = multiple
+                ? list.filter((v) => WOM_METRICS.find((m) => m.value === v)?.group === g).length
+                : 0;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={g === group}
+                  className={`metric-group${g === group ? ' on' : ''}`}
+                  disabled={disabled}
+                  onClick={() => setGroup(g)}
+                >
+                  {g}
+                  {n > 0 && <span className="metric-group-count">{n}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {canTakeGroup && (
             <button
-              key={g}
               type="button"
-              role="tab"
-              aria-selected={g === group}
-              className={`metric-group${g === group ? ' on' : ''}`}
+              className="metric-take-group"
               disabled={disabled}
-              onClick={() => setGroup(g)}
+              onClick={takeGroup}
             >
-              {g}
+              {hasGroup
+                ? `Clear ${group.toLowerCase()}`
+                : `Pick all ${groupAll.length} ${group.toLowerCase()}`}
             </button>
-          ))}
+          )}
         </div>
       )}
 
@@ -85,22 +159,62 @@ export default function MetricPicker({ value, disabled, onChange }) {
         </p>
       ) : (
         <div className="metric-grid">
-          {shown.map((m) => (
-            <MetricTile
-              key={m.value}
-              metric={m}
-              on={m.value === value}
-              disabled={disabled}
-              onPick={() => onChange(m.value)}
-            />
-          ))}
+          {shown.map((m) => {
+            const on = list.includes(m.value);
+            return (
+              <MetricTile
+                key={m.value}
+                metric={m}
+                on={on}
+                check={multiple}
+                disabled={disabled || (full && !on)}
+                onPick={() => pick(m)}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {multiple && (
+        <div className="metric-tally" aria-live="polite">
+          {list.length === 0 ? (
+            <span className="muted">Nothing picked yet. Pick one, or several to add together.</span>
+          ) : (
+            <span className="metric-tally-head">
+              <span className="metric-tally-what">
+                {list.length === 1 ? 'Counting' : `Counting ${list.length}, added together`}
+              </span>
+              <strong>{metricsLabel(list)}</strong>
+            </span>
+          )}
+          {list.length > 1 && (
+            <span className="metric-chips">
+              {list.map((v) => {
+                const m = WOM_METRICS.find((x) => x.value === v);
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    className="metric-chip"
+                    disabled={disabled}
+                    onClick={() => onChange(list.filter((x) => x !== v))}
+                    aria-label={`Stop counting ${m?.name ?? v}`}
+                  >
+                    {m?.name ?? v}<span aria-hidden="true">×</span>
+                  </button>
+                );
+              })}
+            </span>
+          )}
+          {note && <span className="metric-note">{note}</span>}
+          {full && <span className="metric-note">{MAX_METRICS} is the most one event can count.</span>}
         </div>
       )}
     </div>
   );
 }
 
-function MetricTile({ metric, on, disabled, onPick }) {
+function MetricTile({ metric, on, check, disabled, onPick }) {
   const slug = metricIcon(metric.value);
   return (
     <button
@@ -111,6 +225,7 @@ function MetricTile({ metric, on, disabled, onPick }) {
       onClick={onPick}
       title={metric.label}
     >
+      {check && <span className="metric-check" aria-hidden="true">{on ? '✓' : ''}</span>}
       <span className="metric-choice-art">
         {slug
           ? <TileIcon slug={slug} fallback={null} />
@@ -125,4 +240,3 @@ function MetricTile({ metric, on, disabled, onPick }) {
 function groupOf(value) {
   return WOM_METRICS.find((m) => m.value === value)?.group ?? 'Bosses';
 }
-
