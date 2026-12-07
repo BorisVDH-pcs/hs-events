@@ -16,10 +16,19 @@ import { createRoot } from 'react-dom/client';
 import Home from '../components/Home.jsx';
 import Wordmark from '../components/Wordmark.jsx';
 import SideNav from '../components/SideNav.jsx';
-import { accountFixtures } from './stub-supabase.js';
+import { accountFixtures, buyinFixtures } from './stub-supabase.js';
+import { BUYIN_SETUP } from './buyin-fixtures.js';
 import '../styles.css';
 import '../seasons.css';
 import '../lib/season.js';
+
+// ?due=g1,g3 -- those events carry a buy-in this player has not paid yet, so
+// their cards wear the "Buy-in due" mark (Home asks buyinDue()).
+for (const id of (new URLSearchParams(window.location.search).get('due') ?? '').split(',').filter(Boolean)) {
+  buyinFixtures.me = 'me';
+  buyinFixtures.setups[id] = { ...BUYIN_SETUP };
+  buyinFixtures.players[id] = [{ profile_id: 'me', in_event: true }];
+}
 
 const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
 const inDays = (days) => new Date(Date.now() + days * 86400000).toISOString();
