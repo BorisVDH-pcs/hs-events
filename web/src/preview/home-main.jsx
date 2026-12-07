@@ -21,6 +21,8 @@ import { BUYIN_SETUP } from './buyin-fixtures.js';
 import '../styles.css';
 import '../seasons.css';
 import '../lib/season.js';
+import { defaultBonuses, standings as territoryStandings } from '../lib/territory.js';
+import { REGIONS } from '../lib/regions.js';
 
 // ?due=g1,g3 -- those events carry a buy-in this player has not paid yet, so
 // their cards wear the "Buy-in due" mark (Home asks buyinDue()).
@@ -155,6 +157,66 @@ function filled(size, count, seed) {
   return cells.slice(0, count);
 }
 
+// A territory's final map (20261207220000): who held what at the end, by
+// region, and the standings worked out from it the way the server works them
+// out, so the figures on the card and the colours on the map agree.
+const LAND_TEAMS = [
+  { id: 't-red', name: 'The Crimson Tide', slot: 1, home: 'lumbridge', players: 6 },
+  { id: 't-blue', name: 'Blue Watch', slot: 2, home: 'ardougne', players: 6 },
+  { id: 't-iron', name: 'Iron Men', slot: 3, home: 'canifis', players: 5 },
+];
+const LAND_HELD = {
+  't-iron': ['canifis', 'port_phasmatys', 'mort_myre', 'barrows', 'darkmeyer', 'ver_sinhaza',
+    'ferox', 'bandit_camp_wild', 'lava_maze', 'mage_arena', 'rogues_castle',
+    'musa_point', 'brimhaven', 'al_kharid', 'kalphite_lair', 'pollnivneach'],
+  't-red': ['lumbridge', 'draynor', 'wizards_tower', 'varrock', 'barbarian_village', 'edgeville',
+    'falador', 'port_sarim', 'rimmington', 'taverley', 'civitas', 'hunter_guild'],
+  't-blue': ['catherby', 'seers', 'ardougne', 'yanille', 'gnome_stronghold', 'barbarian_outpost',
+    'feldip_hills', 'rellekka', 'weiss', 'prifddinas', 'hosidius', 'arceuus', 'shayzien'],
+};
+function landGame() {
+  const owners = new Map(Object.entries(LAND_HELD).flatMap(([id, keys]) => keys.map((k) => [k, id])));
+  const homeOf = new Map(LAND_TEAMS.map((t) => [t.home, t.id]));
+  const rows = territoryStandings(LAND_TEAMS, owners, []);
+  return {
+    territory: {
+      owners: [...owners].map(([place, id]) => ({ place, team_id: id, home: homeOf.get(place) === id })),
+      bonuses: Object.fromEntries(defaultBonuses()),
+    },
+    standings: rows.map((r, i) => {
+      const t = LAND_TEAMS.find((x) => x.id === r.team_id);
+      return { id: t.id, name: t.name, score: r.score, players: t.players, place: i + 1,
+        slot: t.slot, places: r.places, bonus: r.bonus };
+    }),
+  };
+}
+
+// A Region Bingo's final maps (20261207220000): every region as each team's
+// own map shows it at the end. Points by region, in the order the team
+// opened them; each sums to the team's score on the card.
+const REALM_TOTALS = {
+  misthalin: 40, asgarnia: 36, kandarin: 48, fremennik: 30, wilderness: 44, morytania: 38,
+  desert: 42, karamja: 34, tirannwn: 28, kourend: 46, varlamore: 40,
+};
+function realm(played) {
+  const keys = Object.keys(played);
+  const need = (key) => Math.floor((REALM_TOTALS[key] * 50 + 99) / 100);
+  // Every region opened after the first was paid for by a complete one.
+  const payers = keys.filter((k) => played[k] >= need(k)).slice(0, keys.length - 1);
+  return {
+    regionsOpen: keys,
+    regions: REGIONS.map((r) => {
+      const opened = r.key in played;
+      const points = played[r.key] ?? 0;
+      return {
+        key: r.key, opened, complete: opened && points >= need(r.key),
+        funds: payers.includes(r.key), funded_by: null,
+        points, total: REALM_TOTALS[r.key], need: need(r.key),
+      };
+    }),
+  };
+}
+
 const lastYear = (month, day) => new Date(new Date().getFullYear() - 1, month, day).toISOString();
 
 const HISTORY_CLAN = [
@@ -189,21 +251,17 @@ const HISTORY_CLAN = [
     outOf: 100, winnerId: 's-green', myId: null,
     tiles: snakesTiles(), jumps: SNAKE_JUMPS,
     standings: [
-      { id: 's-green', name: 'Green Dragons', score: 100, players: 5, slot: 2 },
-      { id: 's-blue', name: 'Blue Watch', score: 87, players: 6, slot: 1 },
-      { id: 's-iron', name: 'Iron Men', score: 64, players: 5, slot: 3 },
-      { id: 's-red', name: 'The Crimson Tide', score: 52, players: 6, slot: 0 },
+      { id: 's-green', name: 'Green Dragons', score: 100, players: 5, slot: 3 },
+      { id: 's-blue', name: 'Blue Watch', score: 87, players: 6, slot: 2 },
+      { id: 's-iron', name: 'Iron Men', score: 64, players: 5, slot: 4 },
+      { id: 's-red', name: 'The Crimson Tide', score: 52, players: 6, slot: 1 },
     ],
   },
   {
     gameId: 'h4', gameName: 'Summer Raid', mode: 'territory',
     startsAt: ago(48), endedAt: ago(40), createdAt: ago(50),
     winnerId: 't-iron', myId: 't-red',
-    standings: [
-      { id: 't-iron', name: 'Iron Men', score: 31, players: 5 },
-      { id: 't-red', name: 'The Crimson Tide', score: 22, players: 6 },
-      { id: 't-blue', name: 'Blue Watch', score: 18, players: 6 },
-    ],
+    ...landGame(),
   },
   {
     gameId: 'h5', gameName: 'Kourend Region Bingo', mode: 'regions',
@@ -213,12 +271,18 @@ const HISTORY_CLAN = [
       // With the server's own places, as regions_standings sends them: the
       // tie on 128 was broken by time, so Blue Watch is second and Green
       // Dragons third -- not joint second.
-      { id: 'r-zammy', name: "Zamorak's Finest", score: 142, players: 5, place: 1 },
-      { id: 'r-blue', name: 'Blue Watch', score: 128, players: 6, place: 2 },
-      { id: 'r-green', name: 'Green Dragons', score: 128, players: 6, place: 3 },
-      { id: 'r-iron', name: 'Iron Men', score: 97, players: 5, place: 4 },
-      { id: 'r-red', name: 'The Crimson Tide', score: 61, players: 6, place: 5 },
-      { id: 'r-noobs', name: 'The Noobs', score: 20, players: 4, place: 6 },
+      { id: 'r-zammy', name: "Zamorak's Finest", score: 142, players: 5, place: 1, slot: 1,
+        ...realm({ misthalin: 40, asgarnia: 36, kandarin: 40, morytania: 26 }) },
+      { id: 'r-blue', name: 'Blue Watch', score: 128, players: 6, place: 2, slot: 2,
+        ...realm({ kandarin: 48, fremennik: 30, varlamore: 30, kourend: 20 }) },
+      { id: 'r-green', name: 'Green Dragons', score: 128, players: 6, place: 3, slot: 3,
+        ...realm({ kourend: 46, karamja: 34, desert: 30, tirannwn: 18 }) },
+      { id: 'r-iron', name: 'Iron Men', score: 97, players: 5, place: 4, slot: 4,
+        ...realm({ wilderness: 44, morytania: 38, desert: 15 }) },
+      { id: 'r-red', name: 'The Crimson Tide', score: 61, players: 6, place: 5, slot: 5,
+        ...realm({ misthalin: 25, asgarnia: 30, kandarin: 6 }) },
+      { id: 'r-noobs', name: 'The Noobs', score: 20, players: 4, place: 6, slot: 6,
+        ...realm({ misthalin: 20 }) },
     ],
   },
   {

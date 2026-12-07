@@ -1,7 +1,8 @@
 /**
  * Game history: every finished event, for everybody, as a result first.
- * (Two modes add their boards when a card is opened: a bingo's cards and a
- * battleships' two fleets -- see battleBoards below.)
+ * (Every board game adds its board when a card is opened: a battleships' two
+ * fleets, a bingo's cards, a snakes board, a territory's or a Region Bingo's
+ * map -- see battleBoards and the helpers after it.)
  *
  * WHY RESULTS AND NOT BOARDS. A finished bingo with six teams is six cards; a
  * territory is one map coloured six ways; a battleships is two hidden fleets.
@@ -47,6 +48,10 @@
  * first won (bingo_standings), and only the server knows who that was.
  */
 
+import { teamInitials } from './snakes.js';
+import { defaultBonuses } from './territory.js';
+import { REGIONS, fromServer as regionsFromServer } from './regions.js';
+
 /** How many competitors a card shows before "and N more". */
 export const PODIUM = 3;
 
@@ -84,6 +89,13 @@ export function fromServer(r) {
     // other mode: the card then draws as it did.
     tiles: Array.isArray(r?.tiles) ? r.tiles.filter((t) => t && typeof t === 'object') : null,
     jumps: Array.isArray(r?.jumps) ? r.jumps.filter((j) => j && typeof j === 'object') : null,
+    // A territory's final map (20261207220000): who held every place, and
+    // what a whole region was worth. null on an older server and for every
+    // other mode.
+    territory: Array.isArray(r?.territory?.owners) ? {
+      owners: r.territory.owners.filter((o) => typeof o?.place === 'string' && o?.team_id != null),
+      bonuses: r.territory.bonuses && typeof r.territory.bonuses === 'object' ? r.territory.bonuses : null,
+    } : null,
     standings: (Array.isArray(r?.standings) ? r.standings : []).map((s) => ({
       id: s?.id,
       name: s?.name ?? '—',
@@ -103,6 +115,14 @@ export function fromServer(r) {
       // uncovered each (20261207200000). Absent on an older server: the
       // squares are then drawn plain.
       ...(Array.isArray(s?.art) ? { art: s.art.filter((a) => Number.isInteger(a?.i)) } : {}),
+      // A territory team's score in parts (20261207220000).
+      ...(Number.isInteger(s?.places) ? { places: s.places, bonus: Number(s?.bonus ?? 0) } : {}),
+      // A Region Bingo team's map: every region as its own map shows it once
+      // the game is over, and the regions it opened (20261207220000).
+      ...(Array.isArray(s?.regions)
+        ? { regions: s.regions.filter((g) => typeof g?.key === 'string') } : {}),
+      ...(Array.isArray(s?.regions_open)
+        ? { regionsOpen: s.regions_open.filter((k) => typeof k === 'string') } : {}),
     })),
   };
 }
@@ -199,7 +219,7 @@ export function bingoCards(game, rows = placeStandings(game)) {
 export function snakesBoard(game, rows = placeStandings(game)) {
   if (game?.mode !== 'snakes' || !Array.isArray(game?.tiles) || !Array.isArray(game?.jumps)) return null;
   const teams = rows.map((r, k) => ({
-    id: r.id, name: r.name, slot: Number.isInteger(r.slot) ? r.slot : k, board_tile: r.score,
+    id: r.id, name: r.name, slot: Number.isInteger(r.slot) ? r.slot : k + 1, board_tile: r.score,
   }));
   return {
     tiles: game.tiles.filter((t) => Number.isInteger(t.position)),
@@ -207,6 +227,69 @@ export function snakesBoard(game, rows = placeStandings(game)) {
     teams,
     shown: Object.fromEntries(teams.map((t) => [t.id, t.board_tile])),
     myTeamId: rows.find((r) => r.mine)?.id ?? null,
+  };
+}
+
+/**
+ * A finished territory's map as TerritoryMap draws it: every place in the
+ * colour of the team that held it at the end, each home with its crest.
+ *
+ *   teams    [{ id, name, slot, home, initial }] -- `initial` is the letter
+ *            on a team's crest, worked out the way the game works it out
+ *   owners   Map place -> team id, homes included
+ *   homes    Map team id -> place
+ *   bonuses  Map region -> points for holding it whole
+ *
+ * null for another mode, or an older server that sent no map.
+ */
+export function territoryFinal(game, rows = placeStandings(game)) {
+  if (game?.mode !== 'territory' || !Array.isArray(game?.territory?.owners)) return null;
+  const owners = new Map(game.territory.owners.map((o) => [o.place, o.team_id]));
+  const homes = new Map(game.territory.owners.filter((o) => o.home === true).map((o) => [o.team_id, o.place]));
+  const listed = rows.map((r, k) => ({
+    id: r.id, name: r.name, slot: Number.isInteger(r.slot) ? r.slot : k + 1, home: homes.get(r.id) ?? null,
+  }));
+  const initials = teamInitials(listed);
+  const bonuses = game.territory.bonuses
+    ? new Map(Object.entries(game.territory.bonuses).map(([k, v]) => [k, Number(v)]))
+    : defaultBonuses();
+  return {
+    teams: listed.map((t) => ({ ...t, initial: initials.get(t.id) })),
+    owners,
+    homes,
+    bonuses,
+    myTeamId: rows.find((r) => r.mine)?.id ?? null,
+  };
+}
+
+/**
+ * A finished Region Bingo's map, once per team: each `view` is that team's
+ * own map as RegionMap draws it (lib/regions.js fromServer), every region
+ * with its points out of its total, lit where the team opened it and gold
+ * where it went over the line. `presence` is the dots under a region's name:
+ * every team that opened it, the same for every team's map.
+ *
+ * `start` is the team the card opens on: the player's own, when they played,
+ * otherwise the winner (first in the standings).
+ *
+ * null for another mode, or an older server that sent no regions.
+ */
+export function regionMaps(game, rows = placeStandings(game)) {
+  if (game?.mode !== 'regions' || !rows.some((r) => Array.isArray(r.regions))) return null;
+  const teams = rows.map((r, k) => ({
+    id: r.id,
+    name: r.name,
+    slot: Number.isInteger(r.slot) ? r.slot : k + 1,
+    view: regionsFromServer({ tiles: [], regions: { regions: r.regions ?? [] } }),
+  }));
+  const presence = new Map(REGIONS.map((g) => [g.key, []]));
+  rows.forEach((r, k) => {
+    for (const key of r.regionsOpen ?? []) presence.get(key)?.push(teams[k]);
+  });
+  return {
+    teams,
+    presence,
+    start: (rows.find((r) => r.mine) ?? rows[0])?.id ?? null,
   };
 }
 

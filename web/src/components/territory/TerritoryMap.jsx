@@ -77,6 +77,9 @@ function shieldPath(r) {
 export default function TerritoryMap({
   teams, myTeamId, owners, homes, open, attacked, status, selected, onSelect, focus,
   bonuses = defaultBonuses(),
+  // Off where the map sits in a page that scrolls past it (a history card):
+  // a wheel over it then scrolls the page, and + / − still zoom.
+  wheelZoom = true,
 }) {
   const wrapRef = useRef(null);
   const areas = useAreas();
@@ -238,7 +241,7 @@ export default function TerritoryMap({
   // Wheel zoom needs a non-passive listener to keep the page from scrolling.
   useEffect(() => {
     const el = wrapRef.current;
-    if (!el) return undefined;
+    if (!el || !wheelZoom) return undefined;
     const onWheel = (e) => {
       e.preventDefault();
       zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0015));
