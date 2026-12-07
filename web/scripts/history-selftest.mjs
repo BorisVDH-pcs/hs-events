@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  barShare, battleBoards, bingoCards, boardSquare, competitorWord, filterHistory, fromServer, gameLink, ordinal, snakesBoard,
+  barShare, battleBoards, bingoCards, boardSquare, competitorWord, filterHistory, fromServer, gameLink, ordinal, regionMaps, snakesBoard, territoryFinal,
   placeStandings, restText, resultKind, scoreText, sortHistory,
 } from '../src/lib/history.js';
 
@@ -255,13 +255,13 @@ assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
     jumps: [{ from: 4, to: 14 }, { from: 62, to: 19 }, { from: 'x', to: 1 }],
     standings: [
       { id: 'g', name: 'Green', score: 100, place: 1, slot: 2 },
-      { id: 'r', name: 'Red', score: 52, place: 2, slot: 0 },
+      { id: 'r', name: 'Red', score: 52, place: 2, slot: 1 },
     ],
   });
   const board = snakesBoard(row);
   assert.deepEqual(board.tiles, [{ position: 2, icon: 'kraken', name: 'Kraken' }], 'tasks by square');
   assert.deepEqual(board.jumps, [{ from: 4, to: 14 }, { from: 62, to: 19 }], 'its snakes and ladders');
-  assert.deepEqual(board.teams.map((t) => [t.id, t.slot, t.board_tile]), [['g', 2, 100], ['r', 0, 52]],
+  assert.deepEqual(board.teams.map((t) => [t.id, t.slot, t.board_tile]), [['g', 2, 100], ['r', 1, 52]],
     'every team in its own colour, on the square it ended on');
   assert.deepEqual(board.shown, { g: 100, r: 52 });
   assert.equal(board.myTeamId, 'r', 'and "you" picked out');
@@ -315,6 +315,76 @@ assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
     { kind: 'open', label: 'Open the board' }, 'the fallback row is the player’s own game');
   assert.equal(gameLink({ gameId: 'x', mode: 'bingo', myId: null, standings: [] }), null,
     'nothing to start on, nowhere to go');
+}
+
+// ---- A territory's and a Region Bingo's final map (20261207220000) ----
+
+{
+  const row = fromServer({
+    game_id: 'land', mode: 'territory', winner_id: 'iron', my_id: 'red',
+    territory: {
+      owners: [
+        { place: 'lumbridge', team_id: 'red', home: true },
+        { place: 'canifis', team_id: 'iron', home: true },
+        { place: 'barrows', team_id: 'iron', home: false },
+        { place: 'nowhere' },
+      ],
+      bonuses: { misthalin: 3, morytania: '4' },
+      captures: [{ place: 'barrows' }],
+    },
+    standings: [
+      { id: 'iron', name: 'Iron Men', score: 2, place: 1, slot: 2, places: 2, bonus: 0 },
+      { id: 'red', name: 'Red', score: 1, place: 2, slot: 1, places: 1, bonus: 0 },
+    ],
+  });
+  assert.equal(row.territory.owners.length, 3, 'an owner with no place or team is dropped');
+  assert.equal(row.standings[0].places, 2);
+  assert.equal(row.standings[0].bonus, 0);
+  const map = territoryFinal(row);
+  assert.equal(map.owners.get('barrows'), 'iron');
+  assert.equal(map.owners.get('lumbridge'), 'red', 'homes are held too');
+  assert.deepEqual([...map.homes], [['red', 'lumbridge'], ['iron', 'canifis']]);
+  assert.equal(map.bonuses.get('morytania'), 4, 'bonuses as numbers');
+  assert.equal(map.myTeamId, 'red');
+  assert.deepEqual(map.teams.map((t) => [t.id, t.slot, t.home, t.initial]),
+    [['iron', 2, 'canifis', 'I'], ['red', 1, 'lumbridge', 'R']], 'each team with its colour, home and crest');
+  assert.equal(territoryFinal({ ...row, territory: null }), null, 'an older server: no map');
+  assert.equal(territoryFinal({ ...row, mode: 'regions' }), null);
+  assert.equal(fromServer({ mode: 'bingo' }).territory, null);
+}
+
+{
+  const region = (key, opened, points, extra = {}) => ({
+    key, opened, points, complete: points >= 10, funds: false, funded_by: null, total: 20, need: 10, ...extra,
+  });
+  const row = fromServer({
+    game_id: 'realm', mode: 'regions', winner_id: 'zam', my_id: null,
+    standings: [
+      { id: 'zam', name: 'Zammy', score: 25, place: 1, slot: 1,
+        regions_open: ['misthalin', 'asgarnia'],
+        regions: [region('misthalin', true, 15, { funds: true }), region('asgarnia', true, 10), { opened: true }] },
+      { id: 'sara', name: 'Sara', score: 4, place: 2, slot: 2,
+        regions_open: ['misthalin'], regions: [region('misthalin', true, 4)] },
+    ],
+  });
+  assert.equal(row.standings[0].regions.length, 2, 'a region with no key is dropped');
+  assert.deepEqual(row.standings[0].regionsOpen, ['misthalin', 'asgarnia']);
+  const maps = regionMaps(row);
+  assert.equal(maps.start, 'zam', 'an outsider starts on the winner');
+  assert.equal(regionMaps({ ...row, myId: 'sara' }).start, 'sara', 'a player on their own team');
+  const zam = maps.teams[0].view.regions;
+  assert.equal(zam.size, 11, 'every region on the map');
+  assert.equal(zam.get('misthalin').points, 15);
+  assert.equal(zam.get('misthalin').funds, true);
+  assert.equal(zam.get('asgarnia').complete, true);
+  assert.equal(zam.get('kandarin').opened, false, 'a region the server did not send is unopened');
+  assert.equal(maps.teams[1].view.regions.get('misthalin').complete, false);
+  assert.deepEqual(maps.presence.get('misthalin').map((t) => t.id), ['zam', 'sara'], 'the dots: who opened it');
+  assert.deepEqual(maps.presence.get('asgarnia').map((t) => t.id), ['zam']);
+  assert.deepEqual(maps.presence.get('kandarin'), []);
+  assert.equal(regionMaps({ ...row, standings: row.standings.map(({ regions, ...s }) => s) }), null,
+    'an older server: no map');
+  assert.equal(regionMaps({ ...row, mode: 'territory' }), null);
 }
 
 console.log('history self-test passed');

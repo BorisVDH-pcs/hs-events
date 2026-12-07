@@ -7446,6 +7446,28 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 .history-snakes { width: 100%; max-width: 40rem; justify-self: center; }
 .history-snakes .snakes-cell { cursor: default; }
 
+/* -- A territory's or a Region Bingo's final map (20261207220000) --
+
+   The game's own map, the card's full width, read only. On a phone the
+   game's Territory map stands tall to be panned; here it keeps the world's
+   own shape, and a finger running down it scrolls the page rather than the
+   map. A Region Bingo shows one team's map at a time, picked with the pills
+   over it. */
+
+.history-map { width: 100%; min-width: 0; }
+.history-map .territory-map { animation: none; }
+.history-map .territory-map-view { aspect-ratio: 2960 / 1500; touch-action: pan-y; }
+.history-regions .regions-area { cursor: default; }
+.history-map-tabs { margin: 0; }
+.history-map-dot {
+  display: inline-block;
+  width: .6rem; height: .6rem;
+  margin-right: .4rem;
+  border-radius: 50%;
+  vertical-align: .05em;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .45);
+}
+
 .history-more { justify-self: start; margin-top: var(--s-3); font-size: var(--t-footnote); }
 
 /* ---- Setup wizard (Admin.jsx -> NewGame) ----

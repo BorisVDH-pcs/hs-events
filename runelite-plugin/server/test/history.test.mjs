@@ -88,6 +88,33 @@ await endedAt(regions, '2026-12-04T20:00Z');
   ok('its winner is finish_regions’ pick', row?.winner_id === rTeam.Red);
   ok('and there is no ceiling to draw against', row?.out_of === null && row?.board_size === null);
 }
+{
+  // The final map (20261207220000): every region as each team's own map
+  // shows it once the game is over. Red opened Misthalin; Blue never opened
+  // anything, and its helmet still counts where it lies.
+  await db.query(`insert into region_unlocks (game_id, team_id, region, opened_by_name, opened_at)
+                  values ($1, $2, 'misthalin', 'Red Cap', '2026-12-03T09:00Z')`, [regions, rTeam.Red]);
+  const row = find(await history(ids.out), regions);
+  const red = row?.standings?.find((s) => s.id === rTeam.Red);
+  const blue = row?.standings?.find((s) => s.id === rTeam.Blue);
+  const totals = Object.fromEntries((await db.query(
+    'select region, total, need from regions_totals($1)', [regions])).rows.map((t) => [t.region, t]));
+  ok('a Region Bingo team has every region, in map order',
+     red?.regions?.length === 11 && red.regions[0].key === 'misthalin' && blue?.regions?.length === 11,
+     S(red?.regions?.map((r) => r.key)));
+  const redM = red?.regions?.[0];
+  const blueM = blue?.regions?.[0];
+  ok('Red’s Misthalin: opened, its points, out of the whole region, over the line',
+     redM?.opened === true && redM?.points === 7 && redM?.total === totals.misthalin.total
+     && redM?.need === totals.misthalin.need && redM?.complete === (7 >= totals.misthalin.need)
+     && redM?.funds === false && redM?.funded_by === null, S([redM, totals.misthalin]));
+  ok('Blue’s: never opened, its points still counted',
+     blueM?.opened === false && blueM?.points === 3, S(blueM));
+  ok('the regions each team opened, for the dots under a name',
+     S(red?.regions_open) === S(['misthalin']) && S(blue?.regions_open) === S([]), S([red?.regions_open, blue?.regions_open]));
+  ok('and each team’s colour', Number.isInteger(red?.slot) && Number.isInteger(blue?.slot) && red.slot !== blue.slot);
+  ok('a Region Bingo has no territory map', row?.territory === null);
+}
 
 // ------------------------------------------------------------ hidden games
 await site(ids.org, 'select admin_set_game_hidden($1, true)', [regions]);
@@ -270,6 +297,38 @@ await db.query(`update games set status = 'finished', ended_at = '2026-11-10T20:
      S(row?.standings?.map((s) => [s.id, s.score, s.place])) === S(board.map((b) => [b.team_id, b.score, b.place])),
      S([row?.standings, board]));
   ok('and a game ended with no winner named has none', row?.winner_id === null);
+}
+{
+  // The final map (20261207220000): who held every place, homes included,
+  // and what a whole region was worth. A takes one place off the map.
+  const lt = await teamsOf(land);
+  const [{ key: taken }] = (await db.query(
+    `select key from territory_places
+      where key not in (select home from teams where game_id = $1 and home is not null)
+      order by key limit 1`, [land])).rows;
+  await db.query('insert into territory_captures (game_id, place, team_id) values ($1, $2, $3)',
+    [land, taken, lt.A]);
+  const row = find(await history(ids.out), land);
+  const owners = (await db.query(
+    'select place, team_id, is_home from territory_owners($1) order by place', [land])).rows;
+  const sent = [...(row?.territory?.owners ?? [])].sort((a, b) => a.place.localeCompare(b.place));
+  ok('a territory comes with its final map: every place held, homes included',
+     S(sent.map((o) => [o.place, o.team_id, o.home])) === S(owners.map((o) => [o.place, o.team_id, o.is_home]))
+     && owners.length === 3, S([sent, owners]));
+  ok('the place taken is on it, as A’s',
+     sent.some((o) => o.place === taken && o.team_id === lt.A && o.home === false), S(sent));
+  const regionKeys = (await db.query('select key from territory_regions order by key')).rows.map((r) => r.key);
+  ok('with what every whole region is worth',
+     S(Object.keys(row?.territory?.bonuses ?? {}).sort()) === S(regionKeys)
+     && Object.values(row?.territory?.bonuses ?? {}).every(Number.isInteger), S(row?.territory?.bonuses));
+  ok('and nothing the map does not draw', !('captures' in (row?.territory ?? {})) && !('attacks' in (row?.territory ?? {})),
+     S(Object.keys(row?.territory ?? {})));
+  const a = row?.standings?.find((s) => s.id === lt.A);
+  ok('each team has its colour, and its score in parts',
+     (row?.standings ?? []).every((s) => Number.isInteger(s.slot) && s.score === s.places + s.bonus)
+     && a?.places === 2, S(row?.standings));
+  ok('no map on a game of another mode',
+     find(await history(ids.out), sprint)?.territory === null && find(await history(ids.out), bingo)?.territory === null);
 }
 
 // --------------------------------------------------------------- challenges

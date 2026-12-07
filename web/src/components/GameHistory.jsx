@@ -3,10 +3,15 @@ import { modeLabel } from '../lib/site.js';
 import { metricLabel } from '../lib/challenge.js';
 import {
   PODIUM, barShare, battleBoards, bingoCards, boardSquare, competitorWord, filterHistory, gameLink,
-  ordinal, placeStandings, restText, resultKind, scoreText, scoredOn, snakesBoard, sortHistory,
+  ordinal, placeStandings, regionMaps, restText, resultKind, scoreText, scoredOn, snakesBoard, sortHistory,
+  territoryFinal,
 } from '../lib/history.js';
 import { tileInitial } from '../lib/regions.js';
+import { scoreLabel } from '../lib/territory.js';
+import { markerColor } from '../lib/snakes.js';
 import SnakesBoard from './snakes/SnakesBoard.jsx';
+import TerritoryMap from './territory/TerritoryMap.jsx';
+import RegionMap from './regions/RegionMap.jsx';
 import GameArt from './GameArt.jsx';
 import TileIcon from './TileIcon.jsx';
 import { coordLabel } from '../lib/board.js';
@@ -298,7 +303,8 @@ function PodiumStep({ slot, game, row }) {
 /**
  * Everybody, with a bar each, and the board: for a bingo every team's card,
  * for a snakes and ladders the board with every team where it ended -- both
- * with their real tiles on (20261207210000).
+ * with their real tiles on (20261207210000) -- and for a territory or a
+ * Region Bingo the world map as it stood at the end (20261207220000).
  */
 function FullResults({ game, rows }) {
   const real = bingoCards(game, rows);
@@ -306,6 +312,8 @@ function FullResults({ game, rows }) {
   const cards = !real && game.mode === 'bingo' && game.boardSize > 0
     && rows.some((r) => Array.isArray(r.done));
   const snakes = snakesBoard(game, rows);
+  const land = territoryFinal(game, rows);
+  const realm = regionMaps(game, rows);
   return (
     <div className="history-full">
       <ol className="history-table">
@@ -326,6 +334,7 @@ function FullResults({ game, rows }) {
                 {r.players > 0 && game.solo !== true && (
                   <span className="history-players">{r.players} {r.players === 1 ? 'player' : 'players'}</span>
                 )}
+                {Number.isInteger(r.places) && <span className="history-players">{scoreLabel(r)}</span>}
                 {later && <span className="history-players">level, but later</span>}
               </span>
               <span className="history-figure">{scoreText(game, r.score)}</span>
@@ -371,7 +380,70 @@ function FullResults({ game, rows }) {
           </div>
         </>
       )}
+      {land && (
+        <>
+          <h4 className="history-sub">Final map</h4>
+          {/* The game's own map, read only: every place in the colour of the
+              team that held it when the game ended. Drag and + / − to look
+              closer; nothing to open. */}
+          <div className="history-map">
+            <TerritoryMap
+              teams={land.teams}
+              myTeamId={land.myTeamId}
+              owners={land.owners}
+              homes={land.homes}
+              open={NO_PLACES}
+              attacked={NO_PLACES}
+              status="finished"
+              selected={null}
+              onSelect={ignore}
+              bonuses={land.bonuses}
+              wheelZoom={false}
+            />
+          </div>
+        </>
+      )}
+      {realm && <RegionsFinal maps={realm} />}
     </div>
+  );
+}
+
+const NO_PLACES = new Set();
+const ignore = () => {};
+
+/**
+ * A finished Region Bingo's map, one team at a time: the pills over it pick
+ * whose. Each team's map is its own screen at the end of the game -- the
+ * regions it opened lit, gold where it went over the line, its points out of
+ * every region's total -- and the dots under a name are every team that
+ * opened that region.
+ */
+function RegionsFinal({ maps }) {
+  const [teamId, setTeamId] = useState(maps.start);
+  const shown = maps.teams.find((t) => t.id === teamId) ?? maps.teams[0];
+  if (!shown) return null;
+  return (
+    <>
+      <h4 className="history-sub">Final map</h4>
+      {maps.teams.length > 1 && (
+        <div className="tabs history-map-tabs" role="group" aria-label="Whose map">
+          {maps.teams.map((t) => (
+            <button
+              key={t.id} type="button"
+              className={t.id === shown.id ? 'on' : undefined}
+              aria-pressed={t.id === shown.id}
+              onClick={() => setTeamId(t.id)}
+            >
+              <span className="history-map-dot" style={{ background: markerColor(t.slot) }} aria-hidden="true" />
+              {t.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="history-map history-regions">
+        <RegionMap view={shown.view} presence={maps.presence} selected={null} onSelect={ignore} finished />
+      </div>
+    </>
   );
 }
 
