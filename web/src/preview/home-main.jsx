@@ -86,6 +86,144 @@ const GAMES = {
   ],
 };
 
+/*
+ * Game history: what game_history() will hand Home -- every finished event,
+ * everybody's, each with its standings in the server's order. Chosen to reach
+ * every way a result card can be drawn: two sides (a scoreline), three to six
+ * teams (a podium), a solo challenge with fourteen players where Zezima came
+ * sixth (the "you were 6th" line), a bingo with a tie on 19 broken by time, an
+ * event from last year (the year appears), and one an organiser ended before
+ * anybody scored.
+ */
+
+// A bingo card's finished squares, made up but the same on every reload: a
+// row that changed on each refresh would be impossible to compare by eye.
+function filled(size, count, seed) {
+  const cells = Array.from({ length: size * size }, (_, i) => i);
+  let s = seed;
+  for (let i = cells.length - 1; i > 0; i -= 1) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  return cells.slice(0, count);
+}
+
+const lastYear = (month, day) => new Date(new Date().getFullYear() - 1, month, day).toISOString();
+
+const HISTORY_CLAN = [
+  {
+    gameId: 'h1', gameName: 'Clan Bingo VIII', mode: 'bingo',
+    startsAt: ago(30), endedAt: ago(16), createdAt: ago(32),
+    boardSize: 5, outOf: 25, winnerId: 'b-blue', myId: 'b-blue',
+    standings: [
+      { id: 'b-blue', name: 'Blue Watch', score: 19, players: 6, done: filled(5, 19, 11) },
+      { id: 'b-iron', name: 'Iron Men', score: 19, players: 5, done: filled(5, 19, 23) },
+      { id: 'b-green', name: 'Green Dragons', score: 14, players: 6, done: filled(5, 14, 37) },
+      { id: 'b-zammy', name: "Zamorak's Finest", score: 9, players: 4, done: filled(5, 9, 41) },
+      { id: 'b-noobs', name: 'The Noobs', score: 0, players: 3, done: [] },
+    ],
+  },
+  {
+    gameId: 'h2', gameName: 'Slayer Week 47', mode: 'challenge',
+    startsAt: ago(14), endedAt: ago(7), createdAt: ago(15),
+    metric: 'slayer', rankedBy: 'wom', solo: true, winnerId: 'p1', myId: 'p6',
+    standings: [
+      ['p1', 'Lynx Titan', 2412330], ['p2', 'Woox', 1804120], ['p3', 'B0aty', 1288000],
+      ['p4', 'Framed', 903400], ['p5', 'Settled', 655010], ['p6', 'Zezima', 412800],
+      ['p7', 'Odablock', 380200], ['p8', 'Torvesta', 301000], ['p9', 'Coxie', 222500],
+      ['p10', 'Mmorpg', 96000], ['p11', 'Skiddler', 41000], ['p12', 'Dino', 12800],
+      ['p13', 'J1mmy', 0], ['p14', 'Sparc Mac', 0],
+    ].map(([id, name, score]) => ({ id, name, score })),
+  },
+  {
+    gameId: 'h3', gameName: 'Serpent Sprint', mode: 'snakes',
+    startsAt: ago(26), endedAt: ago(19), createdAt: ago(27),
+    outOf: 100, winnerId: 's-green', myId: null,
+    standings: [
+      { id: 's-green', name: 'Green Dragons', score: 100, players: 5 },
+      { id: 's-blue', name: 'Blue Watch', score: 87, players: 6 },
+      { id: 's-iron', name: 'Iron Men', score: 64, players: 5 },
+      { id: 's-red', name: 'The Crimson Tide', score: 52, players: 6 },
+    ],
+  },
+  {
+    gameId: 'h4', gameName: 'Summer Raid', mode: 'territory',
+    startsAt: ago(48), endedAt: ago(40), createdAt: ago(50),
+    winnerId: 't-iron', myId: 't-red',
+    standings: [
+      { id: 't-iron', name: 'Iron Men', score: 31, players: 5 },
+      { id: 't-red', name: 'The Crimson Tide', score: 22, players: 6 },
+      { id: 't-blue', name: 'Blue Watch', score: 18, players: 6 },
+    ],
+  },
+  {
+    gameId: 'h5', gameName: 'Kourend Region Bingo', mode: 'regions',
+    startsAt: ago(70), endedAt: ago(56), createdAt: ago(72),
+    winnerId: 'r-zammy', myId: null,
+    standings: [
+      // With the server's own places, as regions_standings sends them: the
+      // tie on 128 was broken by time, so Blue Watch is second and Green
+      // Dragons third -- not joint second.
+      { id: 'r-zammy', name: "Zamorak's Finest", score: 142, players: 5, place: 1 },
+      { id: 'r-blue', name: 'Blue Watch', score: 128, players: 6, place: 2 },
+      { id: 'r-green', name: 'Green Dragons', score: 128, players: 6, place: 3 },
+      { id: 'r-iron', name: 'Iron Men', score: 97, players: 5, place: 4 },
+      { id: 'r-red', name: 'The Crimson Tide', score: 61, players: 6, place: 5 },
+      { id: 'r-noobs', name: 'The Noobs', score: 20, players: 4, place: 6 },
+    ],
+  },
+  {
+    gameId: 'h6', gameName: 'Spring Raid', mode: 'battleships',
+    startsAt: ago(122), endedAt: ago(115), createdAt: ago(125),
+    outOf: 5, winnerId: 'bs-red', myId: 'bs-red',
+    standings: [
+      { id: 'bs-red', name: 'The Crimson Tide', score: 5, players: 7 },
+      { id: 'bs-blue', name: 'Blue Watch', score: 3, players: 7 },
+    ],
+  },
+  {
+    gameId: 'h7', gameName: 'Nex Loot Race', mode: 'challenge',
+    startsAt: ago(130), endedAt: ago(123), createdAt: ago(131),
+    metric: 'nex', rankedBy: 'declared', declaredLabel: 'Loot value', unit: 'gp', solo: false,
+    winnerId: 'c-iron', myId: null,
+    standings: [
+      { id: 'c-iron', name: 'Iron Men', score: 41250, players: 8 },
+      { id: 'c-blue', name: 'Blue Watch', score: 28400, players: 9 },
+    ],
+  },
+  {
+    gameId: 'h8', gameName: 'Clan Bingo I', mode: 'bingo',
+    startsAt: lastYear(10, 2), endedAt: lastYear(10, 16), createdAt: lastYear(9, 28),
+    boardSize: 7, outOf: 49, winnerId: 'o-red', myId: 'o-red',
+    standings: [
+      { id: 'o-red', name: 'The Crimson Tide', score: 33, players: 8, done: filled(7, 33, 5) },
+      { id: 'o-blue', name: 'Blue Watch', score: 27, players: 8, done: filled(7, 27, 17) },
+    ],
+  },
+  {
+    gameId: 'h9', gameName: 'Test territory', mode: 'territory',
+    startsAt: ago(150), endedAt: ago(150), createdAt: ago(151),
+    winnerId: null, myId: null,
+    standings: [
+      { id: 'x1', name: 'Team A', score: 0, players: 1 },
+      { id: 'x2', name: 'Team B', score: 0, players: 1 },
+    ],
+  },
+];
+
+const HISTORY = {
+  clan: HISTORY_CLAN,
+  // Never played in anything: no "Yours" filter, no "You" badges, no "Open
+  // the board" links -- the history is somebody else's.
+  others: HISTORY_CLAN.map((g) => ({ ...g, myId: null })),
+  // A database without game_history() (listGameHistory answers null): Home
+  // falls back to the player's own finished games, as bare cards, which is
+  // what the old History tab showed.
+  fallback: null,
+  none: [],
+};
+
 const ACCOUNTS = {
   typical: [
     { id: 'a1', rsn: 'Zezima', is_primary: true, wom_found: true },
@@ -102,6 +240,7 @@ const ACCOUNTS = {
 function Harness() {
   const [games, setGames] = useState('season');
   const [accounts, setAccounts] = useState('typical');
+  const [history, setHistory] = useState('clan');
   const [rail, setRail] = useState(true);
   // Home reads its accounts once, on mount, so the switch has to remount it.
   accountFixtures.length = 0;
@@ -126,6 +265,12 @@ function Harness() {
           <button className="link" onClick={() => setRail((v) => !v)}>
             {rail ? 'Rail: in a game' : 'Rail: no game'}
           </button>
+          <select value={history} onChange={(e) => setHistory(e.target.value)} aria-label="History fixture">
+            <option value="clan">History: clan season</option>
+            <option value="others">History: never played</option>
+            <option value="fallback">History: no game_history()</option>
+            <option value="none">History: nothing finished</option>
+          </select>
           <select value={accounts} onChange={(e) => setAccounts(e.target.value)}>
             <option value="typical">Accounts: found</option>
             <option value="broken">Accounts: one never found</option>
@@ -146,8 +291,9 @@ function Harness() {
         />
         <div className="app-body">
       <Home
-        key={`${games}-${accounts}`}
+        key={`${games}-${accounts}-${history}`}
         games={GAMES[games]}
+        history={HISTORY[history]}
         onPick={(id) => window.alert(`Would open ${id}`)}
         displayName="Zezima"
         isOrganiser

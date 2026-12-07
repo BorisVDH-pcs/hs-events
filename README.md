@@ -58,8 +58,11 @@ it begin.
   there is also no self-service password reset — an organiser sets a new one
   from the console.
 - **Home** is where you land: your events with the one that needs you first,
-  anything open to join, a Finished tab once you have some history, and a
-  warning if one of your names is not being found.
+  anything open to join, and a warning if one of your names is not being found.
+  Below them is **Game history**: every finished event, everybody's, as a
+  result — a scoreline for two teams, the top three for more, and Full results
+  with every team's bar (and, for a bingo, every team's card side by side).
+  "Yours" filters it to the events you played in.
 - **My accounts**, on the side rail and beside a challenge's sign-up field, is
   where your RuneScape names live. Wise Old Man matches on the exact name, so
   an event that counts the hiscores finds you only if what is on the list is

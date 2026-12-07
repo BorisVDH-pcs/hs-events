@@ -110,12 +110,14 @@ const board = (await site(ids.red, 'select board_for_me($1) j', [g]))[0].j ?? {}
 const boardTiles = Array.isArray(board.tiles) ? board.tiles.length : 0;
 ok('and its players still get their board', boardTiles > 0, J(Object.keys(board)));
 
-// Nothing else reads the column: the switch and the two sign-up functions only.
+// Nothing else reads the column: the switch, the two sign-up functions, and
+// Game history (20261207150000), which keeps a hidden game out of everybody's
+// history but its own people's by the same rule as the sign-up list.
 const readers = (await db.query(
   `select string_agg(proname, ',' order by proname) s from pg_proc
     where pronamespace = 'public'::regnamespace and prosrc ~ '\\mhidden\\M'`)).rows[0].s;
-ok('only the switch and the two sign-up functions read it',
-   readers === 'admin_set_game_hidden,game_signup_join,game_signup_list', readers);
+ok('only the switch, the two sign-up functions and game history read it',
+   readers === 'admin_set_game_hidden,game_history,game_signup_join,game_signup_list', readers);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

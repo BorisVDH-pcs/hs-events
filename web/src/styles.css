@@ -6809,6 +6809,332 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   .home-game:active, .home-lead:active { transform: none; }
 }
 
+/* ---- Game history (GameHistory.jsx) ----
+
+   Every finished event as a result card. Two across on a desktop, one on a
+   phone, by the same auto-fill rule as the cards above -- with a wider floor,
+   because a scoreline needs two team names side by side. A card that is
+   opened takes the whole row: the full table and a bingo's row of cards need
+   the width, and a half-width card three times taller than its neighbour
+   leaves a hole beside it. */
+
+.history { display: grid; }
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  /* Dense, so the card after an opened one moves up into the slot it left
+     rather than leaving a hole beside the card before it. */
+  grid-auto-flow: row dense;
+  align-items: start;
+}
+
+.history-list > li { display: grid; }
+.history-list > li.open { grid-column: 1 / -1; }
+
+.history-card {
+  --medal-1: var(--gold);
+  --medal-2: #d4d8df;
+  --medal-3: #d79b6a;
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--panel);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.history-card.open { border-color: var(--line); }
+
+.history-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.history-title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.history-name {
+  font-family: var(--display);
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tr-body);
+}
+
+.history-meta {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-body);
+  color: var(--label-2);
+}
+
+/* The one line on the card about the player, as a badge: a different shape
+   for a different kind of statement, as "You are in" is above. */
+.history-you {
+  flex: none;
+  align-self: flex-start;
+  padding: .2rem .55rem;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  font-size: var(--t-caption);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tr-caps);
+  color: var(--label-2);
+  white-space: nowrap;
+}
+
+.history-you.won {
+  background: rgba(242, 193, 78, .16);
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, .45);
+  color: var(--gold-lit);
+}
+
+.history-crown {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  fill: var(--gold);
+}
+
+/* -- Two sides: a scoreline -- */
+
+.history-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+}
+
+.duel-side {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+  font-weight: 600;
+  color: var(--label-2);
+}
+
+.duel-side.left { justify-content: flex-end; text-align: right; }
+.duel-side.winner { color: var(--gold-lit); }
+.duel-side.mine .duel-name { text-decoration: underline; text-decoration-color: var(--gold-dim); text-underline-offset: 3px; }
+.duel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.duel-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-family: var(--display);
+  font-size: var(--t-title2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-2);
+}
+
+.duel-score .lead { color: var(--gold-lit); }
+.duel-dash { font-weight: 400; }
+
+.duel-unit {
+  grid-column: 1 / -1;
+  justify-self: center;
+  font-size: var(--t-caption);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-caps);
+  color: var(--label-2);
+}
+
+/* -- Three or more: a short podium, then everybody when opened -- */
+
+.history-podium,
+.history-table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-1);
+}
+
+.history-row {
+  --medal: var(--label-2);
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--s-3);
+  padding: var(--s-1) 0;
+}
+
+.history-row.medal-1 { --medal: var(--medal-1); }
+.history-row.medal-2 { --medal: var(--medal-2); }
+.history-row.medal-3 { --medal: var(--medal-3); }
+
+.history-place {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--medal);
+  color: var(--medal);
+  font-size: var(--t-caption);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-row.winner .history-place { background: var(--medal); color: var(--on-gold); }
+
+.history-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-row.winner .history-who { font-weight: 600; color: var(--gold-lit); }
+.history-row.mine .history-who { font-weight: 600; }
+
+.history-players {
+  margin-left: var(--s-2);
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+.history-figure {
+  font-size: var(--t-footnote);
+  font-variant-numeric: tabular-nums;
+  color: var(--label-2);
+  white-space: nowrap;
+}
+
+.history-row.winner .history-figure { color: var(--text); }
+
+.history-rest,
+.history-none {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-footnote);
+  color: var(--label-2);
+}
+
+/* In the full table each row carries a bar under its name: how close it came
+   to the mode's ceiling (lib/history.js barShare). */
+.history-table .history-row {
+  grid-template-areas:
+    "place who figure"
+    ".     bar bar";
+  row-gap: var(--s-1);
+}
+
+.history-table .history-place { grid-area: place; }
+.history-table .history-who { grid-area: who; }
+.history-table .history-figure { grid-area: figure; }
+
+.history-bar {
+  grid-area: bar;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  overflow: hidden;
+}
+
+.history-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--medal);
+  opacity: .85;
+}
+
+.history-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  font-size: var(--t-footnote);
+}
+
+.history-full {
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--hairline);
+}
+
+.history-sub {
+  margin: var(--s-2) 0 0;
+  font-size: var(--t-caption);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tr-caps);
+  color: var(--label-2);
+}
+
+/* -- A bingo's cards, side by side in finishing order -- */
+
+.history-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-4);
+  /* Three across on a phone, as many as fit on a desktop. */
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+}
+
+.mini-card {
+  display: grid;
+  gap: var(--s-1);
+  justify-items: center;
+}
+
+.mini-grid {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  max-width: 7.5rem;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: var(--r-sm, 6px);
+  background: var(--fill-3);
+  border: 1px solid var(--hairline);
+}
+
+.mini-grid > span { border-radius: 2px; background: var(--fill-2); }
+.mini-grid > span.on { background: var(--label-2); }
+.mini-card.winner .mini-grid { border-color: var(--gold-dim); }
+.mini-card.winner .mini-grid > span.on { background: var(--gold); }
+.mini-card.mine .mini-grid { box-shadow: 0 0 0 2px rgba(242, 193, 78, .35); }
+
+.mini-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  max-width: 100%;
+  font-size: var(--t-caption);
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-card.winner .mini-name { color: var(--gold-lit); font-weight: 600; }
+
+.history-more { justify-self: start; margin-top: var(--s-3); font-size: var(--t-footnote); }
+
 /* ---- Setup wizard (Admin.jsx -> NewGame) ----
 
    Built on the same scales as Home, which is the whole point of having them:

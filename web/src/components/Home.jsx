@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { myAccounts } from '../lib/supabase.js';
 import { groupGames, gameUrgency, splitFinished, bySoonest } from '../lib/homeGames.js';
 import { modeLabel } from '../lib/site.js';
-import { metricIcon, metricInitials, metricLabel, rankedLabel } from '../lib/challenge.js';
+import { metricLabel, rankedLabel } from '../lib/challenge.js';
 import { useCountdown, pad } from '../lib/countdown.js';
-import TileIcon from './TileIcon.jsx';
+import GameArt from './GameArt.jsx';
+import GameHistory from './GameHistory.jsx';
 
 /**
  * Where a player lands, and the one screen reachable from everywhere else.
@@ -37,12 +38,29 @@ import TileIcon from './TileIcon.jsx';
  * which is what a landing screen is for.
  */
 export default function Home({
-  games, onPick, displayName, isOrganiser, onConsole, onOpenAccounts,
+  games, history, onPick, displayName, isOrganiser, onConsole, onOpenAccounts,
 }) {
   const { mine, open } = groupGames(games);
   const { current, finished } = splitFinished(mine);
   const [accounts, setAccounts] = useState(null);
-  const [tab, setTab] = useState('current');
+
+  // Game history is everybody's finished events (game_history()):
+  //   undefined -- not read yet: nothing, rather than a flash of bare cards
+  //                that are replaced a moment later;
+  //   null      -- this database has no game_history(): the player's own
+  //                finished games stand in, as bare rows with no result on
+  //                them. The History tab they replace showed exactly that
+  //                much, so nobody loses what they had.
+  const past = history === undefined ? [] : history ?? finished.map((g) => ({
+    gameId: g.gameId,
+    gameName: g.gameName,
+    mode: g.mode,
+    createdAt: g.createdAt,
+    startsAt: g.startsAt,
+    metric: g.metric,
+    myId: g.teamId ?? 'me',
+    standings: [],
+  }));
 
   useEffect(() => {
     myAccounts()
@@ -64,12 +82,6 @@ export default function Home({
   const lead = ordered[0] ?? invites[0] ?? null;
   const mineRest = ordered.filter((g) => g !== lead);
   const openRest = invites.filter((g) => g !== lead);
-
-  // One tab is not a choice, so the strip only appears once there is history
-  // to go and look at. A player's first season never sees it.
-  const showTabs = finished.length > 0;
-  const onHistory = showTabs && tab === 'finished';
-  const list = onHistory ? finished : mineRest;
 
   const broken = (accounts ?? []).filter((a) => a.wom_found === false);
 
@@ -97,52 +109,25 @@ export default function Home({
               still need different words: a season behind you and never having
               played are not the same thing. */}
           {finished.length > 0
-            ? 'Nothing running right now — your finished events are under History.'
+            ? 'Nothing running right now — your finished events are under Game history.'
             : 'You are not in anything yet. When an organiser starts an event it will show up here.'}
         </p>
       )}
 
-      {/* ---- Your games ---- */}
+      {/* ---- Your games ----
+          What is still to play, and only that. The History tab that used to
+          sit beside it is Game history now, further down: the same finished
+          events plus everybody else's, with "Yours" one press away. Two
+          histories on one page would be one too many. */}
 
-      {(list.length > 0 || showTabs) && (
+      {mineRest.length > 0 && (
         <>
-          <div className="home-section-head">
-            <h3>Your games</h3>
-            {showTabs && (
-              <div className="tabs home-tabs" role="tablist" aria-label="Your games">
-                <button
-                  role="tab"
-                  aria-selected={!onHistory}
-                  className={!onHistory ? 'on' : ''}
-                  onClick={() => setTab('current')}
-                >
-                  Playing
-                  <span className="home-tab-count">{current.length}</span>
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={onHistory}
-                  className={onHistory ? 'on' : ''}
-                  onClick={() => setTab('finished')}
-                >
-                  History
-                  <span className="home-tab-count">{finished.length}</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {list.length > 0 ? (
-            <ul className="home-games">
-              {list.map((g) => (
-                <li key={g.gameId}><GameCard game={g} onPick={onPick} /></li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted home-empty">
-              The one above is everything you are in right now.
-            </p>
-          )}
+          <div className="home-section-head"><h3>Your games</h3></div>
+          <ul className="home-games">
+            {mineRest.map((g) => (
+              <li key={g.gameId}><GameCard game={g} onPick={onPick} /></li>
+            ))}
+          </ul>
         </>
       )}
 
@@ -161,6 +146,13 @@ export default function Home({
           </ul>
         </>
       )}
+
+      {/* ---- Game history ----
+          Every finished event, everybody's, as a result: who won and how the
+          rest finished. Below what there is to do, because it is a place to go
+          and look rather than something to act on. */}
+
+      <GameHistory games={past} onPick={onPick} />
 
       {/* ---- Your accounts ----
           A strip on a hairline rather than a third section of cards. It is
@@ -319,80 +311,6 @@ function GameCard({ game, onPick }) {
     </button>
   );
 }
-
-/**
- * A picture on every card, because a page about events with none on it reads
- * as a page of settings.
- *
- * A challenge has a real one: the boss, skill, raid or tier of clue it is
- * scored on, the same artwork its board and its sign-up screen already show.
- * The four board modes have no single subject to draw -- a bingo is ninety
- * tiles -- so they get a drawn mark of the game itself, rather than one tile's
- * picture pretending to stand for the whole event.
- */
-function GameArt({ game }) {
-  if (game.mode === 'challenge') {
-    const label = metricLabel(game.metrics ?? game.metric);
-    return (
-      <TileIcon
-        slug={metricIcon(game.metric)}
-        fallback={(
-          <span className="home-art-word" aria-hidden="true">
-            {label ? metricInitials(label) : '?'}
-          </span>
-        )}
-      />
-    );
-  }
-  return (
-    <svg className="home-art-mark" viewBox="0 0 24 24" aria-hidden="true">
-      {MODE_MARKS[game.mode] ?? MODE_MARKS.default}
-    </svg>
-  );
-}
-
-/* Drawn rather than borrowed: one stroke weight, no fill, so the four of them
-   read as one set at card size and at lead size. */
-const MODE_MARKS = {
-  battleships: (
-    <>
-      <circle cx="12" cy="12" r="7.4" />
-      <circle cx="12" cy="12" r="2.3" />
-      <path d="M12 2.2v3.6M12 18.2v3.6M2.2 12h3.6M18.2 12h3.6" />
-    </>
-  ),
-  bingo: (
-    <>
-      <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="2.6" />
-      <path d="M3.2 9.07h17.6M3.2 14.93h17.6M9.07 3.2v17.6M14.93 3.2v17.6" />
-    </>
-  ),
-  snakes: (
-    <>
-      <path d="M7.2 2.8v18.4M16.8 2.8v18.4" />
-      <path d="M7.2 7.4h9.6M7.2 12h9.6M7.2 16.6h9.6" />
-    </>
-  ),
-  territory: (
-    <>
-      <path d="M12 2.6 20.4 7.3v9.4L12 21.4 3.6 16.7V7.3Z" />
-      <path d="M12 11.5 20.4 7.3M12 11.5 3.6 7.3M12 11.5v9.9" />
-    </>
-  ),
-  // A folded map: the world, cut into regions.
-  regions: (
-    <>
-      <path d="M3.2 6 8.7 3.6l6.6 2.4 5.5-2.4v14.4l-5.5 2.4-6.6-2.4-5.5 2.4Z" />
-      <path d="M8.7 3.6v14.4M15.3 6v14.4" />
-    </>
-  ),
-  default: (
-    <>
-      <path d="M6 21.4V3" />
-      <path d="M6 4h12.6l-2.7 4 2.7 4H6" />
-    </>
-  ),
-};
 
 /**
  * What state the event is in, as a dot and a word or two.

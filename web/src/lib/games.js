@@ -1,4 +1,27 @@
 import { challengeList, gameSignupList, supabase } from './supabase.js';
+import { fromServer } from './history.js';
+
+/**
+ * Every finished event, everybody's, newest first: Game history on Home.
+ *
+ * One call to game_history() (20261207150000), which reads each mode's own
+ * standings function on the server rather than six calls per game from here.
+ *
+ * NULL, NOT AN EMPTY LIST, WHEN IT FAILS. Empty means "nothing has finished
+ * yet"; null means "this database cannot say" -- a client ahead of its
+ * migration -- and Home answers that with the player's own finished games,
+ * which is what its History tab showed before this existed.
+ */
+export async function listGameHistory() {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('game_history');
+    if (error) return null;
+    return (Array.isArray(data) ? data : []).map(fromServer);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Every challenge this player can reach: the ones they have entered, and the
