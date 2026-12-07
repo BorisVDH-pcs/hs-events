@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { modeLabel } from '../lib/site.js';
 import { metricLabel } from '../lib/challenge.js';
 import {
-  PODIUM, barShare, battleBoards, bingoCards, boardSquare, competitorWord, filterHistory, gameLink,
-  ordinal, placeStandings, regionMaps, restText, resultKind, scoreText, scoredOn, snakesBoard, sortHistory,
+  barShare, battleBoards, bingoCards, boardSquare, competitorWord, filterHistory, gameLink,
+  ordinal, placeStandings, regionMaps, resultKind, scoreText, scoredOn, snakesBoard, sortHistory,
   territoryFinal,
 } from '../lib/history.js';
 import { tileInitial } from '../lib/regions.js';
@@ -19,23 +19,29 @@ import { coordLabel } from '../lib/board.js';
 /**
  * Game history on Home: every finished event, everybody's, newest first.
  *
- * ONE SHAPE FOR SIX MODES. A finished event is shown as its result -- a
+ * CLOSED UNTIL PRESSED. Each event is a small card: its picture (the boss or
+ * skill of a challenge, the mode's emblem otherwise), its name, what it was
+ * and when it ran, and where you came if you played. Pressing the card opens
+ * it full width under its row, one at a time; pressing it again closes it.
+ * A wall of podiums and scorelines was too much to take in at once (Boris,
+ * 2026-12-07), so the result waits for the press too.
+ *
+ * ONE SHAPE FOR SIX MODES. An opened event is shown as its result -- a
  * ranked list with a number each -- because that is the one thing every mode
  * has, however many boards it was played on (lib/history.js says why). Two
- * sides read as a scoreline, three or more as a podium of three with the rest
- * folded behind "Full results".
+ * sides also read as a scoreline above it.
  *
  * BOARDS ONLY WHERE A BOARD SAYS SOMETHING A NUMBER CANNOT. A bingo played by
  * five teams was five cards, and which squares each team filled is the story
  * of how it was won -- so the full results draw every team's card side by
  * side, small, in finishing order. A battleships is two fleets that were
  * secret until the end, and seeing them is the end of the game -- so opening
- * one shows both boards (20261207170000). The other modes say all of it with
- * the bar.
+ * one shows both boards (20261207170000). A snakes and ladders shows its
+ * board, a territory and a Region Bingo their map.
  *
- * Cards are articles, not buttons: each has two things to press (the results
- * and the board), and a button inside a button is two targets where a player
- * can see one.
+ * Only the card's head is a button, not the whole card: an opened card has
+ * a second thing to press ("View the game"), and a button inside a button is
+ * two targets where a player can see one.
  */
 const PAGE = 6;
 
@@ -141,63 +147,62 @@ function HistoryCard({ game, open, onToggle, onPick, onSpectate }) {
     whenText(game),
   ].filter(Boolean).join(' · ');
 
+  const bodyId = `history-body-${game.gameId}`;
+
   return (
     <article className={`history-card${open ? ' open' : ''}${game.myId != null ? ' played' : ''}`}>
-      <header className="history-head">
+      <button
+        type="button"
+        className="history-head"
+        aria-expanded={open}
+        aria-controls={open ? bodyId : undefined}
+        onClick={onToggle}
+      >
         <span className="home-art"><GameArt game={game} /></span>
         <span className="history-title">
           <span className="history-name">{game.gameName}</span>
           <span className="history-meta">{meta}</span>
         </span>
         {game.myId != null && <YouChip row={me} />}
-      </header>
+        <span className="history-chevron" aria-hidden="true" />
+      </button>
 
-      {/* The scoreline stays when opened -- it is the headline, and what is
-          under it only adds the detail. The podium does not: it would be the
-          first three rows of the table, twice. */}
-      {kind === 'duel' && <Duel game={game} rows={rows} />}
-      {kind === 'podium' && !open && <Podium game={game} rows={rows} />}
-      {open && boards && <BattleBoards boards={boards} />}
-      {open && !boards && kind !== 'empty' && <FullResults game={game} rows={rows} />}
-      {kind === 'empty' && (
-        <p className="history-none muted">
-          {/* No standings at all is the fallback row (no game_history() on
-              this database): the result exists, it just is not here. */}
-          {game.unreadable
-            ? 'The result could not be read.'
-            : n === 0 && game.myId != null ? 'The result is on the board.' : 'Ended before anybody scored.'}
-        </p>
+      {open && (
+        <div id={bodyId} className="history-body">
+          {/* The scoreline is the headline of a game between two; the table
+              under it adds the detail. */}
+          {kind === 'duel' && <Duel game={game} rows={rows} />}
+          {boards && <BattleBoards boards={boards} />}
+          {!boards && kind !== 'empty' && <FullResults game={game} rows={rows} />}
+          {kind === 'empty' && (
+            <p className="history-none muted">
+              {/* No standings at all is the fallback row (no game_history() on
+                  this database): the result exists, it just is not here. */}
+              {game.unreadable
+                ? 'The result could not be read.'
+                : n === 0 && game.myId != null ? 'The result is on the board.' : 'Ended before anybody scored.'}
+            </p>
+          )}
+
+          {/* The real game, for everybody: read only, starting on your own
+              team if you played (lib/history.js gameLink). A spectator on a
+              board game goes in through onSpectate; a challenge's page and a
+              player's own board are just opened. */}
+          {link && (
+            <footer className="history-foot">
+              <button
+                type="button"
+                className="link"
+                onClick={() => (link.kind === 'spectate' && onSpectate
+                  ? onSpectate({ gameId: game.gameId, teamId: link.teamId, teamName: link.teamName, myTeamId: link.myTeamId })
+                  : onPick(game.gameId))}
+              >
+                {link.label} →
+              </button>
+            </footer>
+          )}
+        </div>
       )}
-
-      <footer className="history-foot">
-        {kind !== 'empty' && (
-          <button
-            type="button"
-            className="link history-toggle"
-            aria-expanded={open}
-            onClick={onToggle}
-          >
-            {boards
-              ? (open ? 'Hide the boards' : 'Show the boards')
-              : (open ? 'Hide full results' : 'Full results')}
-          </button>
-        )}
-        {/* The real game, for everybody: read only, starting on your own
-            team if you played (lib/history.js gameLink). A spectator on a
-            board game goes in through onSpectate; a challenge's page and a
-            player's own board are just opened. */}
-        {link && (
-          <button
-            type="button"
-            className="link"
-            onClick={() => (link.kind === 'spectate' && onSpectate
-              ? onSpectate({ gameId: game.gameId, teamId: link.teamId, teamName: link.teamName, myTeamId: link.myTeamId })
-              : onPick(game.gameId))}
-          >
-            {link.label} →
-          </button>
-        )}
-      </footer>
     </article>
   );
 }
@@ -243,60 +248,6 @@ function Duel({ game, rows }) {
       </span>
       {unit && <span className="duel-unit">{unit}</span>}
     </div>
-  );
-}
-
-/**
- * Three or more: the top three on a podium -- first in the middle and
- * tallest, second and third either side -- with everybody else folded into
- * one line under it.
- *
- * The challenge ranking's podium (ChallengeLadder) at the size of a card: the
- * same medal colours, the same crown, and the same rule that nobody stands on
- * a step for nothing, so first looks like first wherever it is shown. Only a
- * competitor who scored gets a step; a step nobody earned is drawn as an empty
- * outline, so first stays in the middle.
- *
- * In place order in the markup, for a screen reader; only CSS `order` puts
- * first in the middle.
- */
-function Podium({ game, rows }) {
-  const top = rows.filter((r) => r.place !== null).slice(0, PODIUM);
-  const rest = restText(game, rows, top);
-  return (
-    <div className="history-podium-wrap">
-      <ol className="history-podium">
-        {[0, 1, 2].map((slot) => (
-          <PodiumStep key={slot} slot={slot} game={game} row={top[slot]} />
-        ))}
-      </ol>
-      {rest && <p className="history-rest">{rest}</p>}
-    </div>
-  );
-}
-
-function PodiumStep({ slot, game, row }) {
-  if (!row) {
-    return (
-      <li className={`step slot-${slot} empty`} aria-hidden="true">
-        <span className="step-base" />
-      </li>
-    );
-  }
-  // The colour follows the place, not the step: a tie for second is two silvers.
-  const medal = Math.min(row.place, 3);
-  return (
-    <li className={`step slot-${slot} medal-${medal}${row.winner ? ' winner' : ''}${row.mine ? ' mine' : ''}`}>
-      {row.winner && <Crown />}
-      {/* Yours in gold, with a ring on the step, rather than a "You" tag: a
-          third of a card has no room for one beside a name, and the badge in
-          the card's header already says where you came. */}
-      <span className="step-name">
-        <span className="name">{row.name}</span>
-      </span>
-      <span className="step-figure">{scoreText(game, row.score)}</span>
-      <span className="step-base" aria-label={`${ordinal(row.place)} place`}>{row.place}</span>
-    </li>
   );
 }
 

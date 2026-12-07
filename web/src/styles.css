@@ -6819,12 +6819,12 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 
 /* ---- Game history (GameHistory.jsx) ----
 
-   Every finished event as a result card. Two across on a desktop, one on a
-   phone, by the same auto-fill rule as the cards above -- with a wider floor,
-   because a scoreline needs two team names side by side. A card that is
-   opened takes the whole row: the full table and a bingo's row of cards need
-   the width, and a half-width card three times taller than its neighbour
-   leaves a hole beside it. */
+   Every finished event as a small card, closed: its picture, its name, what
+   it was and when. Two or three across on a desktop, one on a phone, by the
+   same auto-fill rule as the cards above. The whole closed card is one
+   button (its head). A card that is opened takes the whole row: the table,
+   a bingo's cards and a map need the width, and a half-width card three
+   times taller than its neighbour leaves a hole beside it. */
 
 .history { display: grid; }
 
@@ -6849,23 +6849,71 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   --medal-2: #d4d8df;
   --medal-3: #d79b6a;
   display: grid;
-  gap: var(--s-3);
-  padding: var(--s-4);
   background: var(--panel);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
+  transition: background .18s var(--ease-out), border-color .18s var(--ease-out);
 }
 
+.history-card:hover { background: var(--panel-2); border-color: var(--line); }
 .history-card.open { border-color: var(--line); }
 
-.history-head {
+/* The head is the button: it carries the card's padding, so a press anywhere
+   on a closed card opens it. Plain, not the gold of a call to action. */
+button.history-head {
   display: flex;
   align-items: center;
   gap: var(--s-3);
+  width: 100%;
   min-width: 0;
+  padding: var(--s-4);
+  border-radius: inherit;
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+button.history-head:hover:not(:disabled) { filter: none; }
+button.history-head:active:not(:disabled) { transform: none; filter: none; }
+button.history-head:focus-visible { outline: none; box-shadow: var(--glow-md); }
+
+/* A small chevron: down while closed, up while open. */
+.history-chevron {
+  flex: none;
+  width: .5rem;
+  height: .5rem;
+  margin: 0 .25rem 0 var(--s-1);
+  border-right: 2px solid var(--label-2);
+  border-bottom: 2px solid var(--label-2);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .2s var(--ease-out);
+}
+.history-card.open .history-chevron { transform: translateY(2px) rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .history-chevron { transition: none; } }
+
+/* On a phone the badge would squeeze the name onto three lines; it goes
+   under the dates instead. */
+@media (max-width: 520px) {
+  button.history-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--s-2) var(--s-3);
+  }
+  button.history-head > .home-art { grid-area: 1 / 1 / 3 / 2; align-self: start; }
+  button.history-head > .history-title { grid-area: 1 / 2 / 2 / 3; }
+  button.history-head > .history-you { grid-area: 2 / 2 / 3 / 3; justify-self: start; }
+  button.history-head > .history-chevron { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+}
+
+/* What a card shows once opened. */
+.history-body {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: 0 var(--s-4) var(--s-4);
 }
 
 .history-title {
@@ -6894,7 +6942,6 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
    for a different kind of statement, as "You are in" is above. */
 .history-you {
   flex: none;
-  align-self: flex-start;
   padding: .2rem .55rem;
   border-radius: var(--r-pill);
   background: var(--fill-2);
@@ -6968,95 +7015,6 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   color: var(--label-2);
 }
 
-/* -- Three or more: a podium, then everybody when opened --
-
-   ChallengeLadder's podium at the size of a card: three steps on one floor
-   line, first in the middle and tallest, the medal colour carried by two
-   custom properties so each step is one rule. Lower steps and no rise
-   animation -- six podiums jumping up at once on Home would be a lot. */
-
-.history-podium {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--s-1);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  gap: var(--s-2);
-  border-bottom: 1px solid var(--hairline);
-}
-
-.history-podium .step {
-  --medal: var(--label-2);
-  --medal-rgb: 120, 120, 128;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 0;
-  text-align: center;
-}
-
-.history-podium .step.medal-1 { --medal: var(--gold); --medal-rgb: 242, 193, 78; }
-.history-podium .step.medal-2 { --medal: #d4d8df;     --medal-rgb: 212, 216, 223; }
-.history-podium .step.medal-3 { --medal: #d79b6a;     --medal-rgb: 215, 155, 106; }
-.history-podium .slot-0 { order: 2; }
-.history-podium .slot-1 { order: 1; }
-.history-podium .slot-2 { order: 3; }
-
-.history-podium .history-crown {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin-bottom: 1px;
-  filter: drop-shadow(0 0 6px rgba(242, 193, 78, .45));
-}
-
-.step-name {
-  display: flex;
-  justify-content: center;
-  max-width: 100%;
-  font-size: var(--t-footnote);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.step-name .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.step.mine .step-name .name { color: var(--gold-lit); }
-
-.step-figure {
-  font-size: var(--t-footnote);
-  font-variant-numeric: tabular-nums;
-  color: var(--label-2);
-  white-space: nowrap;
-}
-
-.step.winner .step-figure { font-weight: 600; color: var(--gold-lit); }
-
-/* The step, with the place on its face. */
-.step-base {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  margin-top: var(--s-1);
-  border: 1px solid rgba(var(--medal-rgb), .38);
-  border-bottom: 0;
-  border-radius: var(--r-md) var(--r-md) 0 0;
-  background: linear-gradient(180deg, rgba(var(--medal-rgb), .28), rgba(var(--medal-rgb), .04));
-  color: var(--medal);
-  font-family: var(--display);
-  font-size: 1.1rem;
-  font-weight: 800;
-  line-height: 1;
-  text-shadow: 0 0 12px rgba(var(--medal-rgb), .4);
-}
-
-.step.slot-0 .step-base { height: 3rem; font-size: 1.45rem; }
-.step.slot-1 .step-base { height: 2.2rem; }
-.step.slot-2 .step-base { height: 1.6rem; }
-.step.mine .step-base { box-shadow: inset 0 0 0 2px rgba(242, 193, 78, .55); }
-
-/* A step nobody earned: only one or two scored. */
-.step.empty .step-base { border: 1px dashed var(--hairline); border-bottom: 0; background: none; }
-
 .history-table {
   list-style: none;
   margin: 0;
@@ -7118,7 +7076,6 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 
 .history-row.winner .history-figure { color: var(--text); }
 
-.history-rest,
 .history-none {
   margin: var(--s-1) 0 0;
   font-size: var(--t-footnote);
