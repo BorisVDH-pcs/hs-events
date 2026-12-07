@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { modeLabel } from '../lib/site.js';
 import { metricLabel } from '../lib/challenge.js';
 import {
-  PODIUM, barShare, battleBoards, boardSquare, competitorWord, filterHistory, ordinal,
-  placeStandings, restText, resultKind, scoreText, scoredOn, sortHistory,
+  PODIUM, barShare, battleBoards, boardSquare, competitorWord, filterHistory, gameLink,
+  ordinal, placeStandings, restText, resultKind, scoreText, scoredOn, sortHistory,
 } from '../lib/history.js';
 import GameArt from './GameArt.jsx';
+import TileIcon from './TileIcon.jsx';
+import { coordLabel } from '../lib/board.js';
 
 /**
  * Game history on Home: every finished event, everybody's, newest first.
@@ -30,7 +32,7 @@ import GameArt from './GameArt.jsx';
  */
 const PAGE = 6;
 
-export default function GameHistory({ games, onPick }) {
+export default function GameHistory({ games, onPick, onSpectate }) {
   const [which, setWhich] = useState('all');
   const [openId, setOpenId] = useState(null);
   const [shown, setShown] = useState(PAGE);
@@ -81,6 +83,7 @@ export default function GameHistory({ games, onPick }) {
               open={openId === g.gameId}
               onToggle={() => setOpenId((id) => (id === g.gameId ? null : g.gameId))}
               onPick={onPick}
+              onSpectate={onSpectate}
             />
           </li>
         ))}
@@ -114,7 +117,7 @@ function whenText(game) {
   return made ? `made ${fmt(made)}` : null;
 }
 
-function HistoryCard({ game, open, onToggle, onPick }) {
+function HistoryCard({ game, open, onToggle, onPick, onSpectate }) {
   const rows = placeStandings(game);
   const kind = resultKind(game);
   const me = rows.find((r) => r.mine) ?? null;
@@ -123,6 +126,7 @@ function HistoryCard({ game, open, onToggle, onPick }) {
   // A battleships with its fleets: opening it shows the two boards instead of
   // a two-row table that would only repeat the scoreline.
   const boards = battleBoards(game, rows);
+  const link = gameLink(game, rows);
 
   const meta = [
     score ?? modeLabel(game.mode),
@@ -171,11 +175,19 @@ function HistoryCard({ game, open, onToggle, onPick }) {
               : (open ? 'Hide full results' : 'Full results')}
           </button>
         )}
-        {/* Only for those who were in it. Anybody else opening a past game
-            lands on the waiting room, which is the wrong thing to offer. */}
-        {game.myId != null && (
-          <button type="button" className="link" onClick={() => onPick(game.gameId)}>
-            Open the board →
+        {/* The real game, for everybody: read only, starting on your own
+            team if you played (lib/history.js gameLink). A spectator on a
+            board game goes in through onSpectate; a challenge's page and a
+            player's own board are just opened. */}
+        {link && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => (link.kind === 'spectate' && onSpectate
+              ? onSpectate({ gameId: game.gameId, teamId: link.teamId, teamName: link.teamName, myTeamId: link.myTeamId })
+              : onPick(game.gameId))}
+          >
+            {link.label} →
           </button>
         )}
       </footer>
@@ -363,10 +375,15 @@ function MiniCard({ size, row }) {
  * the fleet it was hunting, with its hits and misses, and the ships it never
  * found finally on show.
  *
- * The in-game board's colours, so it reads the way the players remember it:
- * a hull is an outline, a hit is filled green, a sunk ship goes dark, a miss
- * is a splash in the water. No coordinates and no tile pictures -- at this
- * size they are noise, and the board is one press away for anybody who played.
+ * The in-game board, so it reads the way the players remember it: every tile
+ * with its picture, and on it what the shot did -- a hit filled green, a sunk
+ * ship gone red, a miss dark water, each with a small mark in the corner. A
+ * hull is an outline. The tiles the shooter never went for are on it too, now
+ * that the game is over (20261207200000), but dimmed, so the shots still
+ * stand out. Hover a square for its coordinate and its tile.
+ *
+ * Sized for a laptop, where the two boards sit side by side with pictures
+ * big enough to read; on a phone they stack, one board to the width.
  */
 function BattleBoards({ boards }) {
   return (
@@ -414,8 +431,25 @@ function BattleBoard({ board }) {
           sq.hull ? 'hull' : '',
           sq.shot === 'hit' ? (sq.sunk ? 'sunk' : 'hit') : '',
           sq.shot === 'miss' ? 'miss' : '',
+          sq.tile ? 'art' : '',
+          sq.tile && !sq.tile.seen ? 'unseen' : '',
         ].filter(Boolean).join(' ');
-        return <span key={i} className={cls || undefined} />;
+        const what = sq.shot === 'hit' ? (sq.sunk ? 'hit, sunk' : 'hit')
+          : sq.shot === 'miss' ? 'miss'
+            : sq.hull ? 'never hit'
+              : sq.tile && !sq.tile.seen ? 'never locked in' : null;
+        const title = [coordLabel(Math.floor(i / n) + 1, (i % n) + 1), sq.tile?.name, what]
+          .filter(Boolean).join(' · ');
+        return (
+          <span key={i} className={cls || undefined} title={title}>
+            {/* standIn: a tile nobody has drawn yet borrows the game's
+                placeholder, as it did on the board itself. */}
+            {sq.tile && <TileIcon slug={sq.tile.icon} standIn fallback={null} />}
+            {sq.shot && (
+              <span className="bs-mark">{sq.shot === 'miss' ? '○' : sq.sunk ? '☠' : '✸'}</span>
+            )}
+          </span>
+        );
       })}
     </span>
   );

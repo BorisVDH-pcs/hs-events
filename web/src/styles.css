@@ -615,6 +615,10 @@ h3 {
   border: 2px solid var(--hit-lit);
   background: linear-gradient(rgba(255, 69, 58, .14), rgba(255, 69, 58, .14)), var(--panel-solid);
 }
+/* Looking in on a finished game from Game history: nothing on it can change,
+   so not the gold of an organiser's view -- a quieter edge. */
+.view-as-banner.spectate { border-color: var(--line); }
+.view-as-teams { max-width: 14rem; }
 .view-as-text { margin: 0; }
 .view-as-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .view-as-secondary { display: contents; }
@@ -632,6 +636,7 @@ h3 {
   .view-as-actions { flex-wrap: nowrap; flex: none; gap: .35rem; }
   .view-as-actions button { padding: .35rem .6rem; font-size: .85rem; }
   .view-as-more { display: inline-flex; }
+  .view-as-teams { max-width: 8.5rem; padding: .35rem .5rem; font-size: .85rem; }
   .view-as-secondary { display: none; }
   .view-as-banner.more-open { flex-wrap: wrap; }
   .view-as-banner.more-open .view-as-secondary {
@@ -769,6 +774,9 @@ button.cell.pet-target:active { transform: scale(.93); transition-duration: .09s
   box-shadow: none; animation: none;
 }
 .cell.hit.sunk .tile-icon { opacity: .3; }
+/* A finished board shows every tile (20261207200000). The ones this team
+   never locked in are there, but behind the ones it fired at. */
+.cell.unplayed .tile-icon { opacity: .3; filter: grayscale(.7); }
 .cell.hit.sunk .mark { color: rgba(255, 138, 128, .75); }
 .cell.miss {
   background: var(--miss); color: var(--miss-ink); border-color: var(--miss-lit);
@@ -7221,19 +7229,25 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 
 /* -- A battleships' two boards, from the shooter's chair --
 
-   The in-game board's vocabulary at thumbnail size (see .cell.ship and
-   friends): a hull is a green outline, a hit is filled green, a sunk ship is
-   filled red, a miss is a splash on dark water. Two side by side even on a
-   phone, where each square is still a dozen pixels. */
+   The in-game board (see .cell.ship and friends) with its tiles on it: every
+   tile shows its picture, and the ground says what the shot did -- a hit
+   filled green, a sunk ship filled red, a miss dark water, each with a small
+   mark in the corner. A hull is a green outline. The tiles the shooter never
+   went for are dimmed and greyed, so the shots still stand out.
+
+   Sized for a laptop: an opened card spans the whole row of Home, so the two
+   boards sit side by side at up to 30rem each, squares near 46px -- big
+   enough to tell the pictures apart. Below 2 x 22rem they stack, one board
+   to the width, which on a phone is still a 30px square. */
 
 .history-boards {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 17rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 30rem));
   justify-content: center;
-  gap: var(--s-4);
+  gap: var(--s-5) var(--s-6);
 }
 
 .bs-side { display: grid; gap: 2px; min-width: 0; align-content: start; }
@@ -7257,14 +7271,16 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 
 .bs-board {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
   aspect-ratio: 1;
   margin-top: var(--s-2);
-  padding: 4px;
+  padding: 5px;
   border-radius: var(--r-md);
   background: var(--fill-3);
   border: 1px solid var(--hairline);
+  /* The marks scale with the board, so a burst fills its square at any size. */
+  container-type: inline-size;
 }
 
 .bs-side.mine .bs-board { box-shadow: 0 0 0 2px rgba(242, 193, 78, .35); }
@@ -7276,6 +7292,47 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   background: var(--fill-2);
 }
 
+/* A square stacks its picture and its mark in one grid cell, as .cell does,
+   so the mark stays centred at every size. */
+.bs-board > span {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.bs-board > span > * { grid-area: 1 / 1; }
+.bs-board .tile-icon {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45));
+}
+/* Unlike the live board, where the mark is the news and the picture drops
+   back under it, a finished board is looked at for its tiles: the picture
+   stays nearly whole, the ground colour says what the shot did, and the mark
+   is a small badge in the corner to back it up. */
+.bs-board > .hit .tile-icon  { opacity: .92; }
+.bs-board > .miss .tile-icon { opacity: .8; }
+.bs-board > .sunk .tile-icon { opacity: .62; }
+/* Never locked in by the shooter: there, but in the background. */
+.bs-board > .unseen .tile-icon { opacity: .3; filter: grayscale(.7); }
+
+.bs-mark {
+  place-self: start end;
+  margin: 1px 2px 0 0;
+  font-size: .7rem;
+  font-size: 2.6cqi;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 4px rgba(0, 0, 0, .6);
+}
+.bs-board > .hit .bs-mark  { color: #fff; }
+.bs-board > .sunk .bs-mark { color: rgba(255, 200, 194, .95); }
+.bs-board > .miss .bs-mark { color: #a8cdf5; font-size: .6rem; font-size: 2.2cqi; }
+
 .bs-board > .hull,
 .bs-key.hull { background: rgba(48, 209, 88, .12); box-shadow: inset 0 0 0 1.5px rgba(48, 209, 88, .85); }
 .bs-board > .hit,
@@ -7285,7 +7342,7 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 .bs-board > .miss,
 .bs-key.miss { background: var(--miss); }
 
-.bs-board > .miss::after,
+/* The board's misses carry a ring mark; the legend's key keeps the dot. */
 .bs-key.miss::after {
   content: '';
   position: absolute;

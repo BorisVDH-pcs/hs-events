@@ -14,6 +14,11 @@ import TileIcon from './TileIcon.jsx';
  * nulls the icon exactly as it nulls the name, so a tile nobody has locked in has no
  * filename to render and none to request.
  *
+ * Once the game is over every tile is revealed (20261207200000), including
+ * the ones this team never locked in or previewed. Those are drawn dimmed --
+ * `unplayed` -- so the board still reads as the squares the team fired at,
+ * with the rest of the board behind them.
+ *
  * A square this team has locked in stays clickable afterwards: pressing it
  * opens the evidence they have submitted for it. That is the only way back to a
  * screenshot once a tile has been fired — the uploader is gone by then, and the
@@ -51,6 +56,9 @@ export default function EnemyGrid({
               const parked = tile.claim_status === 'active' && tile.paused;
               const active = tile.claim_status === 'active' && !parked;
               const relockable = parked && canClaim;
+              // Only a finished game reveals a tile with no claim and no
+              // preview behind it.
+              const unplayed = tile.revealed && !tile.claim_id && !tile.previewed;
               const resultIsShowing = shotResult?.tileId === tile.id;
               // While a pet-jar preview is being spent the board answers a
               // different question, so it offers a different set of squares:
@@ -67,6 +75,7 @@ export default function EnemyGrid({
                 fired && tile.ship_sunk ? 'sunk' : '',
                 active ? 'active' : '',
                 parked ? 'parked' : '',
+                unplayed ? 'unplayed' : '',
                 !petPick && (!tile.revealed || relockable) && canClaim ? 'claimable' : '',
                 petTarget ? 'pet-target' : '',
                 !petPick && tile.revealed ? 'clickable' : '',
@@ -91,9 +100,11 @@ export default function EnemyGrid({
                     : (parked
                       ? `${label} — ${tile.name} · unlocked by an organiser${
                           relockable ? ' · lock it in again' : ' · no free slot'}`
-                      : tile.revealed
-                        ? `${label} — ${tile.name} · see evidence`
-                        : `${label} — not yet locked in`)}
+                      : unplayed
+                        ? `${label} — ${tile.name} · never locked in`
+                        : tile.revealed
+                          ? `${label} — ${tile.name} · see evidence`
+                          : `${label} — not yet locked in`)}
                   onClick={() => {
                     if (petPick) { onPetPick?.(tile); return; }
                     // A parked square is revealed, so the plain `revealed`

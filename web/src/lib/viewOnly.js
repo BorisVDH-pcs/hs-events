@@ -1,4 +1,6 @@
-// "View as team": an organiser looking at a team's player screen.
+// "View as team": an organiser looking at a team's player screen -- or, once
+// a game is over, anybody looking at one from Game history (App.jsx
+// `spectating`). Both are held read only the same way.
 //
 // The screen is the players' own, buttons and all, so this is what keeps it
 // read only. Every player action calls assertWritable() before it reaches the
@@ -49,7 +51,22 @@ export function actingTeam() {
 export function assertWritable() {
   if (viewing !== null && actingTeamId === null) {
     throw new Error(
-      `Read only: you are viewing ${viewing}’s screen as an organiser, so nothing was changed.`
+      `Read only: you are looking at ${viewing}’s screen, so nothing was changed.`
     );
   }
+}
+
+// Somebody looking in on a finished game from Game history sees no
+// screenshots: the server answers them with none (20261207190000). Without
+// this, every evidence panel would say "Nothing submitted for this tile yet"
+// over a tile the team plainly finished. Set by App.jsx while rendering, the
+// same way as setViewOnly.
+let evidenceHiddenNow = false;
+
+export function setEvidenceHidden(on) {
+  evidenceHiddenNow = Boolean(on);
+}
+
+export function evidenceHidden() {
+  return evidenceHiddenNow;
 }

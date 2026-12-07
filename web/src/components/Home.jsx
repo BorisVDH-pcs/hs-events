@@ -38,7 +38,7 @@ import GameHistory from './GameHistory.jsx';
  * which is what a landing screen is for.
  */
 export default function Home({
-  games, history, onPick, displayName, isOrganiser, onConsole, onOpenAccounts,
+  games, history, onPick, onSpectate, displayName, isOrganiser, onConsole, onOpenAccounts,
 }) {
   const { mine, open } = groupGames(games);
   const { current, finished } = splitFinished(mine);
@@ -161,7 +161,7 @@ export default function Home({
           rest finished. Below what there is to do, because it is a place to go
           and look rather than something to act on. */}
 
-      <GameHistory games={past} onPick={onPick} />
+      <GameHistory games={past} onPick={onPick} onSpectate={onSpectate} />
 
       {/* ---- Your accounts ----
           A strip on a hairline rather than a third section of cards. It is

@@ -41,7 +41,7 @@ import { listGameHistory, listMyGames } from './lib/games.js';
 import { readMuted, writeMuted } from './lib/sound.js';
 import { REVEAL_DELAY_MS, SHOT_RESULT_DURATION_MS } from './lib/fireEffect.js';
 import { tileProgressText } from './lib/tileProgress.js';
-import { ACTING_ENABLED, setViewOnly } from './lib/viewOnly.js';
+import { ACTING_ENABLED, setViewOnly, setEvidenceHidden } from './lib/viewOnly.js';
 import useUnseenEvents from './hooks/useUnseenEvents.js';
 
 export default function App() {
@@ -271,10 +271,19 @@ export default function App() {
   // An organiser is an admin, or a moderator of at least one mode.
   const isOrganiser = isAdmin || modModes.length > 0;
 
-  // Only ever for an organiser -- the server refuses admin_board_for_team to
-  // anyone else -- and checked here too, so a value left over from an
-  // organiser's session can never put a player's screen into it.
-  const viewing = isOrganiser && Boolean(viewAs);
+  // An organiser's "View as team", or anybody looking at a finished game from
+  // Game history (`spectate`). The server decides which it allows:
+  // admin_board_for_team answers an organiser for any of their games and
+  // everybody else only once the game is over (20261207190000). Checked here
+  // too, so a value left over from an organiser's session can never put a
+  // player's screen into it.
+  const viewing = Boolean(viewAs) && (isOrganiser || viewAs.spectate === true);
+  // Looking at a finished game: read only, no captain's screen, no acting,
+  // and a way to flip between the teams rather than back to a console.
+  const spectating = viewing && viewAs.spectate === true;
+  // A spectator on their own team's board gets their own screen, screenshots
+  // and all -- the server hides those from a spectator, and these are theirs.
+  const ownBoard = spectating && Boolean(viewAs.myTeamId) && viewAs.teamId === viewAs.myTeamId;
   // An organiser is also a person who plays. Running the bingo should not cost
   // them their own board in the raid, so they can step out of the console into
   // the games they are rostered on -- their own screen, their own team, no
@@ -305,10 +314,11 @@ export default function App() {
   // Set while rendering rather than in an effect, so the guard is up before
   // the first click on the screen it protects can land (lib/viewOnly.js).
   // Acting lifts it, and names the team on every request, for that team only.
-  const acting = viewing && ACTING_ENABLED && viewAs.acting === true;
+  const acting = viewing && !spectating && ACTING_ENABLED && viewAs.acting === true;
   setViewOnly(viewing ? viewAs.teamName : null, acting ? viewAs.teamId : null);
+  setEvidenceHidden(spectating && !ownBoard);
 
-  const game = useGame(boardGameId, session, viewing ? viewAs : null);
+  const game = useGame(boardGameId, session, viewing && !ownBoard ? viewAs : null);
 
   // The game the rail offers a way back into. Normally the loaded one. On
   // Home it is usually loaded too -- goHome keeps gameId on purpose -- but on
@@ -573,6 +583,28 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
+  /**
+   * Into a finished game from Game history, read only: one team's real
+   * screen, and the banner to flip to the others. Starts on the player's own
+   * team when they played, otherwise on the winner's.
+   */
+  function spectate(next) {
+    resetBoardState();
+    setPlaying(true);
+    setViewAs({
+      gameId: next.gameId, teamId: next.teamId, teamName: next.teamName,
+      myTeamId: next.myTeamId ?? null, role: 'member', acting: false, spectate: true,
+    });
+    setHome(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  function spectateTeam(team) {
+    if (!team || team.id === viewAs?.teamId) return;
+    resetBoardState();
+    setViewAs((v) => (v ? { ...v, teamId: team.id, teamName: team.name } : v));
+  }
+
   async function startActing() {
     if (!(await confirm(
       `Everything you press on ${viewAs.teamName}’s screen will really happen for that team: ` +
@@ -676,8 +708,10 @@ export default function App() {
         {(!isOrganiser || playingOwn) && !home && game.game && (
           <p className="status header-status">
             <strong>{game.game.name}</strong>
-            {myTeamId && (
-              ` — you play for ${teams.find((t) => t.id === myTeamId)?.name}`
+            {myTeamId && (spectating && !ownBoard
+              // Looking in from Game history: it is not their team.
+              ? ` — looking at ${teams.find((t) => t.id === myTeamId)?.name}`
+              : ` — you play for ${teams.find((t) => t.id === myTeamId)?.name}`
             )}
             {/* Only when something is wrong. A board that is working says so by
                 working, and a permanent green "live" badge is a light nobody
@@ -781,6 +815,7 @@ export default function App() {
           games={myGames}
           history={history}
           onPick={switchGame}
+          onSpectate={spectate}
           displayName={displayName}
           isOrganiser={isOrganiser}
           // The console is the screen Home replaced for an organiser, so it
@@ -1016,7 +1051,7 @@ export default function App() {
                   underneath it, height-capped so a long game doesn't grow
                   the page underneath it. */}
               <div className="feed-col">
-                <StatsPanel gameId={gameId} teams={teams} myTeamId={myTeamId} />
+                <StatsPanel gameId={boardGameId} teams={teams} myTeamId={myTeamId} />
                 <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
               </div>
 
@@ -1028,13 +1063,15 @@ export default function App() {
                     className={boardTab === 'enemy' ? 'on' : ''}
                     onClick={() => setBoardTab('enemy')}
                   >
-                    Enemy waters
+                    {/* Somebody looking in on another team's game: it is not
+                        their fleet, and the banner says whose it is. */}
+                    {spectating && !ownBoard ? 'Their shots' : 'Enemy waters'}
                   </button>
                   <button
                     className={boardTab === 'fleet' ? 'on' : ''}
                     onClick={() => setBoardTab('fleet')}
                   >
-                    Your fleet
+                    {spectating && !ownBoard ? 'Their fleet' : 'Your fleet'}
                   </button>
                   {!isFinished && (
                     <span className="next-move-tab">{nextMoveTitle}</span>
@@ -1064,14 +1101,21 @@ export default function App() {
                           fromPosition(openTile.position).col
                         )}
                         meta={
-                          tileProgressText(openTile) +
-                          (openTile.claim_status === 'fired'
-                            ? ` · fired, ${openTile.claim_result}` +
-                              (openTile.ship_sunk ? ' — ship sunk!' : '')
-                            : openTile.paused
-                              ? ' · unlocked by an organiser — lock it in again'
-                              : ' · not yet fired')
+                          // No claim: only a finished game opens such a tile
+                          // (20261207200000) -- one this team never went for.
+                          !openTile.claim_id
+                            ? (openTile.previewed
+                              ? 'Previewed from the pet jar, never locked in'
+                              : 'Never locked in')
+                            : tileProgressText(openTile) +
+                              (openTile.claim_status === 'fired'
+                                ? ` · fired, ${openTile.claim_result}` +
+                                  (openTile.ship_sunk ? ' — ship sunk!' : '')
+                                : openTile.paused
+                                  ? ' · unlocked by an organiser — lock it in again'
+                                  : ' · not yet fired')
                         }
+                        empty={!openTile.claim_id ? null : undefined}
                         items={evidence.filter((e) => e.claim_id === openTile.claim_id)}
                         onClose={() => setOpenTileId(null)}
                       />
@@ -1104,7 +1148,7 @@ export default function App() {
                   <ActiveTiles
                     tiles={tiles}
                     maxActive={maxActive}
-                    gameId={gameId}
+                    gameId={boardGameId}
                     teamId={myTeamId}
                     onRefresh={() => game.refresh()}
                     onFired={(tile, result) => {
@@ -1135,7 +1179,7 @@ export default function App() {
 
                 {!isFinished && myTeamId && (
                   <PetJar
-                    gameId={gameId}
+                    gameId={boardGameId}
                     teamId={myTeamId}
                     count={myTeam?.pet_jar_count ?? 0}
                     tiles={tiles}
@@ -1174,7 +1218,48 @@ export default function App() {
       {/* On a phone it is one line -- who, read only or acting, More, Back --
           with the other buttons behind More, so it does not cover a third of
           the screen it is there to show (styles.css, .view-as-banner). */}
-      {viewing && (
+      {spectating && (
+        <div className="view-as-banner spectate" role="status">
+          <p className="view-as-text">
+            <span aria-hidden="true">👁 </span>
+            <span className="view-as-long">
+              {ownBoard ? 'Your team, ' : null}<b>{viewAs.teamName}</b>{ownBoard ? '' : '’s board'} · the game is over, nothing here can change.
+            </span>
+            <span className="view-as-short">
+              <b>{viewAs.teamName}</b> · read only
+            </span>
+          </p>
+          <div className="view-as-actions">
+            {/* Every team in the game, the one on screen included, so the
+                list says how many there are; two teams is one button. */}
+            {game.teams.length === 2 ? (
+              <button
+                className="ghost"
+                onClick={() => spectateTeam(game.teams.find((t) => t.id !== viewAs.teamId))}
+              >
+                <span className="view-as-long">
+                  See {game.teams.find((t) => t.id !== viewAs.teamId)?.name ?? 'the other team'}
+                </span>
+                <span className="view-as-short">Other team</span>
+              </button>
+            ) : game.teams.length > 2 ? (
+              <select
+                className="view-as-teams"
+                aria-label="Team on screen"
+                value={viewAs.teamId}
+                onChange={(e) => spectateTeam(game.teams.find((t) => t.id === e.target.value))}
+              >
+                {game.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            ) : null}
+            <button className="primary" onClick={goHome}>
+              <span className="view-as-long">Back to Home</span>
+              <span className="view-as-short">Back</span>
+            </button>
+          </div>
+        </div>
+      )}
+      {viewing && !spectating && (
         <div
           className={`view-as-banner${acting ? ' acting' : ''}${viewMore ? ' more-open' : ''}`}
           role="status"

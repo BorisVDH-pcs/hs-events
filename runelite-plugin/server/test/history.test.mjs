@@ -153,6 +153,58 @@ await db.query(`insert into tile_claims (team_id, tile_id, status) values ($1, $
      S([byName.Alpha?.miss, byName.Zulu?.miss]));
 }
 {
+  // The tiles on each board (20261207200000): every tile of it, and which of
+  // them the shooter uncovered -- locked in, fired or not, or previewed.
+  await db.query(`update tiles set icon = 'abyssal_sire', name = 'Sire' where id = $1`, [sq['1,1']]);
+  const peeked = await tile(6, 6);
+  const secret = await tile(7, 7);
+  await db.query(`update tiles set name = 'Peeked' where id = $1`, [peeked]);
+  await db.query(`update tiles set name = 'Secret', icon = 'aggy' where id = $1`, [secret]);
+  await db.query(`insert into pet_jar_previews (game_id, team_id, tile_id, spent_by) values ($1, $2, $3, $4)`,
+    [raid, rt.Alpha, peeked, ids.org]);
+  const row = find(await history(ids.out), raid);
+  const byName = Object.fromEntries((row?.standings ?? []).map((s) => [s.name, s]));
+  const art = (side) => byName[side]?.art ?? [];
+  const seen = (side) => art(side).filter((a) => a.seen === true).map((a) => a.i);
+  ok('a board carries every tile on it, in reading order',
+     S(art('Alpha').map((a) => a.i)) === S([0, 1, 14, 20, 55, 66, 98, 99])
+     && S(art('Zulu').map((a) => a.i)) === S([0, 1, 14, 20, 55, 66, 98, 99]), S(byName.Alpha?.art));
+  ok('with the picture and the name of each',
+     art('Alpha')[0]?.icon === 'abyssal_sire' && art('Alpha')[0]?.name === 'Sire', S(art('Alpha')[0]));
+  ok('a tile with no picture yet says so, and keeps its name',
+     art('Alpha').find((a) => a.i === 1)?.icon === null
+     && art('Alpha').find((a) => a.i === 1)?.name === 'Task', S(art('Alpha')));
+  ok('the ones the shooter fired at are marked as seen',
+     S(seen('Alpha')) === S([0, 1, 14, 20]), S(seen('Alpha')));
+  ok('and so are the ones it locked in but never fired, and the ones it previewed',
+     S(seen('Zulu')) === S([0, 55, 98, 99]), S(seen('Zulu')));
+  const hidden = art('Alpha').find((a) => a.i === 66);
+  ok('a tile nobody went for is on the board too, named, but not seen',
+     hidden?.name === 'Secret' && hidden?.icon === 'aggy' && hidden?.seen === false, S(hidden));
+  ok('nor does a team’s own pick count as seen on the board it was hit on',
+     !seen('Alpha').includes(55), S(seen('Alpha')));
+
+  // The board itself (tiles_for_team): the whole of it once the game is over,
+  // and none of it that nobody uncovered while it runs.
+  const tileOn = async (team, id) => ((await site(ids.org,
+    'select admin_board_for_team($1, $2) j', [raid, team]))[0].j?.tiles ?? []).find((t) => t.id === id);
+  {
+    const t = await tileOn(rt.Alpha, secret);
+    ok('a finished battleships board shows every tile, named and drawn',
+       t?.revealed === true && t?.name === 'Secret' && t?.icon === 'aggy' && t?.claim_id === null, S(t));
+  }
+  await db.query(`update games set status = 'active' where id = $1`, [raid]);
+  {
+    const t = await tileOn(rt.Alpha, secret);
+    ok('while it runs, a tile nobody uncovered is still a blank square',
+       t?.revealed === false && t?.name === null && t?.icon === null, S(t));
+    const p = await tileOn(rt.Alpha, peeked);
+    ok('and a previewed one still only to the team that previewed it',
+       p?.name === 'Peeked' && (await tileOn(rt.Zulu, peeked))?.name === null, S(p));
+  }
+  await db.query(`update games set status = 'finished' where id = $1`, [raid]);
+}
+{
   // The same fleets are still secret while a game is running: it is not in
   // the list at all, and the table itself still answers only its own team.
   await db.query(`update games set status = 'active' where id = $1`, [raid]);

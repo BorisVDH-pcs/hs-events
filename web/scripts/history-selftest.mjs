@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  barShare, battleBoards, boardSquare, competitorWord, filterHistory, fromServer, ordinal,
+  barShare, battleBoards, boardSquare, competitorWord, filterHistory, fromServer, gameLink, ordinal,
   placeStandings, restText, resultKind, scoreText, sortHistory,
 } from '../src/lib/history.js';
 
@@ -167,8 +167,15 @@ assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
   const row = fromServer({
     game_id: 'b', mode: 'battleships', board_size: 3, winner_id: 'red', my_id: 'blue', out_of: 2,
     standings: [
-      // Red's own fleet, and Blue's shots at it: one hit, one miss.
-      { id: 'red', name: 'Red', score: 2, place: 1, fleet: [[0, 1], [8]], hit: [0], miss: [4] },
+      // Red's own fleet, and Blue's shots at it: one hit, one miss. Blue
+      // uncovered three tiles on it: the two it fired at and one it
+      // previewed; the fourth it never went for.
+      { id: 'red', name: 'Red', score: 2, place: 1, fleet: [[0, 1], [8]], hit: [0], miss: [4],
+        art: [{ i: 0, icon: 'aggy', name: 'Aggy', seen: true },
+              { i: 4, icon: null, name: 'Undrawn', seen: true },
+              { i: 7, icon: 'artio', name: 'Artio', seen: true },
+              { i: 3, icon: 'obor', name: 'Obor', seen: false },
+              { icon: 'junk' }] },
       // Blue's fleet, every square of it hit by Red.
       { id: 'blue', name: 'Blue', score: 1, place: 2, fleet: [[2, 5], [6]], hit: [2, 5, 6], miss: [] },
     ],
@@ -184,12 +191,22 @@ assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
   assert.equal(blue.shots, 2);
   assert.ok(red.shooter.winner && blue.shooter.mine, 'and the winner and "you" ride along');
 
-  assert.deepEqual(boardSquare(blue, 0), { hull: true, sunk: false, shot: 'hit' });
-  assert.deepEqual(boardSquare(blue, 1), { hull: true, sunk: false, shot: null },
+  assert.deepEqual(boardSquare(blue, 0),
+    { hull: true, sunk: false, shot: 'hit', tile: { icon: 'aggy', name: 'Aggy', seen: true } },
+    'Blue’s board is Red’s fleet, with its tiles on it');
+  assert.deepEqual(boardSquare(blue, 3).tile, { icon: 'obor', name: 'Obor', seen: false },
+    'a tile Blue never went for is there too, not seen');
+  assert.deepEqual(boardSquare(blue, 1), { hull: true, sunk: false, shot: null, tile: null },
     'a square never fired at still shows its hull: the reveal');
-  assert.deepEqual(boardSquare(blue, 4), { hull: false, sunk: false, shot: 'miss' });
-  assert.deepEqual(boardSquare(red, 6), { hull: true, sunk: true, shot: 'hit' });
-  assert.deepEqual(boardSquare(red, 3), { hull: false, sunk: false, shot: null });
+  assert.deepEqual(boardSquare(blue, 4),
+    { hull: false, sunk: false, shot: 'miss', tile: { icon: null, name: 'Undrawn', seen: true } },
+    'a tile with no picture yet is still a tile');
+  assert.deepEqual(boardSquare(blue, 7).tile, { icon: 'artio', name: 'Artio', seen: true },
+    'a previewed tile, never fired at, was seen');
+  assert.equal(blue.art.size, 4, 'an entry with no square is dropped');
+  assert.deepEqual(boardSquare(red, 6), { hull: true, sunk: true, shot: 'hit', tile: null },
+    'Red uncovered nothing: an older server, or no art sent, draws plain squares');
+  assert.deepEqual(boardSquare(red, 3), { hull: false, sunk: false, shot: null, tile: null });
 }
 
 {
@@ -224,6 +241,30 @@ assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
   const rows3 = placeStandings(outsider);
   assert.equal(restText(outsider, rows3, rows3.slice(0, 3)), 'and 2 more');
   assert.equal(restText(game, rows, rows), null, 'nobody left out, no line');
+}
+
+// ---- Where a card's link goes (20261207190000) ----
+//
+// Everybody may look at a finished board game now, read only. The link opens
+// it on the player's own team when they played, otherwise on the winner's.
+
+{
+  const bingo = {
+    gameId: 'g', mode: 'bingo', winnerId: 'red', myId: null,
+    standings: [{ id: 'red', name: 'Red', score: 4 }, { id: 'blue', name: 'Blue', score: 2 }],
+  };
+  assert.deepEqual(gameLink(bingo),
+    { kind: 'spectate', label: 'View the game', teamId: 'red', teamName: 'Red', myTeamId: null },
+    'an outsider starts on the winner');
+  assert.deepEqual(gameLink({ ...bingo, myId: 'blue' }),
+    { kind: 'spectate', label: 'View the game', teamId: 'blue', teamName: 'Blue', myTeamId: 'blue' },
+    'a player starts on their own team, and it is known to be theirs');
+  assert.deepEqual(gameLink({ gameId: 'c', mode: 'challenge', myId: null, standings: [] }),
+    { kind: 'open', label: 'View the event' }, 'a challenge is just opened: its page is anybody’s');
+  assert.deepEqual(gameLink({ gameId: 'f', mode: 'bingo', myId: 'me', standings: [] }),
+    { kind: 'open', label: 'Open the board' }, 'the fallback row is the player’s own game');
+  assert.equal(gameLink({ gameId: 'x', mode: 'bingo', myId: null, standings: [] }), null,
+    'nothing to start on, nowhere to go');
 }
 
 console.log('history self-test passed');

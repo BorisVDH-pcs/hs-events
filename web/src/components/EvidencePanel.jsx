@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { evidenceHidden } from '../lib/viewOnly.js';
 import { signedUrls } from '../lib/evidence.js';
 import { evidenceSourcesFor } from '../lib/supabase.js';
 import { evidenceSource, withSources } from '../lib/evidenceSource.js';
@@ -23,7 +24,10 @@ import { evidenceSource, withSources } from '../lib/evidenceSource.js';
  * answers for the caller's own team's evidence or a game they run and nothing
  * else. "Sent by plugin", never "verified": see lib/evidenceSource.js.
  */
-export default function EvidencePanel({ title, coord, meta, items, onClose }) {
+// `empty` replaces the line shown when there is nothing to show: null for
+// none at all (a tile nobody locked in has nothing to submit to), undefined
+// for the usual one.
+export default function EvidencePanel({ title, coord, meta, items, onClose, empty }) {
   const [urls, setUrls] = useState({});
   const [error, setError] = useState(null);
   const [sources, setSources] = useState(null);
@@ -76,7 +80,13 @@ export default function EvidencePanel({ title, coord, meta, items, onClose }) {
       {sourceNote && <p className="muted">{sourceNote}</p>}
 
       {shown.length === 0 ? (
-        <p className="muted">Nothing submitted for this tile yet.</p>
+        empty === null ? null : (
+          <p className="muted">
+            {empty ?? (evidenceHidden()
+              ? 'Screenshots are only shown to the team and the organisers.'
+              : 'Nothing submitted for this tile yet.')}
+          </p>
+        )
       ) : (
         <ul className="evidence-review">
           {shown.map((e, i) => {
