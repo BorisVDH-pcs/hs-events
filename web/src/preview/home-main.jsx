@@ -176,11 +176,49 @@ const HISTORY_CLAN = [
   {
     gameId: 'h6', gameName: 'Spring Raid', mode: 'battleships',
     startsAt: ago(122), endedAt: ago(115), createdAt: ago(125),
-    outOf: 5, winnerId: 'bs-red', myId: 'bs-red',
+    outOf: 5, winnerId: 'bs-red', myId: 'bs-red', boardSize: 10,
+    // Each side's own fleet and the shots taken at it, squares in reading
+    // order (20261207170000). The Crimson Tide sank all five of Blue Watch's;
+    // Blue Watch sank three, hit the four twice and the five once, and never
+    // found the rest.
     standings: [
-      { id: 'bs-red', name: 'The Crimson Tide', score: 5, players: 7 },
-      { id: 'bs-blue', name: 'Blue Watch', score: 3, players: 7 },
+      {
+        id: 'bs-red', name: 'The Crimson Tide', score: 5, players: 7,
+        fleet: [[11, 12, 13, 14, 15], [28, 38, 48, 58], [45, 55, 65], [70, 71, 72], [97, 98]],
+        hit: [13, 38, 45, 48, 55, 65, 70, 71, 72, 97, 98],
+        miss: [0, 4, 9, 18, 22, 27, 31, 33, 36, 41, 50, 52, 57, 61, 63, 67, 77, 81, 84, 89, 92, 94],
+      },
+      {
+        id: 'bs-blue', name: 'Blue Watch', score: 3, players: 7,
+        fleet: [[0, 10, 20, 30, 40], [7, 8], [23, 24, 25], [59, 69, 79], [83, 84, 85, 86]],
+        hit: [0, 7, 8, 10, 20, 23, 24, 25, 30, 40, 59, 69, 79, 83, 84, 85, 86],
+        miss: [2, 5, 14, 17, 33, 36, 44, 47, 51, 55, 62, 66, 73, 77, 90, 93, 96, 99],
+      },
     ],
+  },
+  {
+    // Seen on the live site: a podium where only two of six scored, so the
+    // third step stands empty, and the player is second.
+    gameId: 'h10', gameName: 'Boss of the Week', mode: 'challenge',
+    startsAt: ago(7), endedAt: ago(0), createdAt: ago(8),
+    metric: 'nex', rankedBy: 'declared', declaredLabel: 'Loot value', unit: 'gp', solo: true,
+    winnerId: 'n1', myId: 'n2',
+    standings: [
+      ['n1', 'Lynx Titan', 3850, 1], ['n2', 'Zezima', 10, 2], ['n3', 'Woox', 0, null],
+      ['n4', 'B0aty', 0, null], ['n5', 'Framed', 0, null], ['n6', 'Settled', 0, null],
+    ].map(([id, name, score, place]) => ({ id, name, score, place })),
+  },
+  {
+    // And one where the player entered and never scored: "you didn't score",
+    // not "unplaced on 0".
+    gameId: 'h11', gameName: 'Skill of the Week', mode: 'challenge',
+    startsAt: ago(15), endedAt: ago(8), createdAt: ago(16),
+    metric: 'agility', rankedBy: 'wom', solo: true, winnerId: 'a1', myId: 'a9',
+    standings: [
+      ['a1', 'Woox', 2897758, 1], ['a2', 'Lynx Titan', 2242053, 2], ['a3', 'B0aty', 1918398, 3],
+      ['a4', 'Framed', 1406720, 4], ['a5', 'Settled', 1134851, 5], ['a6', 'Odablock', 335712, 6],
+      ['a7', 'Torvesta', 137755, 7], ['a8', 'Coxie', 0, null], ['a9', 'Zezima', 0, null],
+    ].map(([id, name, score, place]) => ({ id, name, score, place })),
   },
   {
     gameId: 'h7', gameName: 'Nex Loot Race', mode: 'challenge',

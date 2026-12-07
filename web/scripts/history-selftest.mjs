@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
-  barShare, competitorWord, filterHistory, fromServer, ordinal, placeStandings,
-  resultKind, scoreText, sortHistory,
+  barShare, battleBoards, boardSquare, competitorWord, filterHistory, fromServer, ordinal,
+  placeStandings, restText, resultKind, scoreText, sortHistory,
 } from '../src/lib/history.js';
 
 // ---- The server's row, in the cards' shape ----
@@ -155,5 +155,75 @@ assert.equal(barShare({}, { score: 0 }, [{ score: 0 }]), 0, 'and never NaN');
 
 assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
   ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd']);
+
+// ---- A battleships' boards (20261207170000) ----
+//
+// Each board is drawn from the shooter's chair: the one under a team's name
+// is the OTHER side's fleet with this team's shots on it, so it lines up with
+// this team's figure in the scoreline. Getting that backwards draws every
+// board under the wrong name, and nothing would throw.
+
+{
+  const row = fromServer({
+    game_id: 'b', mode: 'battleships', board_size: 3, winner_id: 'red', my_id: 'blue', out_of: 2,
+    standings: [
+      // Red's own fleet, and Blue's shots at it: one hit, one miss.
+      { id: 'red', name: 'Red', score: 2, place: 1, fleet: [[0, 1], [8]], hit: [0], miss: [4] },
+      // Blue's fleet, every square of it hit by Red.
+      { id: 'blue', name: 'Blue', score: 1, place: 2, fleet: [[2, 5], [6]], hit: [2, 5, 6], miss: [] },
+    ],
+  });
+  assert.deepEqual(row.standings[0].fleet, [[0, 1], [8]], 'the fleet survives fromServer');
+  const [red, blue] = battleBoards(row);
+  assert.equal(red.shooter.name, 'Red');
+  assert.equal(red.target.name, 'Blue', 'Red’s board is the fleet Red was firing at');
+  assert.equal(red.sunk, 2, 'both of Blue’s ships went down');
+  assert.equal(red.shots, 3);
+  assert.equal(blue.target.name, 'Red');
+  assert.equal(blue.sunk, 0, 'one hit on a two is not a sunk ship');
+  assert.equal(blue.shots, 2);
+  assert.ok(red.shooter.winner && blue.shooter.mine, 'and the winner and "you" ride along');
+
+  assert.deepEqual(boardSquare(blue, 0), { hull: true, sunk: false, shot: 'hit' });
+  assert.deepEqual(boardSquare(blue, 1), { hull: true, sunk: false, shot: null },
+    'a square never fired at still shows its hull: the reveal');
+  assert.deepEqual(boardSquare(blue, 4), { hull: false, sunk: false, shot: 'miss' });
+  assert.deepEqual(boardSquare(red, 6), { hull: true, sunk: true, shot: 'hit' });
+  assert.deepEqual(boardSquare(red, 3), { hull: false, sunk: false, shot: null });
+}
+
+{
+  // Nothing to draw: no fleets from an older server, another mode, a size.
+  const old = fromServer({ mode: 'battleships', board_size: 10,
+    standings: [{ id: 'a', score: 5 }, { id: 'b', score: 3 }] });
+  assert.equal(battleBoards(old), null, 'an older server sent no fleets');
+  assert.equal(battleBoards(fromServer({ mode: 'battleships',
+    standings: [{ id: 'a', fleet: [] }, { id: 'b', fleet: [] }] })), null, 'no board size');
+  assert.equal(battleBoards({ mode: 'bingo', boardSize: 5, standings: [] }), null);
+}
+
+// ---- The line under the podium ----
+
+{
+  const game = {
+    mode: 'challenge', winnerId: 'a', myId: 'me',
+    standings: [
+      { id: 'a', name: 'A', score: 30 }, { id: 'b', name: 'B', score: 20 },
+      { id: 'c', name: 'C', score: 10 }, { id: 'd', name: 'D', score: 5 },
+      { id: 'me', name: 'Me', score: 0 },
+    ],
+  };
+  const rows = placeStandings(game);
+  const top = rows.slice(0, 3);
+  assert.equal(restText(game, rows, top), 'and 2 more · you didn’t score',
+    'never "unplaced on 0"');
+  const scored = { ...game, standings: game.standings.map((s) => (s.id === 'me' ? { ...s, score: 4 } : s)) };
+  const rows2 = placeStandings(scored);
+  assert.equal(restText(scored, rows2, rows2.slice(0, 3)), 'and 2 more · you came 5th with 4');
+  const outsider = { ...game, myId: null };
+  const rows3 = placeStandings(outsider);
+  assert.equal(restText(outsider, rows3, rows3.slice(0, 3)), 'and 2 more');
+  assert.equal(restText(game, rows, rows), null, 'nobody left out, no line');
+}
 
 console.log('history self-test passed');

@@ -6960,9 +6960,95 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   color: var(--label-2);
 }
 
-/* -- Three or more: a short podium, then everybody when opened -- */
+/* -- Three or more: a podium, then everybody when opened --
 
-.history-podium,
+   ChallengeLadder's podium at the size of a card: three steps on one floor
+   line, first in the middle and tallest, the medal colour carried by two
+   custom properties so each step is one rule. Lower steps and no rise
+   animation -- six podiums jumping up at once on Home would be a lot. */
+
+.history-podium {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--s-1);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--s-2);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.history-podium .step {
+  --medal: var(--label-2);
+  --medal-rgb: 120, 120, 128;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.history-podium .step.medal-1 { --medal: var(--gold); --medal-rgb: 242, 193, 78; }
+.history-podium .step.medal-2 { --medal: #d4d8df;     --medal-rgb: 212, 216, 223; }
+.history-podium .step.medal-3 { --medal: #d79b6a;     --medal-rgb: 215, 155, 106; }
+.history-podium .slot-0 { order: 2; }
+.history-podium .slot-1 { order: 1; }
+.history-podium .slot-2 { order: 3; }
+
+.history-podium .history-crown {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-bottom: 1px;
+  filter: drop-shadow(0 0 6px rgba(242, 193, 78, .45));
+}
+
+.step-name {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  font-size: var(--t-footnote);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.step-name .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step.mine .step-name .name { color: var(--gold-lit); }
+
+.step-figure {
+  font-size: var(--t-footnote);
+  font-variant-numeric: tabular-nums;
+  color: var(--label-2);
+  white-space: nowrap;
+}
+
+.step.winner .step-figure { font-weight: 600; color: var(--gold-lit); }
+
+/* The step, with the place on its face. */
+.step-base {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-top: var(--s-1);
+  border: 1px solid rgba(var(--medal-rgb), .38);
+  border-bottom: 0;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  background: linear-gradient(180deg, rgba(var(--medal-rgb), .28), rgba(var(--medal-rgb), .04));
+  color: var(--medal);
+  font-family: var(--display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 12px rgba(var(--medal-rgb), .4);
+}
+
+.step.slot-0 .step-base { height: 3rem; font-size: 1.45rem; }
+.step.slot-1 .step-base { height: 2.2rem; }
+.step.slot-2 .step-base { height: 1.6rem; }
+.step.mine .step-base { box-shadow: inset 0 0 0 2px rgba(242, 193, 78, .55); }
+
+/* A step nobody earned: only one or two scored. */
+.step.empty .step-base { border: 1px dashed var(--hairline); border-bottom: 0; background: none; }
+
 .history-table {
   list-style: none;
   margin: 0;
@@ -7132,6 +7218,95 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 }
 
 .mini-card.winner .mini-name { color: var(--gold-lit); font-weight: 600; }
+
+/* -- A battleships' two boards, from the shooter's chair --
+
+   The in-game board's vocabulary at thumbnail size (see .cell.ship and
+   friends): a hull is a green outline, a hit is filled green, a sunk ship is
+   filled red, a miss is a splash on dark water. Two side by side even on a
+   phone, where each square is still a dozen pixels. */
+
+.history-boards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 17rem));
+  justify-content: center;
+  gap: var(--s-4);
+}
+
+.bs-side { display: grid; gap: 2px; min-width: 0; align-content: start; }
+
+.bs-name {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+  font-weight: 600;
+}
+
+.bs-name .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-side.winner .bs-name { color: var(--gold-lit); }
+
+.bs-sub {
+  font-size: var(--t-caption);
+  line-height: var(--lh-body);
+  color: var(--label-2);
+}
+
+.bs-board {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-top: var(--s-2);
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+  border: 1px solid var(--hairline);
+}
+
+.bs-side.mine .bs-board { box-shadow: 0 0 0 2px rgba(242, 193, 78, .35); }
+
+.bs-board > span,
+.bs-key {
+  position: relative;
+  border-radius: 3px;
+  background: var(--fill-2);
+}
+
+.bs-board > .hull,
+.bs-key.hull { background: rgba(48, 209, 88, .12); box-shadow: inset 0 0 0 1.5px rgba(48, 209, 88, .85); }
+.bs-board > .hit,
+.bs-key.hit { background: var(--strike); box-shadow: none; }
+.bs-board > .sunk,
+.bs-key.sunk { background: rgba(255, 69, 58, .55); box-shadow: inset 0 0 0 1px rgba(255, 138, 128, .5); }
+.bs-board > .miss,
+.bs-key.miss { background: var(--miss); }
+
+.bs-board > .miss::after,
+.bs-key.miss::after {
+  content: '';
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: var(--miss-ink);
+  opacity: .85;
+}
+
+.bs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  font-size: var(--t-caption);
+  color: var(--label-2);
+}
+
+.bs-legend > span { display: inline-flex; align-items: center; gap: var(--s-1); }
+.bs-key { display: inline-block; width: .8rem; height: .8rem; }
 
 .history-more { justify-self: start; margin-top: var(--s-3); font-size: var(--t-footnote); }
 
