@@ -38,6 +38,21 @@ const inDays = (days) => new Date(Date.now() + days * 86400000).toISOString();
  * a challenge the metric, how it is ranked and how many are in. The cards read
  * all of it, so a fixture without it draws a screen nobody will ever see.
  */
+// The tiles on a battleships history board (20261207200000): all hundred,
+// `seen` where the shooter uncovered them. Square 4 is a tile nobody has
+// drawn yet, which borrows the stand-in.
+const BS_ICONS = ['abyssal_sire', 'callisto', 'cerberus', 'coins', 'dragon_pickaxe', 'elvarg',
+  'general_graardor', 'kraken', 'nex', 'obor', 'infernal_cape', 'looting_bag', 'kreearra',
+  'giant_mole', 'hespori', 'king_black_dragon', 'kalphite_queen', 'dragon_warhammer'];
+const bsArt = (...lists) => {
+  const seen = new Set(lists.flat());
+  return Array.from({ length: 100 }, (_, i) => {
+    const icon = i === 4 ? null : BS_ICONS[(i * 7) % BS_ICONS.length];
+    const name = icon ? icon.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Undrawn tile';
+    return { i, icon, name, seen: seen.has(i) };
+  });
+};
+
 const GAMES = {
   season: [
     { gameId: 'g1', gameName: 'Autumn Raid', mode: 'battleships', status: 'active', teamId: 't1', teamName: 'The Crimson Tide', startsAt: ago(2), createdAt: ago(2) },
@@ -196,12 +211,17 @@ const HISTORY_CLAN = [
         fleet: [[11, 12, 13, 14, 15], [28, 38, 48, 58], [45, 55, 65], [70, 71, 72], [97, 98]],
         hit: [13, 38, 45, 48, 55, 65, 70, 71, 72, 97, 98],
         miss: [0, 4, 9, 18, 22, 27, 31, 33, 36, 41, 50, 52, 57, 61, 63, 67, 77, 81, 84, 89, 92, 94],
+        art: bsArt([13, 38, 45, 48, 55, 65, 70, 71, 72, 97, 98],
+          [0, 4, 9, 18, 22, 27, 31, 33, 36, 41, 50, 52, 57, 61, 63, 67, 77, 81, 84, 89, 92, 94]),
       },
       {
         id: 'bs-blue', name: 'Blue Watch', score: 3, players: 7,
         fleet: [[0, 10, 20, 30, 40], [7, 8], [23, 24, 25], [59, 69, 79], [83, 84, 85, 86]],
         hit: [0, 7, 8, 10, 20, 23, 24, 25, 30, 40, 59, 69, 79, 83, 84, 85, 86],
         miss: [2, 5, 14, 17, 33, 36, 44, 47, 51, 55, 62, 66, 73, 77, 90, 93, 96, 99],
+        // ... and 42, previewed from the pet jar and never fired at.
+        art: bsArt([0, 7, 8, 10, 20, 23, 24, 25, 30, 40, 59, 69, 79, 83, 84, 85, 86],
+          [2, 5, 14, 17, 33, 36, 44, 47, 51, 55, 62, 66, 73, 77, 90, 93, 96, 99], [42]),
       },
     ],
   },

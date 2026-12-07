@@ -137,6 +137,66 @@ const bs = addGame({
   teamNames: ['Team Alpha', 'Team Bravo'], fill: 100,
 });
 games.find((g) => g.id === bs).winner_team_id = teams.find((t) => t.game_id === bs).id;
+Object.assign(games.find((g) => g.id === bs), { ended_at: now(), ended_reason: 'won' });
+
+// How it ended, so Game history and a spectator have something to show
+// (20261207170000, 20261207190000). Squares in reading order, 0..99. Alpha sank
+// all five of Bravo's ships; Bravo sank three of Alpha's.
+const BS_END = (() => {
+  const [alpha, bravo] = teams.filter((t) => t.game_id === bs);
+  return {
+    [alpha.id]: {
+      fleet: [[11, 12, 13, 14, 15], [28, 38, 48, 58], [45, 55, 65], [70, 71, 72], [97, 98]],
+      // Bravo's shots at Alpha.
+      hit: [13, 38, 45, 48, 55, 65, 70, 71, 72, 97, 98],
+      miss: [0, 4, 9, 18, 22, 27, 31, 33, 36, 41, 50, 52, 57, 61, 63, 67, 77, 81, 84, 89, 92, 94],
+    },
+    [bravo.id]: {
+      fleet: [[0, 10, 20, 30, 40], [7, 8], [23, 24, 25], [59, 69, 79], [83, 84, 85, 86]],
+      hit: [0, 7, 8, 10, 20, 23, 24, 25, 30, 40, 59, 69, 79, 83, 84, 85, 86],
+      miss: [2, 5, 14, 17, 33, 36, 44, 47, 51, 55, 62, 66, 73, 77, 90, 93, 96, 99],
+    },
+  };
+})();
+
+/**
+ * One battleships team's screen at the end, as admin_board_for_team answers
+ * it: this team's shots on the enemy board, its own fleet, and the enemy's
+ * shots at it.
+ */
+function bsBoardFor(teamId) {
+  const enemy = teams.find((t) => t.game_id === bs && t.id !== teamId);
+  const mine = BS_END[teamId];
+  const theirs = BS_END[enemy.id];
+  const sunkAt = (end, i) => end.fleet.some((s) => s.includes(i) && s.every((c) => end.hit.includes(c)));
+  const tiles = tilesOf(bs).map((t) => {
+    const i = t.position - 1;
+    const result = theirs.hit.includes(i) ? 'hit' : theirs.miss.includes(i) ? 'miss' : null;
+    // The game is over, so every tile is revealed (20261207200000); only the
+    // ones fired at carry a claim.
+    return {
+      ...structuredClone(t),
+      revealed: true,
+      claim_id: result ? `c-${teamId}-${i}` : null, claim_status: result ? 'fired' : null,
+      claim_result: result, ship_sunk: result === 'hit' && sunkAt(theirs, i),
+      evidence_count: 0, previewed: false, paused: false,
+    };
+  });
+  const tileAt = (i) => tilesOf(bs).find((t) => t.position === i + 1);
+  return {
+    myShipCells: mine.fleet.flatMap((cells, s) => cells.map((i) => ({
+      ship_id: `s-${teamId}-${s}`, team_id: teamId, row: Math.floor(i / 10) + 1, col: (i % 10) + 1,
+    }))),
+    myFleet: mine.fleet.map((cells, s) => ({
+      ship_id: `s-${teamId}-${s}`, team_id: teamId, game_id: bs, size: cells.length, hits: 0, sunk: false,
+    })),
+    enemyShots: [
+      ...mine.hit.map((i) => ({ tile_id: tileAt(i)?.id, result: 'hit', status: 'fired' })),
+      ...mine.miss.map((i) => ({ tile_id: tileAt(i)?.id, result: 'miss', status: 'fired' })),
+    ],
+    tiles,
+  };
+}
 
 // A bingo being set up: half a card, four teams, one of them still empty.
 const bingo = addGame({
@@ -516,6 +576,67 @@ export const adminRpc = {
       memberships: [],
       tiles: structuredClone(tilesOf(p_game_id)),
     };
+  },
+  /**
+   * A team's screen, read only: the organiser's "View as team", and since
+   * 20261207190000 anybody's look at a finished game. A spectator gets no
+   * screenshots and is always a member; the stub answers every caller that
+   * way, which is the spectator's answer. Battleships V4 is filled in to the
+   * end; any other game is its card with nothing on it.
+   */
+  admin_board_for_team: ({ p_game_id, p_team_id }) => {
+    const g = game(p_game_id);
+    if (!g) return null;
+    const ts = teamsOf(p_game_id);
+    const filled = p_game_id === bs ? bsBoardFor(p_team_id) : {};
+    const scores = p_game_id === bs ? ts.map((t) => {
+      const enemy = ts.find((x) => x.id !== t.id);
+      const e = BS_END[enemy.id];
+      return {
+        team_id: t.id, team_name: t.name, hits: e.hit.length,
+        ships_sunk: e.fleet.filter((s) => s.every((c) => e.hit.includes(c))).length,
+      };
+    }) : [];
+    return {
+      game: structuredClone(g),
+      teams: ts.map(({ id, name, slot }) => ({ id, name, slot })),
+      memberships: [{ team_id: p_team_id, role: 'member' }],
+      tiles: structuredClone(tilesOf(p_game_id)),
+      evidence: [],
+      events: [],
+      scores,
+      ...filled,
+    };
+  },
+  /**
+   * Game history: the finished battleships, as game_history() returns it.
+   * The App harness signs in as nobody on a team, so it is somebody else's
+   * game -- the spectator's way in.
+   */
+  game_history: () => {
+    const g = game(bs);
+    const ts = teamsOf(bs);
+    return [{
+      game_id: g.id, name: g.name, mode: g.mode, starts_at: null, ended_at: g.ended_at,
+      created_at: g.created_at, winner_id: g.winner_team_id, my_id: null, out_of: 5, board_size: 10,
+      unreadable: false,
+      standings: ts.map((t, i) => {
+        const enemy = BS_END[ts.find((x) => x.id !== t.id).id];
+        // Every tile of this board, and whether the other side uncovered it
+        // (20261207200000): here, the squares it fired at.
+        const own = BS_END[t.id];
+        const fired = new Set([...own.hit, ...own.miss]);
+        const art = tilesOf(bs).map((tile) => ({
+          i: tile.position - 1, icon: tile.icon ?? null, name: tile.name, seen: fired.has(tile.position - 1),
+        })).sort((a, b) => a.i - b.i);
+        return {
+          id: t.id, name: t.name, place: i + 1, players: 0,
+          score: enemy.fleet.filter((s) => s.every((c) => enemy.hit.includes(c))).length,
+          ...own,
+          art,
+        };
+      }),
+    }];
   },
   admin_tile_progress: ({ p_game_id }) => teamsOf(p_game_id).flatMap((t) => tilesOf(p_game_id).map((tile) => ({
     team_id: t.id, team_name: t.name, tile_id: tile.id, position: tile.position,

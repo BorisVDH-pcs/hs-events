@@ -92,6 +92,10 @@ export function fromServer(r) {
       ...(Array.isArray(s?.fleet) ? { fleet: s.fleet.filter(Array.isArray) } : {}),
       ...(Array.isArray(s?.hit) ? { hit: s.hit } : {}),
       ...(Array.isArray(s?.miss) ? { miss: s.miss } : {}),
+      // Every tile of the board the other side fired at, and whether it had
+      // uncovered each (20261207200000). Absent on an older server: the
+      // squares are then drawn plain.
+      ...(Array.isArray(s?.art) ? { art: s.art.filter((a) => Number.isInteger(a?.i)) } : {}),
     })),
   };
 }
@@ -106,6 +110,11 @@ export function fromServer(r) {
  * A ship is sunk when every square of it was hit; that is the server's own
  * rule (ship_status), worked out here from the same squares.
  *
+ * `art` is the tiles on it, by square: { icon, name, seen }. Every tile, once
+ * the game is over (20261207200000); `seen` is whether the shooter uncovered
+ * it during the game -- locked it in or previewed it -- so the ones it never
+ * went for can be drawn dimmed.
+ *
  * null when there is nothing to draw -- another mode, an older server that
  * sent no fleets, or anything but exactly two sides.
  */
@@ -116,6 +125,9 @@ export function battleBoards(game, rows = placeStandings(game)) {
     const target = rows[1 - i];
     const hit = new Set(target.hit ?? []);
     const miss = new Set(target.miss ?? []);
+    const art = new Map((target.art ?? []).map((a) => [a.i, {
+      icon: a.icon ?? null, name: a.name ?? null, seen: a.seen !== false,
+    }]));
     const ships = target.fleet.map((cells) => ({
       cells,
       sunk: cells.length > 0 && cells.every((c) => hit.has(c)),
@@ -127,6 +139,7 @@ export function battleBoards(game, rows = placeStandings(game)) {
       ships,
       hit,
       miss,
+      art,
       shots: hit.size + miss.size,
       sunk: ships.filter((s) => s.sunk).length,
     };
@@ -134,14 +147,43 @@ export function battleBoards(game, rows = placeStandings(game)) {
 }
 
 /**
- * What one square of a battleships board shows: water or hull, and what was
- * fired at it. Hull and shot are separate facts -- a hull that was never found
- * is still drawn, which is the reveal the end of a game is for.
+ * What one square of a battleships board shows: water or hull, what was
+ * fired at it, and the tile on it if the shooter uncovered one. Hull and shot
+ * are separate facts -- a hull that was never found is still drawn, which is
+ * the reveal the end of a game is for.
  */
 export function boardSquare(board, i) {
   const ship = board.ships.find((s) => s.cells.includes(i)) ?? null;
   const shot = board.hit.has(i) ? 'hit' : board.miss.has(i) ? 'miss' : null;
-  return { hull: ship !== null, sunk: ship?.sunk === true, shot };
+  return { hull: ship !== null, sunk: ship?.sunk === true, shot, tile: board.art?.get(i) ?? null };
+}
+
+/**
+ * Where a card's link goes, and what it says.
+ *
+ *   spectate -- a board game: its real screen, read only, for anybody
+ *               (20261207190000). Opens on the player's own team when they
+ *               played, otherwise on the winner's; the banner flips between
+ *               the rest.
+ *   open     -- a challenge, whose page anybody may read already; or the
+ *               fallback row (no game_history() on the database), which has
+ *               no teams to start on, and is only ever the player's own game.
+ *
+ * null when there is nowhere to go.
+ */
+export function gameLink(game, rows = placeStandings(game)) {
+  if (!game?.gameId) return null;
+  if (game.mode === 'challenge') return { kind: 'open', label: 'View the event' };
+  if (rows.length > 0 && rows.every((r) => r.id != null)) {
+    const mine = rows.find((r) => r.mine) ?? null;
+    const start = mine ?? rows[0];
+    return {
+      kind: 'spectate', label: 'View the game',
+      teamId: start.id, teamName: start.name, myTeamId: mine?.id ?? null,
+    };
+  }
+  if (game.myId != null) return { kind: 'open', label: 'Open the board' };
+  return null;
 }
 
 /**
