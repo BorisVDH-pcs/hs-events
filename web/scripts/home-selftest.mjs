@@ -511,8 +511,12 @@ assert.equal(typeof bySoonest({}, {}), 'number');
   assert.ok(!home.includes('Sign me up'), 'and does not claim to do the signing up itself');
 
   // The artwork is the metric's, which means Home has to be given the metric.
-  assert.ok(home.includes('slug={metricIcon(game.metric)}'), 'a challenge card draws its metric');
-  assert.ok(home.includes('MODE_MARKS[game.mode] ?? MODE_MARKS.default'),
+  // It lives in GameArt.jsx since Game history started drawing the same marks,
+  // so that is where it is asserted -- and Home must still be the one using it.
+  const art = readFileSync(new URL('../src/components/GameArt.jsx', import.meta.url), 'utf8');
+  assert.ok(home.includes("import GameArt from './GameArt.jsx';"), 'Home draws the shared artwork');
+  assert.ok(art.includes('slug={metricIcon(game.metric)}'), 'a challenge card draws its metric');
+  assert.ok(art.includes('MODE_MARKS[game.mode] ?? MODE_MARKS.default'),
     'and a board mode draws a mark of its own game instead');
 }
 

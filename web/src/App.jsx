@@ -36,7 +36,7 @@ import TerritoryLive from './components/territory/TerritoryLive.jsx';
 import RegionsLive from './components/regions/RegionsLive.jsx';
 import WaitingDrops from './components/WaitingDrops.jsx';
 import ChallengeGame from './components/challenge/ChallengeGame.jsx';
-import { listMyGames } from './lib/games.js';
+import { listGameHistory, listMyGames } from './lib/games.js';
 import { readMuted, writeMuted } from './lib/sound.js';
 import { REVEAL_DELAY_MS, SHOT_RESULT_DURATION_MS } from './lib/fireEffect.js';
 import { tileProgressText } from './lib/tileProgress.js';
@@ -50,6 +50,10 @@ export default function App() {
   // Every game this player is rostered into. Empty for an admin, and for a
   // signup no captain has picked yet -- both fall back below.
   const [myGames, setMyGames] = useState([]);
+  // Game history on Home: everybody's finished events. undefined until it is
+  // read, null on a database without game_history() (Home then shows the
+  // player's own finished games instead).
+  const [history, setHistory] = useState(undefined);
   const [notice, setNotice] = useState(null);
   const [signupBusy, setSignupBusy] = useState(false);
   const [shot, setShot] = useState(null);
@@ -210,10 +214,24 @@ export default function App() {
     // previous roster rather than briefly offering it to whoever is next.
     if (!uid) {
       setMyGames([]); setGameId(null); setViewAs(null); setPlaying(false); setHome(true);
+      setHistory(undefined);
       return;
     }
     loadGames();
   }, [uid, loadGames]);
+
+  // Read when Home is on screen, and again every time somebody comes back to
+  // it -- not inside loadGames, which the waiting room runs every ten seconds
+  // and the tab runs on every return. A result only changes when an event
+  // ends, and this read works out the standings of every finished event, so
+  // it is asked for where it is looked at. The last answer stays on screen
+  // while the next one is read, rather than the section blinking out.
+  useEffect(() => {
+    if (!uid || !home) return undefined;
+    let cancelled = false;
+    listGameHistory().then((rows) => { if (!cancelled) setHistory(rows); });
+    return () => { cancelled = true; };
+  }, [uid, home]);
 
   // Nothing writes a game_event when a captain adds a player, renames a game or
   // deletes one, so the Realtime subscription never hears about any of it. A
@@ -760,6 +778,7 @@ export default function App() {
       {home && (
         <Home
           games={myGames}
+          history={history}
           onPick={switchGame}
           displayName={displayName}
           isOrganiser={isOrganiser}

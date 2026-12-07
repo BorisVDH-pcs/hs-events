@@ -1,0 +1,209 @@
+// Game history (Boris, 2026-12-07; supabase/migrations/20261207150000_game_history.sql).
+//
+// Every finished event, everybody's, as a result: game_history() reads each
+// mode's own standings function and hands Home one list. Offline, on the
+// replay of every migration.
+//
+// Bingo is finished the way the console finishes it (admin_end_game) and
+// Region Bingo through its own finisher, so the winner is the one the real
+// rules pick. The other modes have their end state written directly: what is
+// under test is the reading, and playing a battleships fleet to the bottom
+// through the RPCs would test fire_tile, not this.
+//
+//   node history.test.mjs
+
+import { addBingo, buildGame } from './fixture.mjs';
+
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = '') => {
+  cond ? pass++ : fail++;
+  console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : '  -- ' + extra}`);
+};
+const S = (v) => JSON.stringify(v);
+
+const base = await buildGame({ dink: false });
+const { db, ids, site, g: regions, team: rTeam, T } = base;
+const { gb: bingo, teamB, TB, solo } = await addBingo(base);
+
+const history = async (who, limit) => (await site(who,
+  limit ? 'select game_history($1) j' : 'select game_history() j', limit ? [limit] : []))[0].j;
+const find = (list, id) => list.find((r) => r.game_id === id);
+const complete = (teamId, tileId, at) => db.query(
+  `insert into tile_claims (team_id, tile_id, status, fired_at) values ($1, $2, 'completed', $3)`,
+  [teamId, tileId, at]);
+const endedAt = (game, at) => db.query('update games set ended_at = $2 where id = $1', [game, at]);
+
+// ------------------------------------------------------------- nothing yet
+ok('nothing finished yet: an empty list', S(await history(ids.out)) === '[]');
+
+// ------------------------------------------------------------------- bingo
+// Red finishes the top row and the first square of the second; Blue the
+// first square and the third of the second row. Ended by the organiser.
+await site(ids.org, 'select start_game($1)', [bingo]);
+await complete(teamB.Red, TB.whip, '2026-12-01T10:00Z');
+await complete(teamB.Red, TB.pickaxe, '2026-12-01T11:00Z');
+await complete(teamB.Red, TB.zulrah, '2026-12-01T12:00Z');
+await complete(teamB.Red, TB.bones, '2026-12-01T13:00Z');
+await complete(teamB.Blue, TB.whip, '2026-12-01T10:30Z');
+await complete(teamB.Blue, TB.visage, '2026-12-01T10:45Z');
+ok('a running bingo is not history', !find(await history(ids.out), bingo));
+await site(ids.org, 'select admin_end_game($1)', [bingo]);
+await endedAt(bingo, '2026-12-02T20:00Z');
+
+{
+  const row = find(await history(ids.out), bingo);
+  ok('a finished bingo is history, to somebody who was not in it', Boolean(row));
+  ok('with its card size and what a full bar means', row?.board_size === 3 && row?.out_of === 9, S(row));
+  ok('the winner is the one admin_end_game picked', row?.winner_id === teamB.Red, S(row?.winner_id));
+  ok('and the outsider is in none of it', row?.my_id === null);
+  const [first, second] = row?.standings ?? [];
+  ok('standings come by place, with their score',
+     first?.name === 'Red' && first?.score === 4 && first?.place === 1
+     && second?.name === 'Blue' && second?.score === 2 && second?.place === 2, S(row?.standings));
+  ok('each team says how many played', first?.players === 2 && second?.players === 2);
+  ok('the squares done are the card in reading order, not tiles.position',
+     S(first?.done) === S([0, 1, 2, 3]) && S(second?.done) === S([0, 5]), S([first?.done, second?.done]));
+}
+ok('a player on Red finds Red is theirs', find(await history(ids.red), bingo)?.my_id === teamB.Red);
+ok('a player on Blue finds Blue', find(await history(solo.id), bingo)?.my_id === teamB.Blue);
+
+// ------------------------------------------------------------ region bingo
+await complete(rTeam.Red, T.barrows, '2026-12-03T10:00Z');  // worth 5
+await complete(rTeam.Red, T.whip, '2026-12-03T11:00Z');     // worth 2
+await complete(rTeam.Blue, T.helmet, '2026-12-03T10:30Z');  // worth 3
+await db.query(`select finish_regions($1, 'admin')`, [regions]);
+await endedAt(regions, '2026-12-04T20:00Z');
+{
+  const row = find(await history(ids.out), regions);
+  ok('a finished Region Bingo is history, scored in points',
+     row?.standings?.[0]?.name === 'Red' && row?.standings?.[0]?.score === 7
+     && row?.standings?.[1]?.score === 3, S(row?.standings));
+  ok('its winner is finish_regions’ pick', row?.winner_id === rTeam.Red);
+  ok('and there is no ceiling to draw against', row?.out_of === null && row?.board_size === null);
+}
+
+// ------------------------------------------------------------ hidden games
+await site(ids.org, 'select admin_set_game_hidden($1, true)', [regions]);
+ok('a hidden game is nobody’s history who was not in it', !find(await history(ids.out), regions));
+ok('but its roster still sees it', Boolean(find(await history(ids.red), regions)));
+ok('and so does its organiser', Boolean(find(await history(ids.org), regions)));
+await site(ids.org, 'select admin_set_game_hidden($1, false)', [regions]);
+
+// ------------------------------------------------------------- battleships
+const newGame = async (name, mode, teams = ['A', 'B']) => (await site(ids.org,
+  'select admin_new_game($1, $2, $3, 10::smallint, null) id', [name, mode, teams]))[0].id;
+const teamsOf = async (game) => Object.fromEntries((await db.query(
+  'select name, id from teams where game_id = $1', [game])).rows.map((r) => [r.name, r.id]));
+
+const raid = await newGame('Raid', 'battleships', ['Alpha', 'Zulu']);
+const rt = await teamsOf(raid);
+// Zulu won. team_scores sorts by name, which would put Alpha first.
+await db.query(`update games set status = 'finished', winner_team_id = $2, ended_at = '2026-11-20T20:00Z'
+                 where id = $1`, [raid, rt.Zulu]);
+{
+  const row = find(await history(ids.out), raid);
+  ok('battleships puts the winner first, not the first name',
+     row?.standings?.[0]?.id === rt.Zulu && row?.standings?.[0]?.place === 1, S(row?.standings));
+  ok('and is out of the fleet', row?.out_of === 5, S(row?.out_of));
+}
+
+// ------------------------------------------------------------------ snakes
+const sprint = await newGame('Sprint', 'snakes');
+const st = await teamsOf(sprint);
+await db.query('update teams set board_tile = 64 where id = $1', [st.A]);
+await db.query('update teams set board_tile = 100 where id = $1', [st.B]);
+await db.query(`update games set status = 'finished', winner_team_id = $2, ended_reason = 'won',
+                 ended_at = '2026-11-25T20:00Z' where id = $1`, [sprint, st.B]);
+{
+  const row = find(await history(ids.out), sprint);
+  ok('snakes scores the square they ended on, out of 100',
+     row?.out_of === 100 && row?.standings?.[0]?.id === st.B && row?.standings?.[0]?.score === 100
+     && row?.standings?.[1]?.score === 64, S(row));
+}
+
+// ---------------------------------------------------------------- territory
+const land = await newGame('Land grab', 'territory');
+await db.query(`update games set status = 'finished', ended_at = '2026-11-10T20:00Z' where id = $1`, [land]);
+{
+  // Every team starts on its home place, so the scores are not nought: what
+  // matters is that history says exactly what the board's own standings say.
+  const row = find(await history(ids.out), land);
+  const board = (await site(ids.out, 'select team_id, score, place from territory_standings($1) order by place', [land]));
+  ok('territory is scored as territory_standings scores it',
+     S(row?.standings?.map((s) => [s.id, s.score, s.place])) === S(board.map((b) => [b.team_id, b.score, b.place])),
+     S([row?.standings, board]));
+  ok('and a game ended with no winner named has none', row?.winner_id === null);
+}
+
+// --------------------------------------------------------------- challenges
+const challenge = async (name, setup, entries, at) => {
+  const id = (await db.query(
+    `insert into games (name, mode, status, ended_at) values ($1, 'challenge', 'finished', $2) returning id`,
+    [name, at])).rows[0].id;
+  if (setup) {
+    await db.query(
+      `insert into challenge_setup (game_id, solo, wom_metric, declared_label, declared_unit, ranked_by)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [id, setup.solo, setup.metric ?? null, setup.label ?? null, setup.unit ?? null, setup.rankedBy]);
+  }
+  for (const [who, wom, declared] of entries) {
+    await db.query(
+      `insert into challenge_entries (game_id, profile_id, wom_gained, declared) values ($1, $2, $3, $4)`,
+      [id, who, wom, declared]);
+  }
+  return id;
+};
+
+const slayer = await challenge('Slayer week', { solo: true, metric: 'slayer', rankedBy: 'wom' },
+  [[ids.red, 5000, null], [ids.blue, 12000, null], [ids.out, 0, null]], '2026-12-05T20:00Z');
+{
+  const row = find(await history(ids.out), slayer);
+  ok('a solo challenge ranks players, by profile',
+     row?.standings?.[0]?.id === ids.blue && row?.standings?.[1]?.id === ids.red, S(row?.standings));
+  ok('its winner is the player in first, not a team', row?.winner_id === ids.blue, S(row?.winner_id));
+  ok('"mine" is the caller’s own entry', row?.my_id === ids.out);
+  ok('it says what it was scored on, and a wom count has no unit',
+     row?.solo === true && row?.ranked_by === 'wom' && row?.metric === 'slayer' && row?.unit === null, S(row));
+}
+ok('somebody who did not enter is not "in" it', find(await history(ids.mate), slayer)?.my_id === null);
+
+const loot = await challenge('Loot race', { solo: true, label: 'Loot', unit: 'gp', rankedBy: 'declared' },
+  [[ids.red, null, 2500]], '2026-12-05T10:00Z');
+{
+  const row = find(await history(ids.out), loot);
+  ok('a declared gp challenge says so', row?.unit === 'gp' && row?.declared_label === 'Loot'
+     && row?.standings?.[0]?.score === 2500, S(row));
+}
+
+const nobody = await challenge('Nobody turned up', { solo: true, metric: 'zulrah', rankedBy: 'wom' },
+  [[ids.red, 0, null]], '2026-11-01T10:00Z');
+ok('a challenge nobody scored in has no winner', find(await history(ids.out), nobody)?.winner_id === null);
+
+const broken = await challenge('No setup row', null, [], '2026-11-02T10:00Z');
+{
+  const list = await history(ids.out);
+  const row = find(list, broken);
+  ok('a game whose result cannot be read is still listed, and says so',
+     row?.unreadable === true && S(row?.standings) === '[]', S(row));
+  ok('without taking the others down with it', Boolean(find(list, bingo)) && Boolean(find(list, slayer)));
+}
+
+// ------------------------------------------------------------ order, limit
+{
+  const list = await history(ids.out);
+  const order = list.map((r) => r.game_id);
+  const want = [slayer, loot, regions, bingo, sprint, raid, land, broken, nobody];
+  ok('newest ended first', S(order) === S(want), S(list.map((r) => r.name)));
+  ok('a limit is a limit', (await history(ids.out, 2)).length === 2);
+  ok('and a silly one is clamped rather than refused', (await history(ids.out, -5)).length === 1);
+}
+
+// -------------------------------------------------------------- signed out
+const anonMsg = await db.transaction(async (tx) => {
+  await tx.query('set local role anon');
+  await tx.query('select game_history()');
+}).then(() => null, (e) => e.message);
+ok('signed out, it cannot be called at all', /permission denied/i.test(anonMsg ?? ''), anonMsg);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

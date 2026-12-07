@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import {
+  barShare, competitorWord, filterHistory, fromServer, ordinal, placeStandings,
+  resultKind, scoreText, sortHistory,
+} from '../src/lib/history.js';
+
+// ---- The server's row, in the cards' shape ----
+//
+// game_history() (20261207150000) speaks snake_case and jsonb; the cards read
+// camelCase. A field dropped here does not throw -- the card just quietly
+// loses its unit, its winner or its "you" badge -- so the mapping is pinned.
+
+{
+  const row = fromServer({
+    game_id: 'g', name: 'Clan Bingo', mode: 'bingo',
+    starts_at: '2026-11-01T00:00Z', ended_at: '2026-11-14T00:00Z', created_at: '2026-10-30T00:00Z',
+    winner_id: 'red', my_id: 'blue', out_of: 9, board_size: 3,
+    solo: null, ranked_by: null, metric: null, metrics: null, declared_label: null, unit: null,
+    unreadable: false,
+    standings: [
+      { id: 'red', name: 'Red', score: 4, place: 1, players: 2, done: [0, 1, 2, 3] },
+      { id: 'blue', name: 'Blue', score: 2, place: 2, players: 2, done: [0, 5] },
+    ],
+  });
+  assert.equal(row.gameId, 'g');
+  assert.equal(row.gameName, 'Clan Bingo');
+  assert.equal(row.endedAt, '2026-11-14T00:00Z');
+  assert.equal(row.winnerId, 'red');
+  assert.equal(row.myId, 'blue');
+  assert.equal(row.outOf, 9);
+  assert.equal(row.boardSize, 3);
+  assert.deepEqual(row.standings[1], { id: 'blue', name: 'Blue', score: 2, place: 2, players: 2, done: [0, 5] });
+  assert.deepEqual(placeStandings(row).map((r) => [r.place, r.winner, r.mine]),
+    [[1, true, false], [2, false, true]], 'and the places, winner and "you" survive the trip');
+}
+
+{
+  // A challenge, with the figures as the jsonb bigints they arrive as.
+  const row = fromServer({
+    game_id: 'c', name: 'Loot race', mode: 'challenge', solo: true, ranked_by: 'declared',
+    declared_label: 'Loot', unit: 'gp', metric: null, metrics: [],
+    standings: [{ id: 'p1', name: 'Zezima', score: 2500, place: 1, players: 1 }],
+  });
+  assert.equal(row.unit, 'gp');
+  assert.equal(row.metrics, null, 'an empty metrics list is no list: the single metric names it');
+  assert.equal(scoreText(row, row.standings[0].score), '250m');
+}
+
+{
+  // Whatever arrives, a card can be drawn from it.
+  const row = fromServer({ game_id: 'x', mode: 'territory', unreadable: true });
+  assert.deepEqual(row.standings, []);
+  assert.equal(row.unreadable, true);
+  assert.equal(resultKind(row), 'empty');
+  assert.equal(fromServer({ standings: [{ score: '7' }] }).standings[0].score, 7);
+}
+
+// ---- Places ----
+//
+// The rules that decide who a history card calls first. They go quietly wrong
+// rather than loudly: a wrong place still draws, it just contradicts the
+// Discord post that announced the result.
+
+const places = (game) => placeStandings(game).map((r) => r.place);
+
+// The server's own place is taken as it is. Every standings function breaks
+// a tie on points by time, so 128 and 128 are second and third.
+assert.deepEqual(places({
+  winnerId: 'a',
+  standings: [
+    { id: 'a', score: 142, place: 1 },
+    { id: 'b', score: 128, place: 2 },
+    { id: 'c', score: 128, place: 3 },
+  ],
+}), [1, 2, 3], 'server places win over equal scores');
+
+// Without places, equal scores share one -- but never first, once the server
+// has named a winner: the tie was broken by something the score cannot show.
+assert.deepEqual(places({
+  winnerId: 'a',
+  standings: [
+    { id: 'a', score: 19 }, { id: 'b', score: 19 }, { id: 'c', score: 14 },
+    { id: 'd', score: 14 }, { id: 'e', score: 9 },
+  ],
+}), [1, 2, 3, 3, 5], 'level with the winner is second; level below shares');
+
+// Nobody is placed on nothing.
+assert.deepEqual(places({
+  winnerId: 'a',
+  standings: [{ id: 'a', score: 3 }, { id: 'b', score: 0 }],
+}), [1, null], 'a zero score gets no place');
+
+// No winner named (nobody scored, or an older row): first by score is first.
+{
+  const rows = placeStandings({ winnerId: null, standings: [{ id: 'a', score: 5 }, { id: 'b', score: 2 }] });
+  assert.equal(rows[0].winner, true, 'the top scorer wins when the server named nobody');
+  assert.equal(rows[1].winner, false);
+}
+
+// "Mine" comes from myId alone.
+{
+  const rows = placeStandings({ myId: 'b', standings: [{ id: 'a', score: 5 }, { id: 'b', score: 2 }] });
+  assert.deepEqual(rows.map((r) => r.mine), [false, true]);
+}
+
+// ---- How a card is drawn ----
+
+assert.equal(resultKind({ standings: [] }), 'empty', 'no standings: said, not drawn');
+assert.equal(resultKind({ standings: [{ score: 0 }, { score: 0 }] }), 'empty',
+  'teams on it but nobody scored is the same story');
+assert.equal(resultKind({ standings: [{ score: 5 }, { score: 3 }] }), 'duel', 'two sides: a scoreline');
+assert.equal(resultKind({ standings: [{ score: 5 }, { score: 3 }, { score: 1 }] }), 'podium');
+
+assert.equal(competitorWord({ mode: 'bingo' }, 5), '5 teams');
+assert.equal(competitorWord({ mode: 'challenge', solo: true }, 14), '14 players');
+assert.equal(competitorWord({ mode: 'challenge', solo: false }, 1), '1 team');
+
+// ---- Scores in their own words ----
+
+assert.equal(scoreText({ mode: 'bingo' }, 1), '1 tile');
+assert.equal(scoreText({ mode: 'bingo' }, 19), '19 tiles');
+assert.equal(scoreText({ mode: 'bingo' }, 19, { short: true }), '19');
+assert.equal(scoreText({ mode: 'snakes' }, 87), 'square 87');
+// territory_standings' score is places + region bonus: points, not places.
+assert.equal(scoreText({ mode: 'territory' }, 31), '31 points');
+assert.equal(scoreText({ mode: 'battleships' }, 1), '1 ship sunk');
+assert.equal(scoreText({ mode: 'challenge' }, 412800), '413k');
+assert.equal(scoreText({ mode: 'challenge' }, 2412330), '2.4M');
+assert.equal(scoreText({ mode: 'challenge' }, 950), '950');
+// gp is stored in tenths of a million (lib/millions.js).
+assert.equal(scoreText({ mode: 'challenge', unit: 'gp' }, 2505), '250.5m');
+assert.equal(scoreText({ mode: 'challenge', unit: 'gp' }, 41250), '4.1b');
+
+// ---- Bars ----
+
+assert.equal(barShare({ outOf: 25 }, { score: 19 }, []), 19 / 25, 'against the mode ceiling');
+assert.equal(barShare({}, { score: 50 }, [{ score: 200 }, { score: 50 }]), 0.25, 'or the leader');
+assert.equal(barShare({}, { score: 0 }, [{ score: 0 }]), 0, 'and never NaN');
+
+// ---- Order and filter ----
+
+{
+  const list = sortHistory([
+    { gameId: 'old', endedAt: '2026-01-01' },
+    { gameId: 'new', endedAt: '2026-11-01' },
+    { gameId: 'undated', createdAt: '2026-06-01' },
+  ]);
+  assert.deepEqual(list.map((g) => g.gameId), ['new', 'undated', 'old'],
+    'newest first, falling back to the day it was made');
+  assert.deepEqual(
+    filterHistory([{ gameId: 'a', myId: 't1' }, { gameId: 'b', myId: null }], 'mine').map((g) => g.gameId),
+    ['a'],
+  );
+}
+
+assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
+  ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd']);
+
+console.log('history self-test passed');
