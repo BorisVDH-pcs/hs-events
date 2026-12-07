@@ -663,3 +663,126 @@ export const womPulse = () => Promise.resolve(null);
 // Null is "the clock owed nothing", which is the truth here: a fixture's phase
 // is whatever the harness was pointed at, and it is not this stub's to move.
 export const challengeTick = () => Promise.resolve(null);
+
+// ---- Buy-ins (20261207180000) -------------------------------------------
+//
+// A small simulation, so the player's sheet and the organiser's review list
+// can both be clicked through: sending a payment, marking it paid, sending it
+// back. Empty unless a harness fills `buyinFixtures` in, which is what the
+// real thing answers for an event with no buy-in -- nothing drawn anywhere.
+//
+// The pictures are drawn here rather than borrowed: a trade screen and the
+// clan coffer, so the review sheet shows what an organiser will really be
+// holding the number against.
+
+const osrsPanel = (title, lines) =>
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="340" viewBox="0 0 520 340">
+       <rect width="520" height="340" fill="#3e3529"/>
+       <rect x="10" y="10" width="500" height="320" fill="#4a4033" stroke="#1d1a14" stroke-width="3"/>
+       <rect x="10" y="10" width="500" height="34" fill="#2e281f"/>
+       <text x="260" y="33" fill="#ff981f" font-family="Verdana, sans-serif" font-size="16" font-weight="700" text-anchor="middle">${title}</text>
+       ${lines.map(([text, color, size], i) => `<text x="260" y="${100 + i * 46}" fill="${color}" font-family="Verdana, sans-serif" font-size="${size}" text-anchor="middle">${text}</text>`).join('')}
+       <circle cx="260" cy="${120 + lines.length * 46}" r="16" fill="#c8a43a" stroke="#6d5a1c" stroke-width="3"/>
+       <circle cx="252" cy="${114 + lines.length * 46}" r="10" fill="#e2c15a" stroke="#6d5a1c" stroke-width="2"/>
+     </svg>`
+  );
+
+export const tradeShot = (to, millions) => osrsPanel(`Trading with: ${to}`, [
+  ['Are you sure you want to make this trade?', '#ffffff', 15],
+  ['You are about to give:', '#ff981f', 14],
+  [`Coins x ${(millions * 1e6).toLocaleString('en-GB')}`, '#ffff00', 18],
+]);
+export const cofferShot = (millions) => osrsPanel('Clan coffer', [
+  ['You deposit coins into the coffer.', '#ffffff', 15],
+  [`Deposited: ${(millions * 1e6).toLocaleString('en-GB')} coins`, '#ffff00', 18],
+  ['Coffer value: 1,240,000,000', '#00ff00', 14],
+]);
+
+/** Storage path -> picture, for every buy-in shot. stub-evidence.js signs from here. */
+export const BUYIN_URLS = {};
+
+/**
+ * `setups` and `payments` keyed by game id (payments then by profile id),
+ * `players` the people in each event, `me` who the player screens are.
+ */
+export const buyinFixtures = { setups: {}, payments: {}, players: {}, me: null, checker: 'Boris' };
+
+const later = (value) => new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), 60));
+const refuse = (msg) => Promise.reject(new Error(msg));
+const payOf = (gameId, profileId) => buyinFixtures.payments[gameId]?.[profileId] ?? null;
+const putPay = (gameId, profileId, row) => {
+  buyinFixtures.payments[gameId] = { ...(buyinFixtures.payments[gameId] ?? {}), [profileId]: row };
+};
+const isIn = (gameId, profileId) => (buyinFixtures.players[gameId] ?? []).some((p) => p.profile_id === profileId && p.in_event !== false);
+
+export function buyinMine(gameId) {
+  const setup = buyinFixtures.setups[gameId];
+  if (!setup) return later(null);
+  const paid = Object.values(buyinFixtures.payments[gameId] ?? {}).filter((p) => p?.status === 'paid');
+  return later({
+    ...setup,
+    pot: setup.show_pot ? paid.reduce((n, p) => n + p.received, 0) : null,
+    pot_paid: setup.show_pot ? paid.length : null,
+    in_event: isIn(gameId, buyinFixtures.me),
+    payment: payOf(gameId, buyinFixtures.me),
+  });
+}
+
+export const buyinDue = () => later(Object.keys(buyinFixtures.setups).filter((g) =>
+  isIn(g, buyinFixtures.me) && !['sent', 'paid'].includes(payOf(g, buyinFixtures.me)?.status)));
+
+export function adminBuyins(gameId) {
+  const setup = buyinFixtures.setups[gameId] ?? null;
+  const players = (buyinFixtures.players[gameId] ?? []).map((p) => ({ ...p, payment: payOf(gameId, p.profile_id) }));
+  return later({ setup, players });
+}
+
+export function adminBuyinSet(gameId, { amount, payTo, coffer = true, note = null, showPot = true }) {
+  if (!amount) { delete buyinFixtures.setups[gameId]; return later(null); }
+  if (!coffer && !payTo) return refuse('Say who to pay, or let players use the clan coffer');
+  buyinFixtures.setups[gameId] = { amount, pay_to: payTo, coffer, note, show_pot: showPot };
+  return later(null);
+}
+
+const checked = () => ({ checked_by_name: buyinFixtures.checker, checked_at: new Date().toISOString() });
+
+export function adminBuyinMark(gameId, profileId, received, via = null) {
+  const p = payOf(gameId, profileId);
+  putPay(gameId, profileId, p
+    ? { ...p, status: 'paid', received, refused_note: null, paid_via: via ?? p.paid_via, ...checked() }
+    : { status: 'paid', received, paid_via: via, claimed: null, note: null, recorded: true, shots: [], ...checked() });
+  return later(null);
+}
+
+export function adminBuyinRefuse(gameId, profileId, reason) {
+  const p = payOf(gameId, profileId);
+  if (!p || p.status !== 'sent') return refuse('There is nothing waiting from that player');
+  putPay(gameId, profileId, { ...p, status: 'refused', received: null, refused_note: reason, ...checked() });
+  return later(null);
+}
+
+export function adminBuyinUndo(gameId, profileId) {
+  const p = payOf(gameId, profileId);
+  if (!p || p.status === 'sent') return refuse('Nothing to undo');
+  if (p.recorded && !p.shots.length) delete buyinFixtures.payments[gameId][profileId];
+  else putPay(gameId, profileId, { ...p, status: 'sent', received: null, refused_note: null, checked_by_name: null, checked_at: null });
+  return later(null);
+}
+
+/** What stub-evidence's uploadBuyinShot calls once the picture has a path. */
+export function buyinSendStub({ gameId, path, claimed, paidVia, note }) {
+  const me = buyinFixtures.me;
+  const p = payOf(gameId, me);
+  if (p?.status === 'paid') return refuse('An organiser has already marked this paid — ask them if something is wrong');
+  const shotRow = { id: `bs-${Math.random().toString(36).slice(2)}`, storage_path: path, added_at: new Date().toISOString() };
+  putPay(gameId, me, {
+    ...(p ?? { recorded: false, shots: [] }),
+    status: 'sent', claimed, paid_via: paidVia, note: note ?? p?.note ?? null,
+    refused_note: null, received: null, checked_by_name: null, checked_at: null,
+    sent_at: new Date().toISOString(),
+    shots: [...(p?.shots ?? []), shotRow],
+  });
+  return later(null);
+}

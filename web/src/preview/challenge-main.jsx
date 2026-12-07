@@ -14,6 +14,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import ChallengeGame from '../components/challenge/ChallengeGame.jsx';
+import BuyIn from '../components/BuyIn.jsx';
+import { seedBuyins } from './buyin-fixtures.js';
 import { previewGames, challengeFixtures, accountFixtures } from './stub-supabase.js';
 import { evidenceHandlers } from './stub-evidence.js';
 import { RAIDS } from '../lib/challenge.js';
@@ -163,9 +165,17 @@ const GAME = OPEN ? {
   ends_at: new Date(Date.now() + 3 * 86400000).toISOString(),
 };
 
+/*
+ * The buy-in line above the game: `?buyin=unpaid|sent|refused|paid|out`.
+ * Without the parameter there is none, which is the screen as it was.
+ */
+const BUYIN = new URLSearchParams(window.location.search).get('buyin');
+if (BUYIN) seedBuyins(GAME_ID, { me: ME, mine: BUYIN });
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <main className={OPEN ? 'app game-app waiting-app' : 'app'}>
+      {BUYIN && <BuyIn gameId={GAME_ID} profileId={ME} />}
       <ChallengeGame
         game={GAME}
         teams={[{ id: 't1', name: 'The Crimson Tide' }]}

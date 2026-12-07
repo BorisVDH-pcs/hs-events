@@ -222,6 +222,39 @@ export async function uploadChallengeShot({ gameId, entryId, phase, file, note =
 }
 
 /**
+ * Buy-ins: one screenshot of a payment, and what was sent and how
+ * (20261207180000). Same order as every upload here -- the file first, then
+ * the row -- and the same folder rule: buyin/{game}/{player}/…, which is the
+ * only place the bucket lets a player write a buy-in picture, and the prefix
+ * buyin_send checks again before it registers one.
+ */
+export async function uploadBuyinShot({ gameId, profileId, file, claimed, paidVia, note = null }) {
+  assertWritable();
+  if (!file.type.startsWith('image/')) {
+    throw new Error(`${file.name || 'That file'} is not an image.`);
+  }
+
+  const blob = await downscale(file);
+  if (!blob) throw new Error('Could not read that image.');
+
+  const path = `buyin/${gameId}/${profileId}/${crypto.randomUUID()}.${extFor(blob.type)}`;
+  const { error: upErr } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, blob, { contentType: blob.type, upsert: false });
+  if (upErr) throw new Error(upErr.message);
+
+  const { data, error } = await supabase.rpc('buyin_send', {
+    p_game_id: gameId,
+    p_claimed: claimed,
+    p_paid_via: paidVia,
+    p_storage_path: path,
+    p_note: note,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/**
  * Snakes: hand in a pet screenshot for one rollback instead of the tile
  * (20261005130000). Same folder as the tile's proof, so the bucket's insert
  * policy and the path check work unchanged -- but snakes_trade_pet keeps it out

@@ -16,6 +16,7 @@ import { waitingWords } from '../../lib/site.js';
 import EventFeed from '../EventFeed.jsx';
 import WaitingScreen from '../WaitingScreen.jsx';
 import TileIcon from '../TileIcon.jsx';
+import { ProofThumb, ShotDrop } from '../ShotDrop.jsx';
 import ChallengeLadder from './ChallengeLadder.jsx';
 import ChallengeRsnField from './ChallengeRsnField.jsx';
 import ChallengeWho from './ChallengeWho.jsx';
@@ -1004,7 +1005,7 @@ function ProofDialog({ phase, label, shots, urls, max, busy, closed, error, onAd
               </li>
             </ol>
 
-            <ShotDrop file={file} onFile={setFile} disabled={busy} phase={phase} />
+            <ShotDrop file={file} onFile={setFile} disabled={busy} label={`Add the ${phase} screenshot`} />
 
             {file && (
               <label className="proof-note">
@@ -1055,33 +1056,6 @@ function ProofDialog({ phase, label, shots, urls, max, busy, closed, error, onAd
 }
 
 /**
- * A small picture of the shot that counts, so "Submitted" can be checked at a
- * glance. A link pasted before uploads existed may not be a picture at all, and
- * a file is signed on a round trip, so anything that will not draw becomes a
- * plain frame rather than a broken-image icon.
- */
-function ProofThumb({ href }) {
-  const [broken, setBroken] = useState(false);
-  useEffect(() => { setBroken(false); }, [href]);
-  if (!href || broken) {
-    return (
-      <span className="proof-thumb empty" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <circle cx="9" cy="10" r="1.8" />
-          <path d="M21 16l-5-5-8 8" />
-        </svg>
-      </span>
-    );
-  }
-  return (
-    <a className="proof-thumb" href={href} target="_blank" rel="noreferrer">
-      <img src={href} alt="Your screenshot" onError={() => setBroken(true)} />
-    </a>
-  );
-}
-
-/**
  * A link to one shot, whichever kind it is.
  *
  * A file has to be signed first and the signing is a round trip, so there is a
@@ -1092,88 +1066,4 @@ function ShotLink({ shot, urls, label }) {
   const href = shot.storage_path ? urls[shot.storage_path] : shot.url;
   if (!href) return <span className="muted">{label} — still loading</span>;
   return <a href={href} target="_blank" rel="noreferrer">{label}</a>;
-}
-
-/**
- * Where a screenshot goes in. Drag it, paste it, or pick it.
- *
- * All three, because people hand a screenshot over three ways and the one they
- * reach for is not ours to choose. Paste is the one that matters most: a fresh
- * screenshot is already on the clipboard, and asking someone to save it to
- * disk first is asking them not to bother.
- *
- * It lives in ProofDialog, which also catches a paste anywhere in the sheet.
- * The zone keeps its own listener and is focusable so it still takes a paste
- * from the keyboard alone, and ProofDialog focuses it on open.
- */
-function ShotDrop({ file, onFile, disabled, phase }) {
-  const [over, setOver] = useState(false);
-  const [preview, setPreview] = useState(null);
-  const input = useRef(null);
-
-  // Revoked on the way out: an object URL holds the whole image in memory
-  // until it is, and a player who tries four screenshots would hold all four.
-  useEffect(() => {
-    if (!file) { setPreview(null); return undefined; }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  const take = (list) => {
-    const picked = [...(list ?? [])].find((f) => f && f.type.startsWith('image/'));
-    if (picked) onFile(picked);
-  };
-
-  return (
-    <div className="shot-drop-field">
-      <span className="shot-drop-label">The picture</span>
-      <div
-        className={`shot-drop${over ? ' over' : ''}${file ? ' has' : ''}`}
-        tabIndex={disabled ? -1 : 0}
-        role="button"
-        aria-label={`Add the ${phase} screenshot`}
-        aria-disabled={disabled || undefined}
-        onClick={() => { if (!disabled) input.current?.click(); }}
-        onKeyDown={(e) => {
-          if (disabled) return;
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.current?.click(); }
-        }}
-        onPaste={(e) => {
-          if (disabled) return;
-          const files = [...(e.clipboardData?.files ?? [])];
-          if (files.length) { e.preventDefault(); take(files); }
-        }}
-        onDragOver={(e) => { if (!disabled) { e.preventDefault(); setOver(true); } }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          if (disabled) return;
-          e.preventDefault();
-          setOver(false);
-          take(e.dataTransfer?.files);
-        }}
-      >
-        {preview ? (
-          <>
-            <img className="shot-drop-shot" src={preview} alt="" />
-            <span className="shot-drop-say">
-              {file.name || 'That one'} — click to pick another
-            </span>
-          </>
-        ) : (
-          <span className="shot-drop-say">
-            Drop a screenshot here, paste one, or <u>pick a file</u>
-          </span>
-        )}
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          className="shot-drop-input"
-          disabled={disabled}
-          onChange={(e) => { take(e.target.files); e.target.value = ''; }}
-        />
-      </div>
-    </div>
-  );
 }

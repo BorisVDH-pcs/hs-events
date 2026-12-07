@@ -8371,3 +8371,263 @@ button.builder-cell.regions-unused.on { opacity: 1; }
 }
 .plugin-drops-switch .muted,
 .game-hidden-switch .muted { line-height: 1.45; }
+
+/* ==== Buy-ins (BuyIn.jsx, BuyInAdmin.jsx; 20261207180000) ====================
+   The player's line sits above every game screen, so it is built like the
+   challenge's evidence tile -- one row, one fact -- and goes quiet once paid.
+   The organiser's list borrows the challenge review queue's rows and sheet. */
+
+.buyin-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  text-align: left;
+  background: var(--fill-3);
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  font-weight: 400;
+  transition: border-color .2s var(--ease-out), background .2s var(--ease-out), transform .16s var(--ease-out);
+}
+button.buyin-line:hover:not(:disabled) { filter: none; background: var(--fill-2); border-color: var(--gold-deep); }
+button.buyin-line:active:not(:disabled) { filter: none; transform: scale(.995); }
+button.buyin-line:focus-visible { outline: 3px solid rgba(242, 193, 78, .55); outline-offset: 1px; }
+/* Owed: ringed in gold, like every other thing on the site still to do. */
+.buyin-line.st-unpaid { border-color: var(--gold-dim); background: rgba(242, 193, 78, .06); }
+.buyin-line.st-refused { border-color: rgba(255, 159, 10, .5); background: rgba(255, 159, 10, .06); }
+/* Paid: a state, not a prize. Quiet. */
+.buyin-line.st-paid { background: none; }
+.buyin-line.info { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+.buyin-coin {
+  display: grid; place-items: center;
+  width: 2rem; height: 2rem;
+  border-radius: 50%;
+  background: rgba(242, 193, 78, .14);
+  color: var(--strike);
+  font-weight: 700;
+  overflow: hidden;
+}
+.buyin-coin img { width: 1.35rem; height: 1.35rem; object-fit: contain; }
+.buyin-line.st-paid .buyin-coin { background: rgba(48, 209, 88, .18); }
+.buyin-coin.big { width: 3.5rem; height: 3.5rem; font-size: 1.4rem; flex: none; }
+
+.buyin-text { display: grid; gap: 2px; min-width: 0; }
+.buyin-title { font-size: var(--t-subhead); font-weight: 600; }
+.buyin-sub {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--t-footnote); color: var(--label-2);
+}
+.buyin-pot {
+  font-size: var(--t-caption); font-weight: 600; color: var(--gold);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.buyin-chevron { font-size: 1.4rem; line-height: 1; color: var(--label-3); }
+button.buyin-line:hover .buyin-chevron { color: var(--gold); }
+
+.pill.buyin-pill { white-space: nowrap; }
+.pill.buyin-pill.st-unpaid  { color: var(--gold); background: rgba(242, 193, 78, .16); }
+.pill.buyin-pill.st-sent    { color: var(--text); background: var(--fill); }
+.pill.buyin-pill.st-refused { color: #ff9f0a; background: rgba(255, 159, 10, .16); }
+.pill.buyin-pill.st-paid    { color: var(--strike); background: rgba(48, 209, 88, .18); }
+
+@media (max-width: 620px) {
+  .buyin-line { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--s-1); }
+  .buyin-line .buyin-coin { grid-row: 1 / span 2; }
+  .buyin-line .buyin-pot { grid-row: 3; grid-column: 2; }
+  .buyin-line .buyin-pill { grid-row: 2; grid-column: 2; justify-self: start; }
+  .buyin-line .buyin-chevron { grid-row: 1 / span 2; grid-column: 3; }
+  .buyin-sub { white-space: normal; }
+}
+
+/* ---- the player's sheet ---- */
+.buyin-sheet { width: min(36rem, 100%); }
+.buyin-amount { color: var(--gold-lit); font-variant-numeric: tabular-nums; }
+.buyin-how {
+  margin: .25rem 0 var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--r-md);
+  background: rgba(242, 193, 78, .07);
+  font-size: var(--t-body); line-height: 1.5;
+}
+.buyin-how strong { color: var(--gold-lit); }
+.buyin-name { white-space: nowrap; }
+.buyin-org-note { margin: 0 0 var(--s-3); font-size: var(--t-footnote); }
+.buyin-refused {
+  margin: 0 0 var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: rgba(255, 159, 10, .12);
+  color: #ffb54a;
+  font-size: var(--t-footnote);
+}
+.buyin-refused strong { color: #ff9f0a; }
+.buyin-current { margin-bottom: var(--s-3); }
+
+.buyin-ways {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2);
+  margin: 0 0 var(--s-3); padding: 0; border: 0;
+}
+.buyin-ways legend { margin-bottom: var(--s-2); padding: 0; font-size: var(--t-footnote); font-weight: 600; }
+.buyin-way {
+  position: relative;
+  display: grid; gap: 2px;
+  padding: var(--s-3) var(--s-3) var(--s-3) 2.4rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+  cursor: pointer;
+  transition: border-color .2s var(--ease-out), background .2s var(--ease-out);
+}
+.buyin-way:hover { border-color: var(--line-lit); }
+.buyin-way.on { border-color: var(--gold); background: rgba(242, 193, 78, .08); }
+.buyin-way input { position: absolute; left: .85rem; top: .95rem; margin: 0; accent-color: var(--gold); }
+.buyin-way-title { font-size: var(--t-subhead); font-weight: 600; color: var(--text); }
+.buyin-way-sub { font-size: var(--t-caption); font-weight: 400; color: var(--label-2); }
+
+.buyin-fields {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--s-3);
+  align-items: start; margin-top: var(--s-3);
+}
+.buyin-fields .proof-note { margin-top: 0; }
+.buyin-amount-field { display: grid; gap: var(--s-1); font-size: var(--t-footnote); }
+.buyin-amount-input { display: inline-flex; align-items: center; gap: var(--s-2); }
+.buyin-amount-input input { width: 6.5rem; font-variant-numeric: tabular-nums; }
+.buyin-amount-say { font-size: var(--t-caption); color: var(--label-3); }
+.buyin-amount-say.bad { color: #ff6961; }
+
+@media (max-width: 520px) {
+  .buyin-ways, .buyin-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Home: the mark on a card ---- */
+.home-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
+.home-buyin-due {
+  justify-self: end;
+  padding: .1rem .55rem;
+  border-radius: var(--r-pill);
+  background: rgba(242, 193, 78, .16);
+  color: var(--gold);
+  font-size: var(--t-caption); font-weight: 700;
+  letter-spacing: var(--tr-caps); text-transform: uppercase;
+  white-space: nowrap;
+}
+.home-game > .home-buyin-due { grid-area: 1 / 2 / 2 / 3; }
+
+/* ---- Configure -> Game: the settings card ---- */
+.buyin-settings-facts { margin: 0 0 var(--s-3); font-size: var(--t-footnote); }
+.buyin-form {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-5);
+  max-width: 46rem;
+}
+.buyin-form-field { display: grid; gap: var(--s-1); font-size: var(--t-footnote); font-weight: 600; align-content: start; }
+.buyin-form-field input { width: 100%; }
+.buyin-form-field .buyin-amount-input input { width: 7rem; }
+.buyin-form-field.wide { grid-column: 1 / -1; }
+.buyin-form-hint { font-weight: 400; font-size: var(--t-caption); }
+.buyin-form-bad { margin: var(--s-2) 0 0; font-size: var(--t-caption); font-weight: 400; color: #ff6961; }
+.buyin-form .buyin-switch { margin: 0; }
+.buyin-says {
+  max-width: 46rem;
+  margin: var(--s-4) 0 0;
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--gold-dim);
+  background: var(--fill-3);
+  font-size: var(--t-footnote);
+}
+.buyin-settings .row { margin-top: var(--s-4); }
+.buyin-remove { margin-left: auto; }
+@media (max-width: 620px) { .buyin-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Track -> Buy-ins ---- */
+.buyin-totals {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2);
+  margin: var(--s-2) 0 var(--s-4);
+}
+.buyin-total {
+  display: grid; gap: 2px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+}
+.buyin-total-label {
+  font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--label-3);
+}
+.buyin-total-value {
+  font-family: var(--display); font-size: var(--t-title2); font-weight: 700;
+  line-height: var(--lh-tight); font-variant-numeric: tabular-nums;
+}
+.buyin-total-of { font-size: var(--t-footnote); font-weight: 600; color: var(--label-3); }
+.buyin-total.pot { border-color: var(--gold-dim); background: rgba(242, 193, 78, .07); }
+.buyin-total.pot .buyin-total-value { color: var(--gold-lit); }
+@media (max-width: 620px) { .buyin-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.review-tab.bt-sent.on { background: rgba(242, 193, 78, .14); color: var(--gold); border-color: rgba(242, 193, 78, .45); }
+.review-tab.bt-sent .review-tab-n { background: rgba(242, 193, 78, .22); color: var(--gold); }
+
+.review-row.buyin-row {
+  grid-template-columns: auto minmax(8rem, 1.4fr) minmax(0, 1fr) minmax(8rem, auto) auto;
+  grid-template-areas: "avatar who figure state chevron";
+}
+.buyin-row-figure { grid-area: figure; display: grid; gap: 1px; min-width: 0; }
+.buyin-row-note { font-size: var(--t-caption); color: var(--label-3); }
+.buyin-row-note.up { color: var(--strike); }
+.buyin-row-note.down { color: #ff9f0a; }
+.review-row.buyin-row.bs-sent { border-color: rgba(242, 193, 78, .32); }
+.review-row.buyin-row.bs-sent .review-avatar { background: rgba(242, 193, 78, .18); color: var(--gold); }
+.review-row.buyin-row.bs-paid { background: none; border-color: var(--hairline); }
+.review-row.buyin-row.bs-paid .review-avatar { background: rgba(48, 209, 88, .16); color: var(--strike); }
+.review-row.buyin-row.bs-paid .review-name { color: var(--label-2); }
+.review-row.buyin-row.bs-refused .review-avatar { background: rgba(255, 159, 10, .16); color: #ff9f0a; }
+@media (max-width: 760px) {
+  .review-row.buyin-row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "avatar who    state chevron"
+      "avatar figure state chevron";
+  }
+}
+
+.confirm.review-sheet.buyin-pay-sheet { width: min(52rem, 100%); }
+.buyin-pay-body {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(14rem, 1fr); gap: var(--s-5);
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  align-items: start;
+}
+.buyin-pay-facts { display: grid; gap: var(--s-5); align-content: start; }
+.buyin-pay-note { margin-top: var(--s-1); font-size: var(--t-footnote); color: var(--label-2); }
+.buyin-arrived .review-fact-value { color: var(--gold-lit); }
+.buyin-arrived .buyin-amount-input input { width: 7.5rem; font-size: var(--t-title3); font-weight: 700; }
+.review-fact-note.up { color: var(--strike); }
+.review-fact-note.down { color: #ff9f0a; }
+.buyin-pay-via { display: flex; gap: var(--s-2); margin-top: var(--s-2); }
+.buyin-way-chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .25rem .7rem;
+  border: 1px solid var(--hairline); border-radius: var(--r-pill);
+  font-size: var(--t-footnote); cursor: pointer;
+}
+.buyin-way-chip.on { border-color: var(--gold); color: var(--gold); background: rgba(242, 193, 78, .08); }
+.buyin-way-chip input { margin: 0; accent-color: var(--gold); }
+.buyin-refuse-field {
+  display: grid; gap: var(--s-1);
+  padding: 0 var(--s-5) var(--s-4);
+  font-size: var(--t-footnote); font-weight: 600;
+}
+.buyin-refuse-field input { width: 100%; }
+@media (max-width: 680px) {
+  .buyin-pay-body { grid-template-columns: minmax(0, 1fr); }
+}
+/* On the organiser side "to check" is the work, so it wears gold, as the
+   challenge queue's "Ready to check" does. The player's "waiting" stays grey. */
+.buyin-row .pill.buyin-pill.st-sent,
+.buyin-pay-sheet .pill.buyin-pill.st-sent { color: var(--gold); background: rgba(242, 193, 78, .16); }
+.buyin-row .pill.buyin-pill.st-unpaid,
+.buyin-pay-sheet .pill.buyin-pill.st-unpaid { color: var(--label-2); background: var(--fill); }

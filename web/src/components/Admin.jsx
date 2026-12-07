@@ -22,6 +22,7 @@ import {
   adminChallengeWomLink, adminChallengeWomRetry, adminChallengeSetMetrics,
   challengeStart, challengeList,
   challengeStandings, womPulse,
+  adminBuyins, adminBuyinSet, adminBuyinMark, adminBuyinRefuse, adminBuyinUndo,
 } from '../lib/supabase.js';
 import { LAST_TILE, isLadder } from '../lib/snakes.js';
 import { TASK_GRID, homesProblem, placePosition, teamHomes } from '../lib/territory.js';
@@ -48,6 +49,8 @@ import DiscordWebhooks from './DiscordWebhooks.jsx';
 import PasswordResetDialog from './PasswordResetDialog.jsx';
 import PlayerAccountsDialog from './PlayerAccountsDialog.jsx';
 import CardHead from './CardHead.jsx';
+import BuyInReview, { BuyInSettings } from './BuyInAdmin.jsx';
+import { buyinTotals, gp } from '../lib/buyin.js';
 import { Pick, PickChip, PickSet } from './Pick.jsx';
 import DateTimeField from './DateTimeField.jsx';
 import TileSuggestionReview from './TileSuggestionReview.jsx';
@@ -155,7 +158,7 @@ const worked = (result) => result !== FAILED;
  * slice costs a few queries rather than leaving a stale checklist on screen.
  * `tiles` is absent because `detail` already covers it.
  */
-const ALL_SLICES = ['games', 'detail', 'library', 'challenge', 'signups'];
+const ALL_SLICES = ['games', 'detail', 'library', 'challenge', 'signups', 'buyins'];
 
 /**
  * What a deal from the catalogue could not do, appended to whatever the caller
@@ -312,6 +315,10 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
   const [signups, setSignups] = useState([]);
   const [challengeWom, setChallengeWom] = useState(null);
   const [challengeLadder, setChallengeLadder] = useState([]);
+  // The open event's buy-in and everyone's payment (20261207180000):
+  // { setup, players }. Null on a database without the migration, which hides
+  // the settings card, the Track tab and the checklist row alike.
+  const [buyins, setBuyins] = useState(null);
   // Loaded only once the Accounts pane is opened: nobody else on the console
   // needs to know who has ever had their password reset or account deleted.
   const [passwordResets, setPasswordResets] = useState([]);
@@ -472,6 +479,20 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
     }
   }, []);
 
+  /**
+   * The open event's buy-in, for every mode. Fails soft like the sign-ups: a
+   * console ahead of its migration draws no buy-in anywhere rather than a red
+   * line about a function nobody has heard of.
+   */
+  const loadBuyins = useCallback(async (id) => {
+    if (!id) { setBuyins(null); return; }
+    try {
+      setBuyins(await adminBuyins(id));
+    } catch {
+      setBuyins(null);
+    }
+  }, []);
+
   const loadGameDetail = useCallback(async (id) => {
     if (!id) { setTiles([]); setShipCells([]); setWebhooks([]); return; }
     try {
@@ -556,6 +577,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
   useEffect(() => { loadGameDetail(gameId); }, [gameId, loadGameDetail]);
   useEffect(() => { loadChallenge(gameId, game?.mode); }, [gameId, game?.mode, loadChallenge]);
   useEffect(() => { loadSignups(gameId, game?.mode); }, [gameId, game?.mode, loadSignups]);
+  useEffect(() => { loadBuyins(gameId); }, [gameId, loadBuyins]);
   useEffect(() => { loadLibrary(); }, [loadLibrary]);
   useEffect(() => { loadSuggestions(); }, [loadSuggestions]);
   useEffect(() => { if (isAdmin) loadModerators(); }, [isAdmin, loadModerators]);
@@ -596,6 +618,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
       if (document.hidden) return;
       loadGames();
       loadGameDetail(gameId);
+      // A player handing in a payment writes no game_event either.
+      loadBuyins(gameId);
     };
     window.addEventListener('focus', recheck);
     document.addEventListener('visibilitychange', recheck);
@@ -603,7 +627,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
       window.removeEventListener('focus', recheck);
       document.removeEventListener('visibilitychange', recheck);
     };
-  }, [gameId, loadGames, loadGameDetail]);
+  }, [gameId, loadGames, loadGameDetail, loadBuyins]);
 
   /**
    * Run one admin action, refresh what it could have changed, and report.
@@ -640,6 +664,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
         want.has('tiles') && !want.has('detail') ? loadTiles(gameId) : null,
         want.has('challenge') ? loadChallenge(gameId, game?.mode) : null,
         want.has('signups') ? loadSignups(gameId, game?.mode) : null,
+        want.has('buyins') ? loadBuyins(gameId) : null,
         want.has('library') ? loadLibrary() : null,
         want.has('suggestions') ? loadSuggestions() : null,
       ].filter(Boolean));
@@ -928,6 +953,21 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
     },
   ];
 
+  // The buy-in, on every mode's list. NEVER A GATE, like sign-ups: an unpaid
+  // player can still play, so this only says where things stand. Absent on a
+  // database without the migration (buyins null).
+  const buyinNow = buyins?.setup ? buyinTotals(buyins.players, buyins.setup.amount) : null;
+  if (game && buyins) {
+    checks.push({
+      key: 'buyin', label: 'Buy-in', required: false,
+      ok: Boolean(buyinNow) && buyinNow.players > 0 && buyinNow.paid >= buyinNow.players,
+      detail: buyinNow ? `${gp(buyins.setup.amount)} · ${buyinNow.paid} of ${buyinNow.players} paid` : 'none',
+      fix: !buyinNow ? 'Add one below if this event costs something to enter.'
+        : buyinNow.sent > 0 ? `${buyinNow.sent} waiting to be checked on Track → Buy-ins.`
+          : 'Players pay from their own screen; nobody is stopped from playing.',
+    });
+  }
+
   const blocking = checks.filter((c) => c.required && !c.ok);
   // Bingo needs nothing before preparation: the card stays hidden until Start,
   // so opening it early only shows players their team and a countdown.
@@ -1003,8 +1043,12 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
     ? trackTabsFor(game, {
       hasWom: Boolean(challengeSetup?.wom_metric),
       hasScreens: Boolean(onViewAs) && gameTeams.length > 0,
+      // A buy-in taken off still shows while somebody's payment is on record.
+      hasBuyin: Boolean(buyins?.setup) || (buyins?.players ?? []).some((p) => p.payment),
     })
     : [];
+  // Payments waiting for a look, on the Buy-ins tab itself.
+  const trackTabBadge = (key) => (key === 'buyins' ? buyinNow?.sent ?? 0 : 0);
   const storedTrackTab = game ? trackTabs[game.id] : null;
   // A remembered tab can name one this game has not got -- another mode, or a
   // challenge that was never linked to a competition.
@@ -1030,7 +1074,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
       hint: game ? 'Game, board, teams, Discord' : 'Pick a game first',
     },
     {
-      key: 'track', label: 'Track', badge: 0, enabled: Boolean(game),
+      key: 'track', label: 'Track', badge: buyinNow?.sent ?? 0, enabled: Boolean(game),
       hint: game ? 'Boards and evidence' : 'Pick a game first',
     },
     {
@@ -1781,6 +1825,33 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
               </div>
             )}
           </section>
+
+          {/* Every mode, and in every phase: a buy-in can be added or changed
+              after the start. Hidden on a database without the migration. */}
+          {buyins && (
+            <BuyInSettings
+              setup={buyins.setup}
+              totals={buyinNow}
+              busy={busy}
+              onReview={() => { openTrackTab('buyins'); setPane('track'); }}
+              onSave={async (vals) => worked(await run(
+                () => adminBuyinSet(game.id, vals),
+                buyins.setup ? 'Buy-in saved.' : 'Buy-in added. Players see it at the top of their screen.',
+                { refresh: ['buyins'] },
+              ))}
+              onRemove={async () => {
+                if (!(await confirm(
+                  'Players stop seeing it. Payments already made stay on record, and come back if you put a buy-in on again.',
+                  { title: 'Take the buy-in off?', confirmLabel: 'Take it off', danger: true },
+                ))) return false;
+                return worked(await run(
+                  () => adminBuyinSet(game.id, { amount: 0 }),
+                  'Buy-in taken off.',
+                  { refresh: ['buyins'] },
+                ));
+              }}
+            />
+          )}
           </div>
 
           <div className="config-pane" hidden={configTab !== 'board'}>
@@ -2161,7 +2232,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
           below. */}
       {activePane === 'track' && game && trackTabList.length > 0 && (
         <>
-          <ConfigTabs tab={trackTab} onPick={openTrackTab} tabs={trackTabList} label="Track" />
+          <ConfigTabs tab={trackTab} onPick={openTrackTab} tabs={trackTabList} label="Track" badge={trackTabBadge} />
 
           {/* Every tab stays mounted and only the open one shows, as on
               Configure. Nothing refetches when you switch -- which is what the
@@ -2335,6 +2406,31 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
               </div>
             </>
           )}
+
+          {/* Every mode. Outside the ternary above for that reason. */}
+          {trackTabList.some((t) => t.key === 'buyins') && (
+            <div className="config-pane" hidden={trackTab !== 'buyins'}>
+              <BuyInReview
+                data={buyins}
+                busy={busy}
+                onMark={async (profileId, received, via) => worked(await run(
+                  () => adminBuyinMark(game.id, profileId, received, via),
+                  `Marked paid: ${gp(received)}.`,
+                  { refresh: ['buyins'] },
+                ))}
+                onRefuse={async (profileId, reason) => worked(await run(
+                  () => adminBuyinRefuse(game.id, profileId, reason),
+                  'Sent back. They see your reason and can send it again.',
+                  { refresh: ['buyins'] },
+                ))}
+                onUndo={async (profileId) => worked(await run(
+                  () => adminBuyinUndo(game.id, profileId),
+                  'Undone.',
+                  { refresh: ['buyins'] },
+                ))}
+              />
+            </div>
+          )}
         </>
       )}
 
@@ -2505,13 +2601,18 @@ const TRACK_BOARD_LABEL = {
   battleships: 'Boards', bingo: 'Cards', snakes: 'Board', territory: 'Map', regions: 'Standings',
 };
 
-function trackTabsFor(game, { hasWom, hasScreens }) {
+function trackTabsFor(game, { hasWom, hasScreens, hasBuyin = false }) {
+  // Every mode, last: who has paid is a question beside the game, not part
+  // of it. Only once there is a buy-in or a payment to show -- a tab onto
+  // nothing is worse than no tab, and Configure -> Game is where one is set.
+  const buyin = hasBuyin ? [{ key: 'buyins', label: 'Buy-ins' }] : [];
   if (isChallengeGame(game)) {
     return [
       { key: 'ladder', label: 'Ranking' },
       { key: 'entries', label: 'Entries' },
       // Nothing to show for an event scored only on what players send in.
       ...(hasWom ? [{ key: 'wom', label: 'Wise Old Man' }] : []),
+      ...buyin,
     ];
   }
   return [
@@ -2521,6 +2622,7 @@ function trackTabsFor(game, { hasWom, hasScreens }) {
     // TeamScreens renders nothing without teams, and a tab onto nothing is
     // worse than no tab.
     ...(hasScreens ? [{ key: 'screens', label: 'Team screens' }] : []),
+    ...buyin,
   ];
 }
 

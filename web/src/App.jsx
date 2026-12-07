@@ -35,6 +35,7 @@ import SnakesGame from './components/snakes/SnakesGame.jsx';
 import TerritoryLive from './components/territory/TerritoryLive.jsx';
 import RegionsLive from './components/regions/RegionsLive.jsx';
 import WaitingDrops from './components/WaitingDrops.jsx';
+import BuyIn from './components/BuyIn.jsx';
 import ChallengeGame from './components/challenge/ChallengeGame.jsx';
 import { listGameHistory, listMyGames } from './lib/games.js';
 import { readMuted, writeMuted } from './lib/sound.js';
@@ -836,6 +837,14 @@ export default function App() {
       {notice && <p className="error">{notice}</p>}
 
       {!loading && !game.game && <p>No game yet. An admin needs to create one.</p>}
+
+      {/* The buy-in, for every mode and every phase, above whatever the game
+          is showing. Draws nothing for an event without one. Not while an
+          organiser looks in as a team: it would be their own buy-in, not the
+          team's. Keyed on the game so a switch never shows the last one's. */}
+      {game.game && !viewing && (
+        <BuyIn key={game.game.id} gameId={game.game.id} profileId={session?.user?.id ?? null} />
+      )}
 
       {waitingScreen && (
         <NoTeamWaiting

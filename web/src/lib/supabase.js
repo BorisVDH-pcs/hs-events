@@ -609,6 +609,72 @@ export const challengeStart = (gameId) => rpc('challenge_start', { p_game_id: ga
  */
 export const challengeTick = (gameId) => rpc('challenge_tick', { p_game_id: gameId });
 
+// ---- Buy-ins (20261207180000) --------------------------------------------
+// What an event costs to enter, who has paid, and what arrived. Every mode.
+// The reads answer null on a database without the migration, which hides
+// every buy-in screen rather than putting a red line on a game.
+
+/**
+ * The buy-in for one event and where the signed-in player stands with it:
+ * { amount, pay_to, coffer, note, show_pot, pot, pot_paid, in_event, payment }.
+ * Null when the event has none.
+ */
+export async function buyinMine(gameId) {
+  const { data, error } = await supabase.rpc('buyin_mine', { p_game_id: gameId });
+  if (isMissingFunction(error)) return null;
+  if (error) throw new Error(error.message);
+  return data ?? null;
+}
+
+/** Ids of every unfinished event the player is in and still owes a buy-in for. */
+export async function buyinDue() {
+  const { data, error } = await supabase.rpc('buyin_due');
+  if (isMissingFunction(error)) return [];
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** Organisers: the setup and every player in the event, paid or not. Null without the migration. */
+export async function adminBuyins(gameId) {
+  const { data, error } = await supabase.rpc('admin_buyins', { p_game_id: gameId });
+  if (isMissingFunction(error)) return null;
+  if (error) throw new Error(error.message);
+  return data ?? null;
+}
+
+/** Set, change, or (with an amount of 0) take off the buy-in. */
+export const adminBuyinSet = (gameId, { amount, payTo, coffer, note, showPot }) => {
+  assertWritable();
+  return rpc('admin_buyin_set', {
+    p_game_id: gameId,
+    p_amount: amount ?? 0,
+    p_pay_to: payTo ?? null,
+    p_coffer: coffer ?? true,
+    p_note: note ?? null,
+    p_show_pot: showPot ?? true,
+  });
+};
+
+/** Mark paid with what arrived -- or record a payment for someone who sent nothing. */
+export const adminBuyinMark = (gameId, profileId, received, paidVia = null) => {
+  assertWritable();
+  return rpc('admin_buyin_mark', {
+    p_game_id: gameId, p_profile_id: profileId, p_received: received, p_paid_via: paidVia,
+  });
+};
+
+/** Not found: back to the player, with the reason they will see. */
+export const adminBuyinRefuse = (gameId, profileId, reason) => {
+  assertWritable();
+  return rpc('admin_buyin_refuse', { p_game_id: gameId, p_profile_id: profileId, p_reason: reason });
+};
+
+/** Take back the last decision on one player's payment. */
+export const adminBuyinUndo = (gameId, profileId) => {
+  assertWritable();
+  return rpc('admin_buyin_undo', { p_game_id: gameId, p_profile_id: profileId });
+};
+
 // ---- Admin API -----------------------------------------------------------
 // Every one of these re-checks is_admin() server-side, so hiding the admin tab
 // in the UI is a convenience, never the control.

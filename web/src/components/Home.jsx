@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { myAccounts } from '../lib/supabase.js';
+import { buyinDue, myAccounts } from '../lib/supabase.js';
 import { groupGames, gameUrgency, splitFinished, bySoonest } from '../lib/homeGames.js';
 import { modeLabel } from '../lib/site.js';
 import { metricLabel, rankedLabel } from '../lib/challenge.js';
@@ -68,6 +68,15 @@ export default function Home({
       .catch(() => setAccounts([]));
   }, []);
 
+  // Events this player is in and still owes a buy-in for (20261207180000).
+  // A mark on the card, nothing more: the game's own screen says how to pay.
+  const [due, setDue] = useState(() => new Set());
+  useEffect(() => {
+    buyinDue()
+      .then((ids) => setDue(new Set(ids ?? [])))
+      .catch(() => setDue(new Set()));
+  }, [games]);
+
   // Theirs: running first, then about to run. Within a kind, listMyGames' own
   // order stands -- rostered before entered, newest first -- because a new
   // event must not bury the bingo somebody is mid-way through.
@@ -98,7 +107,7 @@ export default function Home({
           <p className="home-eyebrow">
             {lead.status === 'active' ? 'Now playing' : 'Next up'}
           </p>
-          <LeadCard game={lead} onPick={onPick} />
+          <LeadCard game={lead} onPick={onPick} due={due.has(lead.gameId)} />
         </>
       ) : (
         <p className="muted home-empty">
@@ -125,7 +134,7 @@ export default function Home({
           <div className="home-section-head"><h3>Your games</h3></div>
           <ul className="home-games">
             {mineRest.map((g) => (
-              <li key={g.gameId}><GameCard game={g} onPick={onPick} /></li>
+              <li key={g.gameId}><GameCard game={g} onPick={onPick} due={due.has(g.gameId)} /></li>
             ))}
           </ul>
         </>
@@ -141,7 +150,7 @@ export default function Home({
           <div className="home-section-head"><h3>Open to join</h3></div>
           <ul className="home-games">
             {openRest.map((g) => (
-              <li key={g.gameId}><GameCard game={g} onPick={onPick} /></li>
+              <li key={g.gameId}><GameCard game={g} onPick={onPick} due={due.has(g.gameId)} /></li>
             ))}
           </ul>
         </>
@@ -222,7 +231,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
  * is a span that looks like one: a real button inside a button is two targets
  * where a player can see one, and the small one is the one that works.
  */
-function LeadCard({ game, onPick }) {
+function LeadCard({ game, onPick, due = false }) {
   const remaining = useCountdown(game.startsAt ?? null);
   const status = cardStatus(game);
   const score = game.mode === 'challenge' ? metricLabel(game.metrics ?? game.metric) : null;
@@ -254,7 +263,10 @@ function LeadCard({ game, onPick }) {
           left edges reads as leaning rather than as aligned. */}
       <span className="home-lead-head">
         <span className="home-lead-words">
-          <span className={`home-game-status ${status.tone}`}>{status.text}</span>
+          <span className="home-status-row">
+            <span className={`home-game-status ${status.tone}`}>{status.text}</span>
+            {due && <span className="home-buyin-due">Buy-in due</span>}
+          </span>
           <span className="home-lead-name">{game.gameName}</span>
           {score && <span className="home-lead-score">{score}</span>}
         </span>
@@ -289,7 +301,7 @@ function LeadCard({ game, onPick }) {
  * The whole card is the button: a card with a button inside it gives a player
  * two targets where they can see one, and the small one is the one that works.
  */
-function GameCard({ game, onPick }) {
+function GameCard({ game, onPick, due = false }) {
   const status = cardStatus(game);
   const score = game.mode === 'challenge' ? metricLabel(game.metrics ?? game.metric) : null;
   const when = whenLine(game);
@@ -305,6 +317,7 @@ function GameCard({ game, onPick }) {
           cards is looking for the live one, and a coloured dot answers that
           faster than a word buried between two middle dots. */}
       <span className={`home-game-status ${status.tone}`}>{status.text}</span>
+      {due && <span className="home-buyin-due">Buy-in due</span>}
       <span className="home-game-name">{game.gameName}</span>
       <span className="home-game-meta">{score ?? metaLine(game)}</span>
       {when && <span className="home-game-when">{when}</span>}

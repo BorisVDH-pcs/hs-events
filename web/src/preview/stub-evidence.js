@@ -3,7 +3,7 @@
  * against a private Supabase bucket; here the thumbnails are inline SVG, so the
  * layout is real and nothing leaves the machine.
  */
-import { DEMO_URLS, takeWaiting, waitingFixtures } from './stub-supabase.js';
+import { BUYIN_URLS, DEMO_URLS, buyinSendStub, takeWaiting, waitingFixtures } from './stub-supabase.js';
 
 export const BUCKET = 'evidence';
 
@@ -18,7 +18,7 @@ export const evidenceHandlers = { upload: null, urls: {}, addChallengeShot: null
 export async function signedUrls(paths) {
   const out = {};
   for (const p of paths) {
-    const url = DEMO_URLS[p] ?? evidenceHandlers.urls[p];
+    const url = DEMO_URLS[p] ?? BUYIN_URLS[p] ?? evidenceHandlers.urls[p];
     if (url) out[p] = url;
   }
   return out;
@@ -77,4 +77,15 @@ export function handInWaitingDrop({ waitingId }) {
 
 export function extFor() {
   return 'webp';
+}
+
+/**
+ * A buy-in payment, simulated like the challenge's shots: the picked file
+ * becomes an object URL under the path the real upload would use, and the
+ * stub's buyin_send files it against the player.
+ */
+export async function uploadBuyinShot({ gameId, profileId, file, claimed, paidVia, note = null }) {
+  const path = `buyin/${gameId}/${profileId}/${crypto.randomUUID()}.webp`;
+  BUYIN_URLS[path] = URL.createObjectURL(file);
+  return buyinSendStub({ gameId, path, claimed, paidVia, note });
 }

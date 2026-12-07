@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client';
 import Admin from '../components/Admin.jsx';
 import { challengeFixtures, previewGames, rpcFixtures } from './stub-supabase.js';
 import { previewChallenge } from './stub-admin.js';
+import { seedBuyins } from './buyin-fixtures.js';
 import '../styles.css';
 import '../seasons.css';
 import '../lib/season.js';
@@ -113,6 +114,12 @@ challengeFixtures.standings = [
   { place: 1, name: wise.name, team_id: wise.id, declared: 4100, wom_gained: 301, entrants: 1 },
   { place: 2, name: tide.name, team_id: tide.id, declared: 3400, wom_gained: 261, entrants: 2 },
 ];
+
+// `?buyin=on` gives the challenge a 25m buy-in with a spread of payments, for
+// Configure -> Game's buy-in card and Track -> Buy-ins.
+if (new URLSearchParams(window.location.search).get('buyin') === 'on') {
+  seedBuyins(previewChallenge.gameId);
+}
 
 challengeFixtures.wom = {
   competition_id: 85123,
