@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { modeLabel } from '../lib/site.js';
 import { metricLabel } from '../lib/challenge.js';
 import {
-  PODIUM, barShare, competitorWord, filterHistory, ordinal, placeStandings,
-  resultKind, scoreText, scoredOn, sortHistory,
+  PODIUM, barShare, battleBoards, boardSquare, competitorWord, filterHistory, ordinal,
+  placeStandings, restText, resultKind, scoreText, scoredOn, sortHistory,
 } from '../lib/history.js';
 import GameArt from './GameArt.jsx';
 
@@ -19,7 +19,10 @@ import GameArt from './GameArt.jsx';
  * BOARDS ONLY WHERE A BOARD SAYS SOMETHING A NUMBER CANNOT. A bingo played by
  * five teams was five cards, and which squares each team filled is the story
  * of how it was won -- so the full results draw every team's card side by
- * side, small, in finishing order. The other modes say all of it with the bar.
+ * side, small, in finishing order. A battleships is two fleets that were
+ * secret until the end, and seeing them is the end of the game -- so opening
+ * one shows both boards (20261207170000). The other modes say all of it with
+ * the bar.
  *
  * Cards are articles, not buttons: each has two things to press (the results
  * and the board), and a button inside a button is two targets where a player
@@ -117,6 +120,9 @@ function HistoryCard({ game, open, onToggle, onPick }) {
   const me = rows.find((r) => r.mine) ?? null;
   const n = rows.length;
   const score = game.mode === 'challenge' ? metricLabel(game.metrics ?? game.metric) : null;
+  // A battleships with its fleets: opening it shows the two boards instead of
+  // a two-row table that would only repeat the scoreline.
+  const boards = battleBoards(game, rows);
 
   const meta = [
     score ?? modeLabel(game.mode),
@@ -135,12 +141,13 @@ function HistoryCard({ game, open, onToggle, onPick }) {
         {game.myId != null && <YouChip row={me} />}
       </header>
 
-      {/* The scoreline stays when opened -- it is the headline, and the table
+      {/* The scoreline stays when opened -- it is the headline, and what is
           under it only adds the detail. The podium does not: it would be the
           first three rows of the table, twice. */}
       {kind === 'duel' && <Duel game={game} rows={rows} />}
       {kind === 'podium' && !open && <Podium game={game} rows={rows} />}
-      {open && kind !== 'empty' && <FullResults game={game} rows={rows} />}
+      {open && boards && <BattleBoards boards={boards} />}
+      {open && !boards && kind !== 'empty' && <FullResults game={game} rows={rows} />}
       {kind === 'empty' && (
         <p className="history-none muted">
           {/* No standings at all is the fallback row (no game_history() on
@@ -159,7 +166,9 @@ function HistoryCard({ game, open, onToggle, onPick }) {
             aria-expanded={open}
             onClick={onToggle}
           >
-            {open ? 'Hide full results' : 'Full results'}
+            {boards
+              ? (open ? 'Hide the boards' : 'Show the boards')
+              : (open ? 'Hide full results' : 'Full results')}
           </button>
         )}
         {/* Only for those who were in it. Anybody else opening a past game
@@ -219,45 +228,55 @@ function Duel({ game, rows }) {
 }
 
 /**
- * Three or more: the top three on a short list, medal colours on the place.
- * Not the challenge ranking's tall podium -- six of those in a grid would be
- * a page of podiums -- but the same three colours, so first looks like first
- * wherever it is shown.
+ * Three or more: the top three on a podium -- first in the middle and
+ * tallest, second and third either side -- with everybody else folded into
+ * one line under it.
+ *
+ * The challenge ranking's podium (ChallengeLadder) at the size of a card: the
+ * same medal colours, the same crown, and the same rule that nobody stands on
+ * a step for nothing, so first looks like first wherever it is shown. Only a
+ * competitor who scored gets a step; a step nobody earned is drawn as an empty
+ * outline, so first stays in the middle.
+ *
+ * In place order in the markup, for a screen reader; only CSS `order` puts
+ * first in the middle.
  */
 function Podium({ game, rows }) {
-  const top = rows.slice(0, PODIUM);
-  const more = rows.length - top.length;
-  // If the player finished below the podium, say where on the card rather
-  // than making them open it: it is the one row they came here to find.
-  const me = rows.find((r) => r.mine && !top.includes(r)) ?? null;
+  const top = rows.filter((r) => r.place !== null).slice(0, PODIUM);
+  const rest = restText(game, rows, top);
   return (
     <div className="history-podium-wrap">
       <ol className="history-podium">
-        {top.map((r) => <PodiumRow key={r.id} game={game} row={r} />)}
+        {[0, 1, 2].map((slot) => (
+          <PodiumStep key={slot} slot={slot} game={game} row={top[slot]} />
+        ))}
       </ol>
-      {more > 0 && (
-        <p className="history-rest">
-          {me
-            ? `and ${more} more · you were ${me.place ? ordinal(me.place) : 'unplaced'} on ${scoreText(game, me.score)}`
-            : `and ${more} more`}
-        </p>
-      )}
+      {rest && <p className="history-rest">{rest}</p>}
     </div>
   );
 }
 
-function PodiumRow({ game, row }) {
-  const medal = row.place && row.place <= 3 ? ` medal-${row.place}` : '';
+function PodiumStep({ slot, game, row }) {
+  if (!row) {
+    return (
+      <li className={`step slot-${slot} empty`} aria-hidden="true">
+        <span className="step-base" />
+      </li>
+    );
+  }
+  // The colour follows the place, not the step: a tie for second is two silvers.
+  const medal = Math.min(row.place, 3);
   return (
-    <li className={`history-row${medal}${row.winner ? ' winner' : ''}${row.mine ? ' mine' : ''}`}>
-      <span className="history-place" aria-label={row.place ? `${ordinal(row.place)} place` : 'No place'}>
-        {row.place ?? '–'}
+    <li className={`step slot-${slot} medal-${medal}${row.winner ? ' winner' : ''}${row.mine ? ' mine' : ''}`}>
+      {row.winner && <Crown />}
+      {/* Yours in gold, with a ring on the step, rather than a "You" tag: a
+          third of a card has no room for one beside a name, and the badge in
+          the card's header already says where you came. */}
+      <span className="step-name">
+        <span className="name">{row.name}</span>
       </span>
-      <span className="history-who">
-        {row.name}
-        {row.mine && <span className="muted"> (you)</span>}
-      </span>
-      <span className="history-figure">{scoreText(game, row.score)}</span>
+      <span className="step-figure">{scoreText(game, row.score)}</span>
+      <span className="step-base" aria-label={`${ordinal(row.place)} place`}>{row.place}</span>
     </li>
   );
 }
@@ -335,5 +354,69 @@ function MiniCard({ size, row }) {
         {row.name}
       </span>
     </li>
+  );
+}
+
+/**
+ * A finished battleships: both boards, side by side, each from the shooter's
+ * chair (lib/history.js battleBoards) -- so the board under a team's name is
+ * the fleet it was hunting, with its hits and misses, and the ships it never
+ * found finally on show.
+ *
+ * The in-game board's colours, so it reads the way the players remember it:
+ * a hull is an outline, a hit is filled green, a sunk ship goes dark, a miss
+ * is a splash in the water. No coordinates and no tile pictures -- at this
+ * size they are noise, and the board is one press away for anybody who played.
+ */
+function BattleBoards({ boards }) {
+  return (
+    <div className="history-full">
+      <ul className="history-boards">
+        {boards.map((b) => (
+          <li key={b.shooter.id} className={`bs-side${b.shooter.winner ? ' winner' : ''}${b.shooter.mine ? ' mine' : ''}`}>
+            <span className="bs-name">
+              {b.shooter.winner && <Crown />}
+              <span className="name">{b.shooter.name}</span>
+              {b.shooter.mine && <span className="you-tag">You</span>}
+            </span>
+            <span className="bs-sub">firing at {b.target.name}</span>
+            <span className="bs-sub">
+              {b.shots} {b.shots === 1 ? 'shot' : 'shots'} · {b.hit.size} {b.hit.size === 1 ? 'hit' : 'hits'}
+            </span>
+            <BattleBoard board={b} />
+          </li>
+        ))}
+      </ul>
+      <p className="bs-legend" aria-hidden="true">
+        <span><i className="bs-key hit" />Hit</span>
+        <span><i className="bs-key sunk" />Sunk</span>
+        <span><i className="bs-key miss" />Miss</span>
+        <span><i className="bs-key hull" />Never hit</span>
+      </p>
+    </div>
+  );
+}
+
+function BattleBoard({ board }) {
+  const n = board.size;
+  const label = `${board.target.name}: ${board.sunk} of ${board.ships.length} ships sunk by `
+    + `${board.shooter.name}, in ${board.shots} shots`;
+  return (
+    <span
+      className="bs-board"
+      style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
+      role="img"
+      aria-label={label}
+    >
+      {Array.from({ length: n * n }, (_, i) => {
+        const sq = boardSquare(board, i);
+        const cls = [
+          sq.hull ? 'hull' : '',
+          sq.shot === 'hit' ? (sq.sunk ? 'sunk' : 'hit') : '',
+          sq.shot === 'miss' ? 'miss' : '',
+        ].filter(Boolean).join(' ');
+        return <span key={i} className={cls || undefined} />;
+      })}
+    </span>
   );
 }

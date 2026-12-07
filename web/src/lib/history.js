@@ -1,6 +1,7 @@
 /**
- * Game history: every finished event, for everybody, as a result rather than
- * a board.
+ * Game history: every finished event, for everybody, as a result first.
+ * (Two modes add their boards when a card is opened: a bingo's cards and a
+ * battleships' two fleets -- see battleBoards below.)
  *
  * WHY RESULTS AND NOT BOARDS. A finished bingo with six teams is six cards; a
  * territory is one map coloured six ways; a battleships is two hidden fleets.
@@ -85,8 +86,78 @@ export function fromServer(r) {
       place: Number.isInteger(s?.place) ? s.place : null,
       players: Number(s?.players ?? 0),
       ...(Array.isArray(s?.done) ? { done: s.done } : {}),
+      // A battleships team's own fleet and the shots taken at it
+      // (20261207170000). Absent on an older server: the card then has no
+      // boards to draw and says the result alone.
+      ...(Array.isArray(s?.fleet) ? { fleet: s.fleet.filter(Array.isArray) } : {}),
+      ...(Array.isArray(s?.hit) ? { hit: s.hit } : {}),
+      ...(Array.isArray(s?.miss) ? { miss: s.miss } : {}),
     })),
   };
+}
+
+/**
+ * A finished battleships as two boards, one per side, each drawn from the
+ * shooter's chair: the board under a team's name is the one it was firing
+ * at -- the other side's fleet, with this team's hits and misses on it. So
+ * the left board belongs to the left figure of the scoreline: "5 - 3" is five
+ * ships sunk on the first board and three on the second.
+ *
+ * A ship is sunk when every square of it was hit; that is the server's own
+ * rule (ship_status), worked out here from the same squares.
+ *
+ * null when there is nothing to draw -- another mode, an older server that
+ * sent no fleets, or anything but exactly two sides.
+ */
+export function battleBoards(game, rows = placeStandings(game)) {
+  if (game?.mode !== 'battleships' || !(Number(game?.boardSize) > 0)) return null;
+  if (rows.length !== 2 || !rows.every((r) => Array.isArray(r.fleet))) return null;
+  return rows.map((shooter, i) => {
+    const target = rows[1 - i];
+    const hit = new Set(target.hit ?? []);
+    const miss = new Set(target.miss ?? []);
+    const ships = target.fleet.map((cells) => ({
+      cells,
+      sunk: cells.length > 0 && cells.every((c) => hit.has(c)),
+    }));
+    return {
+      shooter,
+      target,
+      size: Number(game.boardSize),
+      ships,
+      hit,
+      miss,
+      shots: hit.size + miss.size,
+      sunk: ships.filter((s) => s.sunk).length,
+    };
+  });
+}
+
+/**
+ * What one square of a battleships board shows: water or hull, and what was
+ * fired at it. Hull and shot are separate facts -- a hull that was never found
+ * is still drawn, which is the reveal the end of a game is for.
+ */
+export function boardSquare(board, i) {
+  const ship = board.ships.find((s) => s.cells.includes(i)) ?? null;
+  const shot = board.hit.has(i) ? 'hit' : board.miss.has(i) ? 'miss' : null;
+  return { hull: ship !== null, sunk: ship?.sunk === true, shot };
+}
+
+/**
+ * The line under the podium, about everybody it left out and -- when the
+ * player is one of them -- where they ended up.
+ *
+ * "unplaced on 0" was the first try at a player who never scored. Nobody is
+ * placed on nothing, so that player is simply told they did not score.
+ */
+export function restText(game, rows, shown) {
+  const more = rows.length - shown.length;
+  if (more <= 0) return null;
+  const me = rows.find((r) => r.mine && !shown.includes(r)) ?? null;
+  if (!me) return `and ${more} more`;
+  if (me.place === null) return `and ${more} more · you didn’t score`;
+  return `and ${more} more · you came ${ordinal(me.place)} with ${scoreText(game, me.score)}`;
 }
 
 /**

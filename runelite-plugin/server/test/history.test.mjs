@@ -97,14 +97,72 @@ const teamsOf = async (game) => Object.fromEntries((await db.query(
 
 const raid = await newGame('Raid', 'battleships', ['Alpha', 'Zulu']);
 const rt = await teamsOf(raid);
+
+// The boards (20261207170000). Fleets can only be written in placement
+// (freeze_fleet_after_placement), so they go in first. Alpha: a two across
+// the top-left corner and a three down the first column; Zulu: a two in the
+// bottom-right corner.
+await db.query(`update games set status = 'placement' where id = $1`, [raid]);
+const ship = async (team, cells) => {
+  const id = (await db.query('insert into ships (team_id, size) values ($1, $2) returning id',
+    [team, cells.length])).rows[0].id;
+  for (const [row, col] of cells) {
+    await db.query('insert into ship_cells (ship_id, team_id, row, col) values ($1, $2, $3, $4)',
+      [id, team, row, col]);
+  }
+};
+await ship(rt.Alpha, [[3, 1], [4, 1], [5, 1]]);
+await ship(rt.Alpha, [[1, 1], [1, 2]]);
+await ship(rt.Zulu, [[10, 9], [10, 10]]);
+const tile = async (row, col) => (await db.query(
+  `insert into tiles (game_id, row, col, name) values ($1, $2, $3, 'Task') returning id`,
+  [raid, row, col])).rows[0].id;
+const sq = {};
+for (const [row, col] of [[1, 1], [1, 2], [2, 5], [3, 1], [10, 9], [10, 10]]) sq[`${row},${col}`] = await tile(row, col);
+
 // Zulu won. team_scores sorts by name, which would put Alpha first.
 await db.query(`update games set status = 'finished', winner_team_id = $2, ended_at = '2026-11-20T20:00Z'
                  where id = $1`, [raid, rt.Zulu]);
+const shoot = (team, at, result) => db.query(
+  `insert into tile_claims (team_id, tile_id, status, result, fired_at) values ($1, $2, 'fired', $3, now())`,
+  [team, sq[at], result]);
+await shoot(rt.Zulu, '1,1', 'hit');
+await shoot(rt.Zulu, '1,2', 'hit');
+await shoot(rt.Zulu, '3,1', 'hit');
+await shoot(rt.Zulu, '2,5', 'miss');
+await shoot(rt.Alpha, '10,10', 'hit');
+await shoot(rt.Alpha, '1,1', 'miss');     // the same square, on the other board
+// Claimed but never fired: not a shot.
+await db.query(`insert into tile_claims (team_id, tile_id, status) values ($1, $2, 'active')`,
+  [rt.Alpha, sq['10,9']]);
 {
   const row = find(await history(ids.out), raid);
   ok('battleships puts the winner first, not the first name',
      row?.standings?.[0]?.id === rt.Zulu && row?.standings?.[0]?.place === 1, S(row?.standings));
   ok('and is out of the fleet', row?.out_of === 5, S(row?.out_of));
+  ok('and says how big the board is', row?.board_size === 10, S(row?.board_size));
+  const byName = Object.fromEntries((row?.standings ?? []).map((s) => [s.name, s]));
+  ok('each team’s fleet, one array per ship, in board order',
+     S(byName.Alpha?.fleet) === S([[0, 1], [20, 30, 40]]) && S(byName.Zulu?.fleet) === S([[98, 99]]),
+     S([byName.Alpha?.fleet, byName.Zulu?.fleet]));
+  ok('with the other side’s hits on it',
+     S(byName.Alpha?.hit) === S([0, 1, 20]) && S(byName.Zulu?.hit) === S([99]),
+     S([byName.Alpha?.hit, byName.Zulu?.hit]));
+  ok('and its misses, never its own shots, never a claim that was not fired',
+     S(byName.Alpha?.miss) === S([14]) && S(byName.Zulu?.miss) === S([0]),
+     S([byName.Alpha?.miss, byName.Zulu?.miss]));
+}
+{
+  // The same fleets are still secret while a game is running: it is not in
+  // the list at all, and the table itself still answers only its own team.
+  await db.query(`update games set status = 'active' where id = $1`, [raid]);
+  ok('a re-opened battleships leaves the list, fleets and all', !find(await history(ids.out), raid));
+  await db.query(`update games set status = 'finished' where id = $1`, [raid]);
+}
+{
+  // Bingo still sends no fleet.
+  const row = find(await history(ids.out), bingo);
+  ok('other modes carry no fleet', row?.standings?.every((s) => !('fleet' in s)), S(row?.standings?.[0]));
 }
 
 // ------------------------------------------------------------------ snakes
