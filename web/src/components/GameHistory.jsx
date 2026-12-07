@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { modeLabel } from '../lib/site.js';
 import { metricLabel } from '../lib/challenge.js';
 import {
-  PODIUM, barShare, battleBoards, boardSquare, competitorWord, filterHistory, gameLink,
-  ordinal, placeStandings, restText, resultKind, scoreText, scoredOn, sortHistory,
+  PODIUM, barShare, battleBoards, bingoCards, boardSquare, competitorWord, filterHistory, gameLink,
+  ordinal, placeStandings, restText, resultKind, scoreText, scoredOn, snakesBoard, sortHistory,
 } from '../lib/history.js';
+import { tileInitial } from '../lib/regions.js';
+import SnakesBoard from './snakes/SnakesBoard.jsx';
 import GameArt from './GameArt.jsx';
 import TileIcon from './TileIcon.jsx';
 import { coordLabel } from '../lib/board.js';
@@ -294,11 +296,16 @@ function PodiumStep({ slot, game, row }) {
 }
 
 /**
- * Everybody, with a bar each, and -- for a bingo -- every team's card.
+ * Everybody, with a bar each, and the board: for a bingo every team's card,
+ * for a snakes and ladders the board with every team where it ended -- both
+ * with their real tiles on (20261207210000).
  */
 function FullResults({ game, rows }) {
-  const cards = game.mode === 'bingo' && game.boardSize > 0
+  const real = bingoCards(game, rows);
+  // An older server sent no tiles: the plain squares, as before.
+  const cards = !real && game.mode === 'bingo' && game.boardSize > 0
     && rows.some((r) => Array.isArray(r.done));
+  const snakes = snakesBoard(game, rows);
   return (
     <div className="history-full">
       <ol className="history-table">
@@ -330,6 +337,14 @@ function FullResults({ game, rows }) {
         })}
       </ol>
 
+      {real && (
+        <>
+          <h4 className="history-sub">Final cards</h4>
+          <ul className="history-bingo">
+            {real.map((c) => <BingoMini key={c.row.id} card={c} />)}
+          </ul>
+        </>
+      )}
       {cards && (
         <>
           <h4 className="history-sub">Final cards</h4>
@@ -338,7 +353,68 @@ function FullResults({ game, rows }) {
           </ul>
         </>
       )}
+      {snakes && (
+        <>
+          <h4 className="history-sub">Final board</h4>
+          {/* The game's own board, read only: nothing to press, nobody's
+              squares coloured, every team on the square it ended on. */}
+          <div className="history-snakes">
+            <SnakesBoard
+              tiles={snakes.tiles}
+              teams={snakes.teams}
+              myTeamId={snakes.myTeamId}
+              jumps={snakes.jumps}
+              shown={snakes.shown}
+              selected={null}
+              revealed
+            />
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+/**
+ * One team's bingo card with its tiles on: what they finished in full colour
+ * on the green of a done square, with a tick; the rest of the card dimmed
+ * behind it. Small multiples at laptop size, in finishing order, so the
+ * difference between first and fourth is something you see before you
+ * count it. Hover a square for its task.
+ */
+function BingoMini({ card }) {
+  const { row, size, squares } = card;
+  return (
+    <li className={`bingo-mini${row.winner ? ' winner' : ''}${row.mine ? ' mine' : ''}`}>
+      <span className="bs-name">
+        {row.winner && <Crown />}
+        <span className="name">{row.name}</span>
+        {row.mine && <span className="you-tag">You</span>}
+      </span>
+      <span className="bs-sub">{card.done} of {size * size} tiles</span>
+      <span
+        className="bingo-mini-grid"
+        style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
+        role="img"
+        aria-label={`${row.name}: ${card.done} of ${size * size} tiles`}
+      >
+        {squares.map((sq) => (
+          <span
+            key={sq.i}
+            className={sq.done ? 'done' : undefined}
+            title={[sq.tile?.name, sq.done ? 'done' : 'not done'].filter(Boolean).join(' · ')}
+          >
+            {sq.tile && (
+              <TileIcon
+                slug={sq.tile.icon}
+                fallback={<span className="bingo-mini-initial">{tileInitial(sq.tile.name ?? '')}</span>}
+              />
+            )}
+            {sq.done && <span className="bs-mark">✓</span>}
+          </span>
+        ))}
+      </span>
+    </li>
   );
 }
 

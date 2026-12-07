@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  barShare, battleBoards, boardSquare, competitorWord, filterHistory, fromServer, gameLink, ordinal,
+  barShare, battleBoards, bingoCards, boardSquare, competitorWord, filterHistory, fromServer, gameLink, ordinal, snakesBoard,
   placeStandings, restText, resultKind, scoreText, sortHistory,
 } from '../src/lib/history.js';
 
@@ -217,6 +217,56 @@ assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal),
   assert.equal(battleBoards(fromServer({ mode: 'battleships',
     standings: [{ id: 'a', fleet: [] }, { id: 'b', fleet: [] }] })), null, 'no board size');
   assert.equal(battleBoards({ mode: 'bingo', boardSize: 5, standings: [] }), null);
+}
+
+// ---- A bingo's cards and a snakes' board, with their tiles ----
+//
+// 20261207210000 sends a bingo's card tile by tile and a snakes' board with
+// its snakes and ladders. Every team's card is the same card; only what it
+// finished differs.
+
+{
+  const row = fromServer({
+    game_id: 'k', mode: 'bingo', board_size: 2, winner_id: 'a', my_id: 'b', out_of: 4,
+    tiles: [{ i: 0, icon: 'aggy', name: 'Aggy' }, { i: 1, icon: null, name: 'Undrawn' },
+            { i: 3, icon: 'obor', name: 'Obor' }, null],
+    standings: [
+      { id: 'a', name: 'A', score: 3, place: 1, done: [0, 1, 3] },
+      { id: 'b', name: 'B', score: 1, place: 2, done: [3] },
+    ],
+  });
+  assert.equal(row.tiles.length, 3, 'a broken tile entry is dropped');
+  const [a, b] = bingoCards(row);
+  assert.equal(a.row.name, 'A', 'in finishing order');
+  assert.equal(a.done, 3);
+  assert.deepEqual(a.squares.map((q) => q.done), [true, true, false, true]);
+  assert.deepEqual(b.squares[0], { i: 0, tile: { icon: 'aggy', name: 'Aggy' }, done: false },
+    'the same card for every team, finished or not');
+  assert.equal(b.squares[2].tile, null, 'a square with no tile is drawn empty');
+  assert.ok(b.row.mine && a.row.winner, 'the winner and "you" ride along');
+  assert.equal(bingoCards({ ...row, tiles: null }), null, 'an older server: the plain squares');
+  assert.equal(bingoCards({ ...row, mode: 'snakes' }), null);
+}
+
+{
+  const row = fromServer({
+    game_id: 's', mode: 'snakes', winner_id: 'g', my_id: 'r', out_of: 100,
+    tiles: [{ position: 2, icon: 'kraken', name: 'Kraken' }, { name: 'no square' }],
+    jumps: [{ from: 4, to: 14 }, { from: 62, to: 19 }, { from: 'x', to: 1 }],
+    standings: [
+      { id: 'g', name: 'Green', score: 100, place: 1, slot: 2 },
+      { id: 'r', name: 'Red', score: 52, place: 2, slot: 0 },
+    ],
+  });
+  const board = snakesBoard(row);
+  assert.deepEqual(board.tiles, [{ position: 2, icon: 'kraken', name: 'Kraken' }], 'tasks by square');
+  assert.deepEqual(board.jumps, [{ from: 4, to: 14 }, { from: 62, to: 19 }], 'its snakes and ladders');
+  assert.deepEqual(board.teams.map((t) => [t.id, t.slot, t.board_tile]), [['g', 2, 100], ['r', 0, 52]],
+    'every team in its own colour, on the square it ended on');
+  assert.deepEqual(board.shown, { g: 100, r: 52 });
+  assert.equal(board.myTeamId, 'r', 'and "you" picked out');
+  assert.equal(snakesBoard({ ...row, jumps: null }), null, 'an older server: no board');
+  assert.equal(snakesBoard({ ...row, mode: 'bingo' }), null);
 }
 
 // ---- The line under the podium ----

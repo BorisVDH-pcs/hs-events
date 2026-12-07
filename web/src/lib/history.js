@@ -79,6 +79,11 @@ export function fromServer(r) {
     declaredLabel: r?.declared_label ?? null,
     unit: r?.unit ?? null,
     unreadable: r?.unreadable === true,
+    // A bingo's card or a snakes' board, tile by tile (20261207210000), and
+    // a snakes' snakes and ladders. null on an older server, and for every
+    // other mode: the card then draws as it did.
+    tiles: Array.isArray(r?.tiles) ? r.tiles.filter((t) => t && typeof t === 'object') : null,
+    jumps: Array.isArray(r?.jumps) ? r.jumps.filter((j) => j && typeof j === 'object') : null,
     standings: (Array.isArray(r?.standings) ? r.standings : []).map((s) => ({
       id: s?.id,
       name: s?.name ?? '—',
@@ -86,6 +91,8 @@ export function fromServer(r) {
       place: Number.isInteger(s?.place) ? s.place : null,
       players: Number(s?.players ?? 0),
       ...(Array.isArray(s?.done) ? { done: s.done } : {}),
+      // A snakes team's colour on the board (20261207210000).
+      ...(Number.isInteger(s?.slot) ? { slot: s.slot } : {}),
       // A battleships team's own fleet and the shots taken at it
       // (20261207170000). Absent on an older server: the card then has no
       // boards to draw and says the result alone.
@@ -156,6 +163,51 @@ export function boardSquare(board, i) {
   const ship = board.ships.find((s) => s.cells.includes(i)) ?? null;
   const shot = board.hit.has(i) ? 'hit' : board.miss.has(i) ? 'miss' : null;
   return { hull: ship !== null, sunk: ship?.sunk === true, shot, tile: board.art?.get(i) ?? null };
+}
+
+/**
+ * A finished bingo's cards, one per team in finishing order, each tile with
+ * its picture and whether that team finished it. Every team's card is the
+ * same card; only what they finished differs.
+ *
+ * null when there is nothing to draw: another mode, no card size, or an older
+ * server that sent no tiles -- the card then draws its plain squares.
+ */
+export function bingoCards(game, rows = placeStandings(game)) {
+  const n = Number(game?.boardSize);
+  if (game?.mode !== 'bingo' || !(n > 0) || !Array.isArray(game?.tiles)) return null;
+  if (!rows.some((r) => Array.isArray(r.done))) return null;
+  const byIndex = new Map(game.tiles.filter((t) => Number.isInteger(t.i))
+    .map((t) => [t.i, { icon: t.icon ?? null, name: t.name ?? null }]));
+  return rows.map((row) => {
+    const done = new Set(row.done ?? []);
+    return {
+      row,
+      size: n,
+      done: done.size,
+      squares: Array.from({ length: n * n }, (_, i) => ({ i, tile: byIndex.get(i) ?? null, done: done.has(i) })),
+    };
+  });
+}
+
+/**
+ * A finished snakes and ladders as SnakesBoard draws it: its tasks by square,
+ * its snakes and ladders, and every team's marker on the square it ended on.
+ *
+ * null for another mode, or an older server that sent no board.
+ */
+export function snakesBoard(game, rows = placeStandings(game)) {
+  if (game?.mode !== 'snakes' || !Array.isArray(game?.tiles) || !Array.isArray(game?.jumps)) return null;
+  const teams = rows.map((r, k) => ({
+    id: r.id, name: r.name, slot: Number.isInteger(r.slot) ? r.slot : k, board_tile: r.score,
+  }));
+  return {
+    tiles: game.tiles.filter((t) => Number.isInteger(t.position)),
+    jumps: game.jumps.filter((j) => Number.isInteger(j.from) && Number.isInteger(j.to)),
+    teams,
+    shown: Object.fromEntries(teams.map((t) => [t.id, t.board_tile])),
+    myTeamId: rows.find((r) => r.mine)?.id ?? null,
+  };
 }
 
 /**

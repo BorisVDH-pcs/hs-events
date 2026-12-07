@@ -53,6 +53,28 @@ const bsArt = (...lists) => {
   });
 };
 
+// A bingo card's tiles and a snakes board's (20261207210000), drawn from the
+// same pictures. One bingo tile (square 7) has none yet, and shows its
+// initial. Clan Bingo I below has no tiles at all: an older server's row,
+// drawn with plain squares.
+const iconName = (icon) => icon.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const bingoTiles = (n) => Array.from({ length: n * n }, (_, i) => {
+  const icon = i === 7 ? null : BS_ICONS[(i * 5 + 3) % BS_ICONS.length];
+  return { i, icon, name: icon ? iconName(icon) : 'Barrows gloves' };
+});
+const SNAKE_JUMPS = [
+  { from: 4, to: 14 }, { from: 9, to: 31 }, { from: 21, to: 42 }, { from: 28, to: 84 },
+  { from: 51, to: 67 }, { from: 72, to: 91 },
+  { from: 17, to: 7 }, { from: 54, to: 34 }, { from: 62, to: 19 }, { from: 93, to: 73 },
+  { from: 95, to: 75 }, { from: 98, to: 79 },
+];
+const snakesTiles = () => Array.from({ length: 99 }, (_, k) => k + 1)
+  .filter((p) => !SNAKE_JUMPS.some((j) => j.from === p))
+  .map((position) => {
+    const icon = BS_ICONS[(position * 7) % BS_ICONS.length];
+    return { position, icon, name: iconName(icon) };
+  });
+
 const GAMES = {
   season: [
     { gameId: 'g1', gameName: 'Autumn Raid', mode: 'battleships', status: 'active', teamId: 't1', teamName: 'The Crimson Tide', startsAt: ago(2), createdAt: ago(2) },
@@ -140,6 +162,7 @@ const HISTORY_CLAN = [
     gameId: 'h1', gameName: 'Clan Bingo VIII', mode: 'bingo',
     startsAt: ago(30), endedAt: ago(16), createdAt: ago(32),
     boardSize: 5, outOf: 25, winnerId: 'b-blue', myId: 'b-blue',
+    tiles: bingoTiles(5),
     standings: [
       { id: 'b-blue', name: 'Blue Watch', score: 19, players: 6, done: filled(5, 19, 11) },
       { id: 'b-iron', name: 'Iron Men', score: 19, players: 5, done: filled(5, 19, 23) },
@@ -164,11 +187,12 @@ const HISTORY_CLAN = [
     gameId: 'h3', gameName: 'Serpent Sprint', mode: 'snakes',
     startsAt: ago(26), endedAt: ago(19), createdAt: ago(27),
     outOf: 100, winnerId: 's-green', myId: null,
+    tiles: snakesTiles(), jumps: SNAKE_JUMPS,
     standings: [
-      { id: 's-green', name: 'Green Dragons', score: 100, players: 5 },
-      { id: 's-blue', name: 'Blue Watch', score: 87, players: 6 },
-      { id: 's-iron', name: 'Iron Men', score: 64, players: 5 },
-      { id: 's-red', name: 'The Crimson Tide', score: 52, players: 6 },
+      { id: 's-green', name: 'Green Dragons', score: 100, players: 5, slot: 2 },
+      { id: 's-blue', name: 'Blue Watch', score: 87, players: 6, slot: 1 },
+      { id: 's-iron', name: 'Iron Men', score: 64, players: 5, slot: 3 },
+      { id: 's-red', name: 'The Crimson Tide', score: 52, players: 6, slot: 0 },
     ],
   },
   {

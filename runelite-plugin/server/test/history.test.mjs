@@ -63,6 +63,13 @@ await endedAt(bingo, '2026-12-02T20:00Z');
   ok('each team says how many played', first?.players === 2 && second?.players === 2);
   ok('the squares done are the card in reading order, not tiles.position',
      S(first?.done) === S([0, 1, 2, 3]) && S(second?.done) === S([0, 5]), S([first?.done, second?.done]));
+  // The card itself (20261207210000): every tile, in the same reading order.
+  const tiles = row?.tiles ?? [];
+  ok('the card comes with its tiles, every one, in reading order',
+     tiles.length === 9 && S(tiles.map((t) => t.i)) === S([0, 1, 2, 3, 4, 5, 6, 7, 8]), S(tiles));
+  ok('named, so a square done is a task you can read',
+     tiles.find((t) => t.i === 0)?.name === 'Whip' && 'icon' in (tiles[0] ?? {}), S(tiles[0]));
+  ok('and no snakes and ladders on a bingo', row?.jumps === null, S(row?.jumps));
 }
 ok('a player on Red finds Red is theirs', find(await history(ids.red), bingo)?.my_id === teamB.Red);
 ok('a player on Blue finds Blue', find(await history(solo.id), bingo)?.my_id === teamB.Blue);
@@ -229,6 +236,26 @@ await db.query(`update games set status = 'finished', winner_team_id = $2, ended
   ok('snakes scores the square they ended on, out of 100',
      row?.out_of === 100 && row?.standings?.[0]?.id === st.B && row?.standings?.[0]?.score === 100
      && row?.standings?.[1]?.score === 64, S(row));
+}
+{
+  // The board (20261207210000): its tasks by square, its snakes and ladders,
+  // and each team's colour.
+  // tiles.position is generated from row and col.
+  const task = (position, name, icon) => db.query(
+    `insert into tiles (game_id, row, col, name, icon) values ($1, $2, $3, $4, $5)`,
+    [sprint, Math.ceil(position / 10), ((position - 1) % 10) + 1, name, icon]);
+  await task(2, 'Kraken', 'kraken');
+  await task(57, 'Obor', null);
+  await db.query('delete from board_jumps where game_id = $1', [sprint]);
+  await db.query('insert into board_jumps (game_id, from_tile, to_tile) values ($1, 4, 14), ($1, 62, 19)', [sprint]);
+  const row = find(await history(ids.out), sprint);
+  ok('a snakes board comes with its tasks, by square',
+     S((row?.tiles ?? []).map((t) => [t.position, t.name, t.icon]))
+       === S([[2, 'Kraken', 'kraken'], [57, 'Obor', null]]), S(row?.tiles));
+  ok('and its snakes and ladders',
+     S((row?.jumps ?? []).map((j) => [j.from, j.to])) === S([[4, 14], [62, 19]]), S(row?.jumps));
+  ok('and every team’s colour', (row?.standings ?? []).every((t) => Number.isInteger(t.slot)),
+     S(row?.standings));
 }
 
 // ---------------------------------------------------------------- territory

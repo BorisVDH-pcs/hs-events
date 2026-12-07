@@ -7365,6 +7365,87 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 .bs-legend > span { display: inline-flex; align-items: center; gap: var(--s-1); }
 .bs-key { display: inline-block; width: .8rem; height: .8rem; }
 
+/* -- A bingo's cards, with their tiles (20261207210000) --
+
+   The in-game card's vocabulary (.bingo-cell.done): a finished tile sits on
+   green inside a green ring, with a tick. Unlike the live card, the picture
+   stays whole there -- a finished card is looked at for what it was -- and
+   the tiles a team never finished are dimmed and greyed behind them. One
+   card per team, in finishing order, sized for a laptop: three or four
+   across an opened card, one to the width on a phone. */
+
+.history-bingo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--s-5) var(--s-4);
+}
+
+.bingo-mini { display: grid; gap: 2px; min-width: 0; align-content: start; }
+.bingo-mini.winner .bs-name { color: var(--gold-lit); }
+
+.bingo-mini-grid {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  max-width: 20rem;
+  aspect-ratio: 1;
+  margin-top: var(--s-2);
+  padding: 5px;
+  border-radius: var(--r-md);
+  background: var(--fill-3);
+  border: 1px solid var(--hairline);
+  container-type: inline-size;
+}
+.bingo-mini.winner .bingo-mini-grid { border-color: var(--gold-dim); }
+.bingo-mini.mine .bingo-mini-grid { box-shadow: 0 0 0 2px rgba(242, 193, 78, .35); }
+
+.bingo-mini-grid > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill-2);
+}
+.bingo-mini-grid > span > * { grid-area: 1 / 1; }
+.bingo-mini-grid .tile-icon {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  opacity: .3;
+  filter: grayscale(.7);
+}
+.bingo-mini-grid > .done {
+  background: rgba(48, 209, 88, .20);
+  box-shadow: inset 0 0 0 1.5px rgba(48, 209, 88, .85);
+}
+.bingo-mini-grid > .done .tile-icon { opacity: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); }
+.bingo-mini-grid .bs-mark { font-size: .9rem; font-size: 4.4cqi; }
+.bingo-mini-grid > .done .bs-mark { color: var(--strike-lit); }
+.bingo-mini-initial {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--label-2);
+  opacity: .6;
+}
+.bingo-mini-grid > .done .bingo-mini-initial { color: #b7f0c8; opacity: 1; }
+
+/* -- A snakes and ladders' board (20261207210000) --
+
+   The game's own board (.snakes-board), read only, every team on the square
+   it ended on. It caps itself at 780px; here a little less, so it sits beside
+   nothing and still reads as part of the card. */
+
+.history-snakes { width: 100%; max-width: 40rem; justify-self: center; }
+.history-snakes .snakes-cell { cursor: default; }
+
 .history-more { justify-self: start; margin-top: var(--s-3); font-size: var(--t-footnote); }
 
 /* ---- Setup wizard (Admin.jsx -> NewGame) ----
