@@ -63,11 +63,14 @@ const MODE_MARKS = {
       <path d="M12 11.5 20.4 7.3M12 11.5 3.6 7.3M12 11.5v9.9" />
     </>
   ),
-  // A folded map: the world, cut into regions.
+  // A trophy: a league, and one to win. A folded map until 2026-12-15, when
+  // Boris chose this for HS Leagues from six drawn options -- for every
+  // Region Bingo, since the mark belongs to the mode, not the event.
   regions: (
     <>
-      <path d="M3.2 6 8.7 3.6l6.6 2.4 5.5-2.4v14.4l-5.5 2.4-6.6-2.4-5.5 2.4Z" />
-      <path d="M8.7 3.6v14.4M15.3 6v14.4" />
+      <path d="M7.5 3.5h9V8a4.5 4.5 0 0 1-9 0Z" />
+      <path d="M7.5 5.3H5.2a2.5 2.5 0 0 0 2.7 3.8M16.5 5.3h2.3a2.5 2.5 0 0 1-2.7 3.8" />
+      <path d="M12 12.5V16M10 16h4l.6 4.5H9.4Z" />
     </>
   ),
   default: (
