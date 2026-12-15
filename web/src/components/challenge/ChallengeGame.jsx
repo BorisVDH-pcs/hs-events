@@ -13,6 +13,7 @@ import {
 } from '../../lib/challenge.js';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { waitingWords } from '../../lib/site.js';
+import { announceEntry } from '../../lib/entries.js';
 import EventFeed from '../EventFeed.jsx';
 import WaitingScreen from '../WaitingScreen.jsx';
 import TileIcon from '../TileIcon.jsx';
@@ -262,6 +263,18 @@ export default function ChallengeGame({
     }
   };
 
+  // In or out of the event: the buy-in line above this screen hears it and
+  // offers the payment straight away, before the start (lib/entries.js).
+  // Saving a different name is neither, so it still calls challengeJoin bare.
+  const signUp = async (name) => {
+    await challengeJoin(game.id, name);
+    announceEntry(game.id);
+  };
+  const takeOut = async () => {
+    await challengeLeave(game.id);
+    announceEntry(game.id);
+  };
+
   if (loading) return <p>Loading the event…</p>;
 
   const myTeam = teams.find((t) => t.id === mine?.team_id) ?? null;
@@ -377,7 +390,7 @@ export default function ChallengeGame({
               <button
                 disabled={busy || !nameReady}
                 onClick={() => run(
-                  () => challengeJoin(game.id, rsn.trim() || null),
+                  () => signUp(rsn.trim() || null),
                   'You are signed up.',
                 )}
               >
@@ -396,7 +409,7 @@ export default function ChallengeGame({
                 <button
                   className="ghost"
                   disabled={busy}
-                  onClick={() => run(() => challengeLeave(game.id), 'You are out of this one.')}
+                  onClick={() => run(takeOut, 'You are out of this one.')}
                 >
                   Take me out
                 </button>
@@ -615,7 +628,7 @@ export default function ChallengeGame({
                 <button
                   disabled={busy || (Boolean(setup?.wom_metric) && !rsn.trim())}
                   onClick={() => run(
-                    () => challengeJoin(game.id, rsn.trim() || null),
+                    () => signUp(rsn.trim() || null),
                     'You are signed up.',
                   )}
                 >
@@ -632,7 +645,7 @@ export default function ChallengeGame({
                   <button
                     className="ghost"
                       disabled={busy}
-                    onClick={() => run(() => challengeLeave(game.id), 'You are out of this one.')}
+                    onClick={() => run(takeOut, 'You are out of this one.')}
                   >
                     Take me out
                   </button>

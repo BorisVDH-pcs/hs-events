@@ -20,6 +20,7 @@ import { createRoot } from 'react-dom/client';
 import App from '../App.jsx';
 import { preview, previewGames, previewSignups } from './stub-supabase.js';
 import { previewBoardGames, tableFixtures } from './stub-admin.js';
+import { seedBuyins } from './buyin-fixtures.js';
 import '../styles.css';
 import '../seasons.css';
 import '../lib/season.js';
@@ -54,6 +55,17 @@ previewSignups.rows = [
     starts_at: null, created_at: ago(2), signups: 6, joined: true,
   },
 ];
+
+/*
+ * `?buyin=1` puts a 25m buy-in on both board events: the bingo not signed up
+ * for yet, and the snakes already signed up for. Neither has started. Sign up
+ * for the bingo, as a player, and the line above the waiting room should turn
+ * into the button that pays it there and then.
+ */
+if (new URLSearchParams(window.location.search).get('buyin')) {
+  seedBuyins(previewBoardGames.bingo, { me: SESSION.user.id, mine: 'out' });
+  seedBuyins(previewBoardGames.snakes, { me: SESSION.user.id, mine: 'unpaid' });
+}
 
 function Harness() {
   const [signedIn, setSignedIn] = useState(true);

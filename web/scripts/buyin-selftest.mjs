@@ -3,6 +3,7 @@ import {
   MAX_BUYIN, amountToTenths, buyinState, buyinTotals, defaultFilter, difference,
   differenceWords, filterCounts, gp, inFilter, payInstruction, payWays, tenthsToInput, viaWords,
 } from '../src/lib/buyin.js';
+import { announceEntry, onEntry } from '../src/lib/entries.js';
 
 // ---- Amounts: tenths of a million, as everywhere else ----
 
@@ -78,5 +79,26 @@ assert.ok(!inFilter(players[3], 'sent'));
 assert.equal(defaultFilter(t), 'sent', 'the work first');
 assert.equal(defaultFilter(buyinTotals(players.filter((p) => p.payment?.status !== 'sent'), 250)), 'unpaid');
 assert.equal(defaultFilter(buyinTotals([players[0]], 250)), 'all', 'nothing left to do');
+
+// ---- A sign-up reaches the buy-in line (lib/entries.js) ----
+// So a player can pay the moment they are in, before the event starts, rather
+// than once they happen to leave the tab and come back.
+
+assert.doesNotThrow(() => announceEntry('g1'), 'no window (a node script, a server render): says nothing, breaks nothing');
+assert.equal(typeof onEntry('g1', () => {}), 'function', 'and still hands back something to unsubscribe with');
+
+globalThis.window = new EventTarget();
+let heard = 0;
+const off = onEntry('g1', () => { heard += 1; });
+announceEntry('g1');
+assert.equal(heard, 1, 'a sign-up for this event is heard');
+announceEntry('g2');
+assert.equal(heard, 1, 'a sign-up for another event is not');
+announceEntry(null);
+assert.equal(heard, 1, 'nor one with no event');
+off();
+announceEntry('g1');
+assert.equal(heard, 1, 'nothing once unsubscribed');
+delete globalThis.window;
 
 console.log('buy-in self-test: all passed');

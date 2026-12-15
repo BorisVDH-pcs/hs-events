@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buyinMine } from '../lib/supabase.js';
 import { signedUrls, uploadBuyinShot } from '../lib/evidence.js';
+import { onEntry } from '../lib/entries.js';
 import {
   MAX_BUYIN_SHOTS, amountToTenths, buyinState, difference, differenceWords, gp,
   payInstruction, payWays, tenthsToInput, viaWords,
@@ -24,8 +25,15 @@ import { ProofThumb, ShotDrop } from './ShotDrop.jsx';
  *
  * NOT A GATE. Nothing here stops anybody playing; it only makes sure nobody can
  * say they did not know.
+ *
+ * PAID AT SIGN-UP, NOT AT THE START. The moment a player is in -- signed up,
+ * entered, or put on a team -- they can pay, whether or not the event has
+ * begun; buyin_send never looked at the event's status. So the line reads
+ * itself again the moment a sign-up lands (lib/entries.js) and turns into the
+ * button there and then, rather than waiting for the player to leave the tab.
+ * `status` is the event's, and only changes what the line says before then.
  */
-export default function BuyIn({ gameId, profileId }) {
+export default function BuyIn({ gameId, profileId, status = null }) {
   const [buyin, setBuyin] = useState(null);
   const [open, setOpen] = useState(false);
 
@@ -40,6 +48,10 @@ export default function BuyIn({ gameId, profileId }) {
   }, [gameId]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Signing up (or out) changes whether there is anything to pay. Nothing on
+  // the server pushes that here, so the screen that did it says so.
+  useEffect(() => onEntry(gameId, load), [gameId, load]);
 
   // An organiser marks it paid from their own screen and nothing pushes that
   // here, so coming back to the tab is when it is read again.
@@ -62,14 +74,22 @@ export default function BuyIn({ gameId, profileId }) {
     : null;
 
   // Not in it yet: what it costs, so it is known before signing up. Nothing to
-  // press -- buyin_send would refuse them anyway.
+  // press -- buyin_send would refuse them anyway. Before the start it says
+  // outright that paying need not wait for it: "once you are in" was read as
+  // "once it begins".
   if (!buyin.in_event && !payment) {
+    const early = status === 'setup' || status === 'placement';
     return (
       <div className="buyin-line info">
         <span className="buyin-coin" aria-hidden="true"><TileIcon slug="coins" /></span>
         <span className="buyin-text">
           <span className="buyin-title">Buy-in {gp(buyin.amount)}</span>
-          <span className="buyin-sub">You pay it once you are in. {payInstruction(buyin)}</span>
+          <span className="buyin-sub">
+            {early
+              ? 'Pay it as soon as you sign up — no need to wait for the start.'
+              : 'You pay it once you are in.'}
+            {' '}{payInstruction(buyin)}
+          </span>
         </span>
         {potLine && <span className="buyin-pot">{potLine}</span>}
       </div>
@@ -77,8 +97,9 @@ export default function BuyIn({ gameId, profileId }) {
   }
 
   const diff = difference(payment?.received, buyin.amount);
+  const early = status === 'setup' || status === 'placement';
   const sub = {
-    unpaid: payInstruction(buyin),
+    unpaid: early ? `You can pay it now. ${payInstruction(buyin)}` : payInstruction(buyin),
     sent: `You sent ${gp(payment?.claimed)} — an organiser will check it.`,
     refused: `Not received${payment?.refused_note ? `: ${payment.refused_note}` : ''}. Send it again.`,
     paid: `${gp(payment?.received)} arrived${diff > 0 ? `, ${gp(diff)} of it a donation` : ''}. Thank you!`,

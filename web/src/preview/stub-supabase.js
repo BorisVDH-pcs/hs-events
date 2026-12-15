@@ -486,6 +486,7 @@ const setSignup = (gameId, joined) => {
       signups: Math.max(0, (r.signups ?? 0) + (r.joined === joined ? 0 : joined ? 1 : -1)),
     }
     : r));
+  buyinEnter(gameId, joined);
   return Promise.resolve(null);
 };
 export const gameSignupJoin = (gameId) => setSignup(gameId, true);
@@ -568,12 +569,14 @@ export const challengeJoin = (gameId, rsn) => {
     rsn: rsn ?? null,
   };
   if (!had) setEntry(gameId, true);
+  buyinEnter(gameId, true);
   return Promise.resolve(null);
 };
 
 export const challengeLeave = (gameId) => {
   if (challengeFixtures.entry) setEntry(gameId, false);
   challengeFixtures.entry = null;
+  buyinEnter(gameId, false);
   return Promise.resolve(null);
 };
 // Nothing is ever taken: the harness has no catalogue to collide with, and a
@@ -716,6 +719,22 @@ const putPay = (gameId, profileId, row) => {
   buyinFixtures.payments[gameId] = { ...(buyinFixtures.payments[gameId] ?? {}), [profileId]: row };
 };
 const isIn = (gameId, profileId) => (buyinFixtures.players[gameId] ?? []).some((p) => p.profile_id === profileId && p.in_event !== false);
+
+/**
+ * A sign-up or a challenge entry in the harness puts `me` in the event, and
+ * taking it back takes them out -- what buyin_participants reads off
+ * game_signups and challenge_entries in the real thing. Without it the buy-in
+ * line could never be watched turning into the button at sign-up. Only for an
+ * event a harness gave a buy-in.
+ */
+function buyinEnter(gameId, joined) {
+  const me = buyinFixtures.me;
+  if (!me || !buyinFixtures.setups[gameId]) return;
+  const rest = (buyinFixtures.players[gameId] ?? []).filter((p) => p.profile_id !== me);
+  buyinFixtures.players[gameId] = joined
+    ? [{ profile_id: me, name: 'You', rsn: 'You', team: null, in_event: true }, ...rest]
+    : rest;
+}
 
 export function buyinMine(gameId) {
   const setup = buyinFixtures.setups[gameId];

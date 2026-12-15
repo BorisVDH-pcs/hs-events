@@ -38,6 +38,7 @@ import WaitingDrops from './components/WaitingDrops.jsx';
 import BuyIn from './components/BuyIn.jsx';
 import ChallengeGame from './components/challenge/ChallengeGame.jsx';
 import { listGameHistory, listMyGames } from './lib/games.js';
+import { announceEntry } from './lib/entries.js';
 import { readMuted, writeMuted } from './lib/sound.js';
 import { REVEAL_DELAY_MS, SHOT_RESULT_DURATION_MS } from './lib/fireEffect.js';
 import { tileProgressText } from './lib/tileProgress.js';
@@ -505,6 +506,9 @@ export default function App() {
     try {
       if (join) await gameSignupJoin(game.game.id);
       else await gameSignupLeave(game.game.id);
+      // The buy-in line above this screen: signed up is in, so it can be paid
+      // now, before the game starts (lib/entries.js).
+      announceEntry(game.game.id);
       await loadGames();
     } catch (err) {
       setNotice(err.message);
@@ -876,9 +880,16 @@ export default function App() {
       {/* The buy-in, for every mode and every phase, above whatever the game
           is showing. Draws nothing for an event without one. Not while an
           organiser looks in as a team: it would be their own buy-in, not the
-          team's. Keyed on the game so a switch never shows the last one's. */}
+          team's. Keyed on the game so a switch never shows the last one's.
+          Above the waiting room too, so it is paid at sign-up, not at the
+          start. */}
       {game.game && !viewing && (
-        <BuyIn key={game.game.id} gameId={game.game.id} profileId={session?.user?.id ?? null} />
+        <BuyIn
+          key={game.game.id}
+          gameId={game.game.id}
+          profileId={session?.user?.id ?? null}
+          status={game.game.status}
+        />
       )}
 
       {waitingScreen && (

@@ -175,7 +175,7 @@ if (BUYIN) seedBuyins(GAME_ID, { me: ME, mine: BUYIN });
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <main className={OPEN ? 'app game-app waiting-app' : 'app'}>
-      {BUYIN && <BuyIn gameId={GAME_ID} profileId={ME} />}
+      {BUYIN && <BuyIn gameId={GAME_ID} profileId={ME} status={GAME.status} />}
       <ChallengeGame
         game={GAME}
         teams={[{ id: 't1', name: 'The Crimson Tide' }]}
