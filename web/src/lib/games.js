@@ -183,7 +183,9 @@ export async function listMyGames(uid) {
   // Both lists are asked at once, and both drop anything already rostered: the
   // same game arriving twice would draw two cards on Home, one of them with no
   // team name on it.
-  const [challenges, open] = await Promise.all([listMyChallenges(), listOpenEvents()]);
+  const [challenges, open, facts] = await Promise.all([
+    listMyChallenges(), listOpenEvents(), readGameFacts(),
+  ]);
   const notRostered = [...challenges, ...open].filter((g) => !byGame.has(g.gameId));
 
   // A TEAM challenge is in both: team_members has the roster, challenge_list
@@ -203,7 +205,45 @@ export async function listMyGames(uid) {
   // push the bingo somebody is mid-way through below next week's event the
   // moment an organiser creates it.
   const rank = (g) => (g.teamId ? 0 : g.joined ? 1 : 2);
-  return [...rostered, ...notRostered].sort(
-    (a, b) => rank(a) - rank(b) || new Date(b.createdAt) - new Date(a.createdAt)
-  );
+  return [...rostered, ...notRostered]
+    .map((g) => withFacts(g, facts.get(g.gameId)))
+    .sort((a, b) => rank(a) - rank(b) || new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+/**
+ * Whether each unfinished game is the featured one, and when it ends.
+ *
+ * Neither list says: game_signup_list has no end time and no flag, and the
+ * roster read above asks for neither. Both live on `games`, which every
+ * signed-in player may read (0001's games_read), so one read of the unfinished
+ * games answers both without a migration. A finished game needs neither -- it
+ * is never featured on Home and never open to join -- so it is not asked for.
+ *
+ * Featured (20260913150012) used to decide where a player landed; since Home
+ * it decided nothing at all, while organisers went on starring games. Home
+ * leads with it now (homeGames.js, pickLead).
+ *
+ * An empty map when the read fails: no game is featured and no end time is
+ * known, which is exactly the screen as it was before.
+ */
+async function readGameFacts() {
+  try {
+    const { data, error } = await supabase
+      .from('games')
+      .select('id, is_featured, ends_at')
+      .in('status', ['setup', 'placement', 'active']);
+    if (error) return new Map();
+    return new Map((data ?? []).map((g) => [g.id, g]));
+  } catch {
+    return new Map();
+  }
+}
+
+function withFacts(game, fact) {
+  return {
+    ...game,
+    featured: fact?.is_featured === true,
+    // challenge_list sends its own end time; everything else gets it here.
+    endsAt: game.endsAt ?? fact?.ends_at ?? null,
+  };
 }

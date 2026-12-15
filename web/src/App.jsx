@@ -235,6 +235,15 @@ export default function App() {
     return () => { cancelled = true; };
   }, [uid, home]);
 
+  // Home's own reload, for when it has just closed an event that ran past its
+  // end time (Home.jsx, challenge_tick): the card leaves the lists above and
+  // its result joins Game history, so both are read again.
+  const refreshHome = useCallback(async () => {
+    await loadGames();
+    const rows = await listGameHistory();
+    setHistory(rows);
+  }, [loadGames]);
+
   // Nothing writes a game_event when a captain adds a player, renames a game or
   // deletes one, so the Realtime subscription never hears about any of it. A
   // player coming back to the tab is the cheap moment to re-check: it catches
@@ -826,6 +835,7 @@ export default function App() {
           // needs a way back that is not a game card.
           onConsole={() => { setPlaying(false); setHome(false); window.scrollTo({ top: 0 }); }}
           onOpenAccounts={() => setAccountsOpen(true)}
+          onRefresh={refreshHome}
         />
       )}
 

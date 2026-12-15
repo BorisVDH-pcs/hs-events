@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bySoonest, gameUrgency, groupGames, splitFinished } from '../src/lib/homeGames.js';
+import {
+  bySoonest, gameUrgency, groupGames, isOver, isOverdueChallenge, pickLead, splitFinished,
+} from '../src/lib/homeGames.js';
 import { modeLabel } from '../src/lib/site.js';
 
 // ---- Which list a row belongs in ----
@@ -502,7 +504,9 @@ assert.equal(typeof bySoonest({}, {}), 'number');
   // The lead falls through to an open event. Without it, a player in nothing
   // leads with a sentence apologising while the thing to do sits in a small
   // card below -- which was the state of this screen for its whole first life.
-  assert.ok(home.includes('const lead = ordered[0] ?? invites[0] ?? null;'),
+  assert.ok(home.includes('pickLead(current, open)'), 'Home takes its lead from pickLead');
+  const invite = { gameId: 'o', mode: 'bingo', status: 'setup', teamId: null, joined: false, createdAt: '2026-12-01' };
+  assert.equal(pickLead([], [invite]).lead, invite,
     'an open event leads when the player is in nothing of their own');
 
   // The card opens the sign-up screen; it does not sign anybody up. One press
@@ -554,6 +558,79 @@ assert.equal(typeof bySoonest({}, {}), 'number');
   const rule = from.slice(0, from.indexOf('}'));
   assert.ok(rule.includes('text-align: center'),
     '.countdown-unit centres its own digits rather than inheriting it');
+}
+
+// ---- Over is over, whatever the status still says (2026-12-15) ----
+//
+// challenge_list hands an organiser every challenge they run, finished ones
+// included, and Home filed the ones they had not entered under "Open to join"
+// with FINISHED on the card. And nothing closes an event on a clock, so one
+// past its end time can still say `active` until somebody opens it.
+{
+  const NOW = Date.parse('2026-12-15T12:00:00Z');
+  const base = { teamId: null, joined: false, createdAt: '2026-12-01' };
+  const finished = { ...base, gameId: 'fin', mode: 'challenge', status: 'finished', endsAt: '2026-12-13T20:00:00Z' };
+  const pastEnd = { ...base, gameId: 'late', mode: 'challenge', status: 'active', endsAt: '2026-12-15T11:00:00Z' };
+  const running = { ...base, gameId: 'run', mode: 'challenge', status: 'active', endsAt: '2026-12-20T20:00:00Z' };
+  const undated = { ...base, gameId: 'und', mode: 'bingo', status: 'setup', endsAt: null };
+
+  assert.ok(isOver(finished, NOW), 'finished is over');
+  assert.ok(isOver(pastEnd, NOW), 'so is a running event past its end time');
+  assert.ok(!isOver(running, NOW), 'but not one still inside it');
+  assert.ok(!isOver(undated, NOW), 'nor one with no end time');
+  assert.ok(!isOver({ ...running, endsAt: 'not a date' }, NOW), 'nor one whose end time cannot be read');
+  assert.ok(isOver({ ...running, endsAt: '2026-12-15T12:00:00Z' }, NOW), 'the end time itself counts as over');
+
+  assert.deepEqual(groupGames([finished, pastEnd, running, undated], NOW).open.map((g) => g.gameId),
+    ['run', 'und'], 'Open to join keeps only what can still be joined');
+  assert.deepEqual(groupGames([{ ...finished, joined: true }], NOW).mine.map((g) => g.gameId),
+    ['fin'], 'an event the player was in is still theirs, for history');
+
+  assert.ok(isOverdueChallenge(pastEnd, NOW), 'a challenge past its end that says running gets closed');
+  assert.ok(!isOverdueChallenge(finished, NOW), 'not one already closed');
+  assert.ok(!isOverdueChallenge(running, NOW), 'not one still running');
+  assert.ok(!isOverdueChallenge({ ...pastEnd, mode: 'bingo' }, NOW),
+    'and not a board event: challenge_tick is a challenge’s clock only');
+}
+
+// ---- The featured event leads (2026-12-15) ----
+//
+// Organisers star a game (20260913150012) and Home ignored it: any game a
+// player was in led, an undated test game included, and HS Leagues -- starred,
+// and the event everybody was meant to see -- sat in a small card below.
+{
+  const NOW = Date.parse('2026-12-15T12:00:00Z');
+  const mineSetup = { gameId: 'test', mode: 'bingo', status: 'setup', teamId: null, joined: true, createdAt: '2026-12-10' };
+  const mineRunning = { gameId: 'raid', mode: 'challenge', status: 'active', teamId: null, joined: true, createdAt: '2026-12-09', endsAt: '2026-12-20T20:00:00Z' };
+  const mineOverrun = { ...mineRunning, gameId: 'over', endsAt: '2026-12-14T20:00:00Z' };
+  const featured = { gameId: 'hsl', mode: 'regions', status: 'setup', teamId: null, joined: false, featured: true, createdAt: '2026-12-05' };
+  const soonOpen = { gameId: 'soon', mode: 'snakes', status: 'setup', teamId: null, joined: false, startsAt: '2026-12-16T18:00:00Z', createdAt: '2026-12-11' };
+
+  assert.equal(pickLead([mineSetup], [soonOpen, featured], NOW).lead.gameId, 'hsl',
+    'featured beats a game the player is merely signed up for, and an open one starting sooner');
+  assert.equal(pickLead([mineSetup, mineRunning], [featured], NOW).lead.gameId, 'raid',
+    'but a game they are playing right now still comes first');
+  assert.equal(pickLead([mineOverrun], [featured], NOW).lead.gameId, 'hsl',
+    'and one past its end time is not "playing right now"');
+  assert.equal(pickLead([{ ...mineSetup, featured: true }], [soonOpen], NOW).lead.gameId, 'test',
+    'featured leads whether the player is in it or not');
+  assert.equal(pickLead([], [{ ...featured, endsAt: '2026-12-14T00:00:00Z' }, soonOpen], NOW).lead.gameId, 'soon',
+    'a featured event that is over does not lead');
+  assert.equal(pickLead([mineSetup], [soonOpen], NOW).lead.gameId, 'test',
+    'with nothing featured, their own game leads as before');
+  assert.equal(pickLead([], [], NOW).lead, null, 'and nothing at all is nothing');
+
+  const { ordered, invites } = pickLead([mineSetup, mineRunning], [featured, soonOpen], NOW);
+  assert.deepEqual(ordered.map((g) => g.gameId), ['raid', 'test'], 'theirs: running first');
+  assert.deepEqual(invites.map((g) => g.gameId), ['soon', 'hsl'], 'open: soonest first, undated last');
+}
+
+// ---- listMyGames knows which game is featured, and when each ends ----
+{
+  const games = readFileSync(new URL('../src/lib/games.js', import.meta.url), 'utf8');
+  assert.ok(games.includes(".select('id, is_featured, ends_at')"), 'the flag and the end time are read off games');
+  assert.ok(games.includes(".in('status', ['setup', 'placement', 'active'])"), 'for the unfinished games only');
+  assert.ok(games.includes('featured: fact?.is_featured === true'), 'and put on every row');
 }
 
 console.log('home-selftest: ok');

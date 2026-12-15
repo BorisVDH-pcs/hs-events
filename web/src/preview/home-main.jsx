@@ -125,6 +125,19 @@ const GAMES = {
   noArtwork: [
     { gameId: 'g10', gameName: 'Efficiency Month', mode: 'challenge', status: 'setup', teamId: null, teamName: null, joined: false, metric: 'ehp', rankedBy: 'wom', solo: true, signups: 6, startsAt: inDays(5), createdAt: ago(0) },
   ],
+  // The live site on 2026-12-15, seen by an organiser: HS Leagues starred and
+  // undated, a test game they had signed up for, two finished challenges they
+  // ran but never entered (challenge_list hands an organiser all of theirs),
+  // and one past its end time that nobody had opened to close. HS Leagues must
+  // lead, and Open to join must hold none of the three that are over.
+  featured: [
+    { gameId: 'g20', gameName: 'Bingo test', mode: 'bingo', status: 'setup', teamId: null, teamName: null, joined: true, signups: 1, createdAt: ago(3) },
+    { gameId: 'g21', gameName: 'HS Leagues', mode: 'regions', status: 'setup', teamId: null, teamName: null, joined: false, featured: true, signups: 1, createdAt: ago(2) },
+    { gameId: 'g22', gameName: 'Boss of the Week', mode: 'challenge', status: 'finished', teamId: null, teamName: null, joined: false, metric: 'nex', rankedBy: 'declared', declaredLabel: 'Loot value', solo: true, signups: 6, startsAt: ago(8), endsAt: ago(1), createdAt: ago(9) },
+    { gameId: 'g23', gameName: 'Raid of the Week', mode: 'challenge', status: 'finished', teamId: null, teamName: null, joined: false, metric: 'theatre_of_blood', rankedBy: 'wom', solo: true, signups: 4, startsAt: ago(9), endsAt: ago(2), createdAt: ago(10) },
+    { gameId: 'g24', gameName: 'Skill of the Week', mode: 'challenge', status: 'active', teamId: null, teamName: null, joined: false, metric: 'agility', rankedBy: 'wom', solo: true, signups: 9, startsAt: ago(7), endsAt: ago(0.1), createdAt: ago(8) },
+    { gameId: 'g9', gameName: 'Winter Snakes', mode: 'snakes', status: 'setup', teamId: null, teamName: null, joined: false, signups: 4, startsAt: inDays(9), createdAt: ago(0) },
+  ],
   // No start time anywhere, which is the common case for the board modes: a
   // card with no clock and no "starts" line must still look finished rather
   // than broken.
@@ -415,6 +428,7 @@ function Harness() {
             <option value="signedUp">Signed up, not started</option>
             <option value="noArtwork">A metric with no artwork</option>
             <option value="undated">No start times</option>
+            <option value="featured">Featured, and three that are over</option>
             <option value="nothing">In nothing at all</option>
           </select>
           <button className="link" onClick={() => setRail((v) => !v)}>

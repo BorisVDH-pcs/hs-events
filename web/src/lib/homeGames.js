@@ -25,14 +25,72 @@
  * `mine` keeps listMyGames' order, which is load-bearing: rostered first so a
  * new event never buries the bingo somebody is mid-way through.
  */
-export function groupGames(games) {
+export function groupGames(games, now = Date.now()) {
   const all = games ?? [];
   return {
     // Rostered into, or entered. Yours either way.
     mine: all.filter((g) => g.teamId !== null || g.joined === true),
-    // Open, and not entered. An invitation, not a game in progress.
-    open: all.filter((g) => g.teamId === null && g.joined !== true),
+    // Open, and not entered. An invitation, not a game in progress -- so not
+    // one that is over. challenge_list hands an organiser every challenge
+    // they run, finished ones included, and they arrived here as "Open to
+    // join" with a grey FINISHED on the card (2026-12-15). Nor one whose end
+    // time has gone by: nothing closes an event on a clock (no pg_cron), so
+    // the status can still say running for a while after it is over.
+    open: all.filter((g) => g.teamId === null && g.joined !== true && !isOver(g, now)),
   };
+}
+
+/**
+ * Over: finished, or past its end time whatever the status still says.
+ *
+ * The status lags because nothing on the server acts on a clock -- a challenge
+ * settles when a browser calls challenge_tick after its end (20261026150000),
+ * and until somebody does it still reads `active`. An end time the browser
+ * cannot read is no end time, rather than an event closed by NaN.
+ */
+export function isOver(game, now = Date.now()) {
+  if (game?.status === 'finished') return true;
+  const end = game?.endsAt ? Date.parse(game.endsAt) : NaN;
+  return !Number.isNaN(end) && end <= now;
+}
+
+/**
+ * A challenge whose end time has gone by and whose status has not caught up:
+ * the ones Home asks the server to close (challenge_tick), so an event ends
+ * when its clock says rather than when somebody happens to open it.
+ */
+export function isOverdueChallenge(game, now = Date.now()) {
+  return game?.mode === 'challenge' && game.status !== 'finished' && isOver(game, now);
+}
+
+/**
+ * The one event Home leads with, and the two lists in the order Home draws
+ * them.
+ *
+ *   1. A game this player is in that is running ("Now playing"). Somebody
+ *      mid-way through a bingo opens the app to play it.
+ *   2. Otherwise the featured event, theirs or open to join, while it is not
+ *      over. Organisers star the event they want everybody to see, and it used
+ *      to lose to any game a player was merely in -- an undated test game they
+ *      had signed up for included (2026-12-15, HS Leagues).
+ *   3. Otherwise their own next game, then the open event starting soonest.
+ *
+ * `mine` is the player's games still to play (splitFinished's `current`);
+ * `open` is groupGames' invitations.
+ */
+export function pickLead(mine, open, now = Date.now()) {
+  // Theirs: running first, then about to run. Within a kind, listMyGames' own
+  // order stands -- rostered before entered, newest first -- because a new
+  // event must not bury the bingo somebody is mid-way through.
+  const ordered = [...(mine ?? [])].sort((a, b) => gameUrgency(a) - gameUrgency(b));
+  // Open: soonest first. Every open event is in the same state, so urgency
+  // cannot separate two of them and the clock is what does.
+  const invites = [...(open ?? [])].sort(bySoonest);
+
+  const running = ordered.find((g) => g.status === 'active' && !isOver(g, now));
+  const featured = [...ordered, ...invites].find((g) => g.featured === true && !isOver(g, now));
+  const lead = running ?? featured ?? ordered[0] ?? invites[0] ?? null;
+  return { lead, ordered, invites };
 }
 
 /**

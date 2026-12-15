@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { buyinDue, myAccounts } from '../lib/supabase.js';
-import { groupGames, gameUrgency, splitFinished, bySoonest } from '../lib/homeGames.js';
+import { buyinDue, challengeTick, myAccounts } from '../lib/supabase.js';
+import { groupGames, isOverdueChallenge, pickLead, splitFinished } from '../lib/homeGames.js';
 import { modeLabel } from '../lib/site.js';
-import { metricLabel, rankedLabel } from '../lib/challenge.js';
+import { CLOCK_TICK_MS, metricLabel, rankedLabel } from '../lib/challenge.js';
 import { useCountdown, pad } from '../lib/countdown.js';
 import GameArt from './GameArt.jsx';
 import GameHistory from './GameHistory.jsx';
@@ -39,6 +39,7 @@ import GameHistory from './GameHistory.jsx';
  */
 export default function Home({
   games, history, onPick, onSpectate, displayName, isOrganiser, onConsole, onOpenAccounts,
+  onRefresh = null,
 }) {
   const { mine, open } = groupGames(games);
   const { current, finished } = splitFinished(mine);
@@ -77,18 +78,37 @@ export default function Home({
       .catch(() => setDue(new Set()));
   }, [games]);
 
-  // Theirs: running first, then about to run. Within a kind, listMyGames' own
-  // order stands -- rostered before entered, newest first -- because a new
-  // event must not bury the bingo somebody is mid-way through.
-  const ordered = [...current].sort((a, b) => gameUrgency(a) - gameUrgency(b));
-  // Open: soonest first. Every open event is in the same state, so urgency
-  // cannot separate two of them and the clock is what does.
-  const invites = [...open].sort(bySoonest);
+  // Challenges past their end time that still say open or running. Nothing on
+  // the server closes an event on a clock; challenge_tick does, when a browser
+  // calls it, and until now only the challenge's own screen did. So an event
+  // nobody opened after its end stayed "running" on every card. Home asks too,
+  // the way that screen does: every ten seconds, because ending takes two
+  // passes (fetch fresh figures, then settle on them), and for a minute at
+  // most -- an event waiting on an organiser ("unscored") is not this page's to
+  // keep asking about. The tick is idempotent and locks the row, so a clan's
+  // worth of Home pages close it once between them.
+  const overdue = (games ?? []).filter((g) => isOverdueChallenge(g)).map((g) => g.gameId).join(',');
+  useEffect(() => {
+    if (!overdue) return undefined;
+    const ids = overdue.split(',');
+    let live = true;
+    const turn = async () => {
+      const did = await Promise.all(ids.map((id) => challengeTick(id).catch(() => null)));
+      // Null is "nothing to do", the usual answer; anything else changed a
+      // status or queued the fetch, and the list should be read again.
+      if (live && did.some(Boolean)) await onRefresh?.();
+    };
+    turn();
+    const timer = window.setInterval(turn, CLOCK_TICK_MS);
+    const stop = window.setTimeout(() => window.clearInterval(timer), 6 * CLOCK_TICK_MS);
+    return () => { live = false; window.clearInterval(timer); window.clearTimeout(stop); };
+  }, [overdue, onRefresh]);
 
-  // Theirs if they have one, otherwise the next thing starting. Deliberately
-  // not tied to the tabs below: which list is on screen is a question about
-  // history, and the lead answers what to do now.
-  const lead = ordered[0] ?? invites[0] ?? null;
+  // A running game of theirs, else the featured event, else their next game,
+  // else the open event starting soonest (homeGames.js). Deliberately not tied
+  // to the lists below: they say what there is, the lead answers what to do
+  // now.
+  const { lead, ordered, invites } = pickLead(current, open);
   const mineRest = ordered.filter((g) => g !== lead);
   const openRest = invites.filter((g) => g !== lead);
 
