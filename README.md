@@ -125,11 +125,33 @@ the Supabase client for canned data, with a page per screen —
 show what the screens look like. They prove nothing about the rules, which live
 in the database.
 
-`npm run test:all --prefix web` runs the self-tests. For the database side,
-paste `scripts/bingo-smoke-test.sql` into the Supabase SQL editor: it plays
-three small games through the real functions as throwaway accounts and then
-rolls everything back. The editor reports the result as an error on purpose —
-that error text is the pass/fail report, and nothing is saved.
+`npm run test:all --prefix web` runs the self-tests. For the database side
+there are the smoke tests, `scripts/*-smoke-test.sql`: each one plays small
+games through the real functions as throwaway accounts and then rolls
+everything back. They end in an error on purpose — that error text is the
+pass/fail report, and nothing is saved.
+
+**CI runs the database side for you.** On every pull request, and again before
+any migration is pushed to the live project, `.github/workflows/db-test.yml`
+builds an empty Supabase, applies every migration to it, lints every database
+function and runs all the smoke tests. If any of that fails, nothing reaches
+the live database. To run the same thing on your own machine you need Docker
+and the Supabase CLI:
+
+```bash
+mkdir -p /tmp/hs-db && cd /tmp/hs-db && supabase init < /dev/null
+```
+
+```bash
+cp -R ~/hs-events/supabase/migrations supabase/ && supabase start -x studio,imgproxy,logflare,vector,edge-runtime,mailpit,postgres-meta,supavisor,realtime,postgrest,kong
+```
+
+```bash
+~/hs-events/scripts/run-smoke-tests.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
+```
+
+A single smoke test can still be pasted into the Supabase SQL editor; read the
+report at the end of the error.
 
 ## How it is built
 
@@ -174,9 +196,9 @@ Vite builds them into the bundle, so they are public the moment the site is
 served either way. Row Level Security and the server-side functions are what
 protect the data, not the secrecy of that key.
 
-Migrations reach the live project through CI when they land on `main`. Don't
-apply them by hand — that leaves the migration ledger out of step with the
-database.
+Migrations reach the live project through CI when they land on `main`, once
+the database test above has passed. Don't apply them by hand — that leaves
+the migration ledger out of step with the database.
 
 ## Built by
 
