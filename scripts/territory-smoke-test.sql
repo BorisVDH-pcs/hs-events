@@ -118,7 +118,7 @@ begin
     -- ========================================================
     perform pg_temp.smoke_as(v_red);
     v_log := v_log || pg_temp.smoke_refused('a player cannot create a game',
-      $q$select admin_new_game('Smoke', 'territory', array['A'], 8::smallint, null)$q$, '%admins only%');
+      $q$select admin_new_game('Smoke', 'territory', array['A'], 8::smallint, null)$q$, '%not a mode you run%');
 
     perform pg_temp.smoke_as(v_admin);
     v_log := v_log || pg_temp.smoke_refused('territory needs a team',
@@ -153,7 +153,7 @@ begin
     -- ========================================================
     perform pg_temp.smoke_as(v_red);
     v_log := v_log || pg_temp.smoke_refused('a player cannot pick homes',
-      format($q$select admin_set_territory_homes(%L, '{"%s":"varrock"}')$q$, g1, red), '%admins only%');
+      format($q$select admin_set_territory_homes(%L, '{"%s":"varrock"}')$q$, g1, red), '%not your game%');
 
     perform pg_temp.smoke_as(v_admin);
     v_log := v_log || pg_temp.smoke_refused('a home must be a place on the map',
@@ -417,7 +417,7 @@ begin
 
     perform pg_temp.smoke_as(v_red);
     v_log := v_log || pg_temp.smoke_refused('a player cannot end the game',
-      format('select admin_end_game(%L)', g1), '%admins only%');
+      format('select admin_end_game(%L)', g1), '%not your game%');
 
     v_step := 'the organiser ends it: the biggest empire wins';
     perform pg_temp.smoke_as(v_admin);

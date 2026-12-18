@@ -126,7 +126,7 @@ begin
     -- ========================================================
     perform pg_temp.smoke_as(v_red);
     v_log := v_log || pg_temp.smoke_refused('a player cannot create a game',
-      $q$select admin_new_game('Smoke', 'snakes', array['A'], 10::smallint, null)$q$, '%admins only%');
+      $q$select admin_new_game('Smoke', 'snakes', array['A'], 10::smallint, null)$q$, '%not a mode you run%');
 
     perform pg_temp.smoke_as(v_admin);
     v_log := v_log || pg_temp.smoke_refused('snakes has no end time',
@@ -171,7 +171,7 @@ begin
     -- ========================================================
     perform pg_temp.smoke_as(v_red);
     v_log := v_log || pg_temp.smoke_refused('a player cannot place snakes',
-      format($q$select admin_set_snakes(%L, '[{"from":16,"to":6}]')$q$, g1), '%admins only%');
+      format($q$select admin_set_snakes(%L, '[{"from":16,"to":6}]')$q$, g1), '%not your game%');
 
     perform pg_temp.smoke_as(v_admin);
     v_log := v_log || pg_temp.smoke_refused('no snake on tile 100',
@@ -398,7 +398,7 @@ begin
     -- ========================================================
     perform pg_temp.smoke_as(v_green);
     v_log := v_log || pg_temp.smoke_refused('a player cannot hand out rollbacks',
-      format('select admin_snakes_give_rollback(%L, 3)', green), '%admins only%');
+      format('select admin_snakes_give_rollback(%L, 3)', green), '%not your game%');
 
     perform pg_temp.smoke_as(v_admin);
     v_step := 'the organiser gives Green three';
@@ -432,7 +432,7 @@ begin
                'on ' || (res ->> 'to'));
 
     v_log := v_log || pg_temp.smoke_refused('a player cannot punish',
-      format('select admin_snakes_punish(%L)', blue), '%admins only%');
+      format('select admin_snakes_punish(%L)', blue), '%not your game%');
 
     perform pg_temp.smoke_as(v_admin);
     v_step := 'the organiser''s punish button moves a team back';
