@@ -1,7 +1,8 @@
 name: Test database
 
 # Builds a throwaway Supabase from nothing, applies every migration in
-# supabase/migrations to it, lints every database function and plays the
+# supabase/migrations to it, lints every database function, checks who can
+# call and read what (scripts/permissions-check.sql) and plays the
 # scripts/*-smoke-test.sql games through the real functions. Nothing here
 # touches the live project: there are no secrets in this workflow at all.
 #
@@ -70,6 +71,14 @@ jobs:
       - name: Lint every database function
         working-directory: ${{ runner.temp }}/db
         run: supabase db lint --local --level error --fail-on error --schema public
+
+      # Who can call and read what, after every migration: no organiser
+      # function or full-rights function open to signed-out visitors, row-level
+      # security on every table, no view that reads past it, no public storage
+      # bucket. The rules, and the incidents behind them, are at the top of the
+      # script. On a failure the error lists each problem and its fix.
+      - name: Check permissions
+        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X -q -v ON_ERROR_STOP=1 -f scripts/permissions-check.sql
 
       - name: Run the smoke tests
         run: scripts/run-smoke-tests.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres

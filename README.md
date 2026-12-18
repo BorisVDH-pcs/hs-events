@@ -134,8 +134,9 @@ pass/fail report, and nothing is saved.
 **CI runs the database side for you.** On every pull request, and again before
 any migration is pushed to the live project, `.github/workflows/db-test.yml`
 builds an empty Supabase, applies every migration to it, lints every database
-function and runs all the smoke tests. If any of that fails, nothing reaches
-the live database. To run the same thing on your own machine you need Docker
+function, checks who can call and read what (`scripts/permissions-check.sql`)
+and runs all the smoke tests. If any of that fails, nothing reaches the live
+database. To run the same thing on your own machine you need Docker
 and the Supabase CLI:
 
 ```bash
@@ -151,7 +152,9 @@ cp -R ~/hs-events/supabase/migrations supabase/ && supabase start -x studio,imgp
 ```
 
 A single smoke test can still be pasted into the Supabase SQL editor; read the
-report at the end of the error.
+report at the end of the error. So can `scripts/permissions-check.sql`, which
+only reads: run against the live project, it also sees anything made there by
+hand, which CI never does.
 
 ## How it is built
 
