@@ -19,7 +19,7 @@
  * The admin console's calls live in stub-admin.js and are re-exported from
  * here, since this is the one module the alias points at.
  */
-import { adminFrom, adminRpc } from './stub-admin.js';
+import { adminFrom, adminRpc, previewReads } from './stub-admin.js';
 import { dinkUrl } from '../lib/pluginTokens.js';
 
 export * from './stub-admin.js';
@@ -326,14 +326,38 @@ export const resetDemo = () => { live = [...DEMO]; };
  */
 export const rpcFixtures = {};
 
-/** A realtime channel that never hears anything, for components that subscribe. */
-const quietChannel = {
-  on() { return quietChannel; },
-  subscribe(cb) { cb?.('SUBSCRIBED'); return quietChannel; },
+/**
+ * A realtime channel that never hears anything, for components that subscribe.
+ * It connects at once.
+ *
+ * window.__previewRealtime plays a dropped socket in the browser console, so
+ * the organiser's "Live updates are down" warning (components/LiveWarning.jsx)
+ * can be looked at without a real outage:
+ *
+ *   __previewRealtime.drop()     every open channel reports CHANNEL_ERROR
+ *   __previewRealtime.restore()  ...and SUBSCRIBED again
+ *   __previewRealtime.reads      how many times each RPC has been called, to
+ *                                watch the slow poll that runs while it is down
+ */
+const openChannels = new Set();
+const quietChannel = () => {
+  const ch = {
+    on() { return ch; },
+    subscribe(cb) { ch.cb = cb; openChannels.add(ch); cb?.('SUBSCRIBED'); return ch; },
+  };
+  return ch;
 };
+export const previewRealtime = {
+  drop() { [...openChannels].forEach((ch) => ch.cb?.('CHANNEL_ERROR')); },
+  restore() { [...openChannels].forEach((ch) => ch.cb?.('SUBSCRIBED')); },
+  get open() { return openChannels.size; },
+  get reads() { return { ...previewReads }; },
+};
+if (typeof window !== 'undefined') window.__previewRealtime = previewRealtime;
 
 export const supabase = {
   rpc(name, args) {
+    previewReads[name] = (previewReads[name] ?? 0) + 1;
     if (name in rpcFixtures) {
       return Promise.resolve({ data: rpcFixtures[name], error: null });
     }
@@ -346,8 +370,8 @@ export const supabase = {
     return Promise.resolve({ data: null, error: { message: `stub: no ${name}` } });
   },
   from: adminFrom,
-  channel() { return quietChannel; },
-  removeChannel() {},
+  channel() { return quietChannel(); },
+  removeChannel(ch) { openChannels.delete(ch); },
 };
 
 // The bingo screens' own calls. They do nothing here: the harness shows what

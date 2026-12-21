@@ -23,6 +23,15 @@ const inHours = (h) => new Date(Date.now() + h * 3600000).toISOString();
 const pos = (row, col) => (row - 1) * 10 + col;
 const cardSquares = (size) => Array.from({ length: size * size }, (_, i) => pos(Math.floor(i / size) + 1, (i % size) + 1));
 const wait = (v) => new Promise((resolve) => setTimeout(() => resolve(v), 120));
+
+// How many times each reader has been called, for window.__previewRealtime.reads
+// (stub-supabase.js): watching it tick is how the slow poll a tracking screen
+// runs while its live channel is down can be seen working.
+export const previewReads = {};
+const counted = (name, fn) => (...args) => {
+  previewReads[name] = (previewReads[name] ?? 0) + 1;
+  return fn(...args);
+};
 const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 120));
 
 // ---- seed ---------------------------------------------------------------
@@ -1041,7 +1050,7 @@ function regionsRows(gameId) {
     }));
 }
 
-export const regionsStandings = (gameId) => wait(regionsRows(gameId));
+export const regionsStandings = counted('regions_standings', (gameId) => wait(regionsRows(gameId)));
 
 function regionsSetupOnly(gameId, what) {
   const g = game(gameId);
@@ -1167,7 +1176,7 @@ function standingsOf(gameId) {
     .map((s, i) => ({ ...s, place: i + 1 }));
 }
 
-export const snakesStandings = (gameId) => wait(standingsOf(gameId));
+export const snakesStandings = counted('snakes_standings', (gameId) => wait(standingsOf(gameId)));
 
 const teamGame = (teamId) => game(teams.find((t) => t.id === teamId).game_id);
 const nameOf = (teamId) => teams.find((t) => t.id === teamId).name;

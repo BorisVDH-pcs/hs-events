@@ -55,6 +55,8 @@ import { Pick, PickChip, PickSet } from './Pick.jsx';
 import DateTimeField from './DateTimeField.jsx';
 import TileSuggestionReview from './TileSuggestionReview.jsx';
 import { useConfirm } from './ConfirmDialog.jsx';
+import LiveWarning from './LiveWarning.jsx';
+import { useLiveGame } from '../hooks/useLiveGame.js';
 import { statusLabel } from '../lib/status.js';
 
 // What to do next, in the order the checklist below lists it. The `setup` line
@@ -595,19 +597,12 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
   }, [loadSuggestions]);
 
   // Team renames can originate from a captain's screen. They emit an event so
-  // the organiser's labels update without a manual refresh.
-  useEffect(() => {
-    if (!gameId) return;
-    const channel = supabase
-      .channel(`admin-game:${gameId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` },
-        () => { loadGames(); loadGameDetail(gameId); }
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [gameId, loadGames, loadGameDetail]);
+  // the organiser's labels update without a manual refresh. Through the same
+  // shared channel the tracking screens use, so a dropped socket still catches
+  // up on reconnect and the console keeps moving on a slow poll meanwhile.
+  // Coming back to the tab is handled by the effect below, which re-reads more
+  // than this does.
+  useLiveGame(gameId, () => { loadGames(); loadGameDetail(gameId); }, { recheckOnFocus: false });
 
   // The subscription above only hears game_events. Roster changes and tile
   // edits write none, so a second organiser working in another browser leaves
@@ -2484,8 +2479,9 @@ function TeamScreens({ game, teams, onViewAs }) {
  * Team screens.
  *
  * Re-reads on every game event, which every completed tile, opened region and
- * revoke writes. The same shape as TerritoryAdminTrack; it lives here only
- * because the regions folder belongs to the players' side.
+ * revoke writes, and keeps moving -- and says so -- when the live channel
+ * drops. The same shape as TerritoryAdminTrack; it lives here only because the
+ * regions folder belongs to the players' side.
  */
 function RegionsAdminTrack({ game }) {
   const [rows, setRows] = useState(null);
@@ -2502,20 +2498,11 @@ function RegionsAdminTrack({ game }) {
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`admin-regions:${game.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${game.id}` },
-        () => load()
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [game.id, load]);
+  const live = useLiveGame(game.id, load);
 
   return (
     <section className="card">
+      <LiveWarning live={live} />
       {rows && (
         <RegionStandings
           rows={rows}
