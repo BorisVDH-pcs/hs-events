@@ -129,7 +129,8 @@ in the database.
 there are the smoke tests, `scripts/*-smoke-test.sql`: each one plays small
 games through the real functions as throwaway accounts and then rolls
 everything back. They end in an error on purpose — that error text is the
-pass/fail report, and nothing is saved.
+pass/fail report, and nothing is saved. Every mode has one except Challenge,
+and sign-ups and tile suggestions have their own.
 
 **CI runs the database side for you.** On every pull request, and again before
 any migration is pushed to the live project, `.github/workflows/db-test.yml`
