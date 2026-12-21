@@ -307,15 +307,36 @@ event.
 verification code goes with it — so the competition stays on wiseoldman.net
 and nobody on this side can ever delete it again. WOM issue that code once.
 
-So: delete the competition on WOM **first**, reading the code off the Track
-pane, and the event here second.
+So: delete the competition on WOM **first**, and the event here second. The
+console's delete dialog now says so for a challenge (`ChallengeDeleteWarning`),
+with a link to the competition and the code behind a Show it button, the same
+as on the Track pane. It also says when there is nothing to lose: a competition
+linked without its code, or a create request that is still out or was lost.
 
 This was automated in `20261026170000` and taken back out in `20261026180000`,
 because it did not work. "Test TFA" was deleted on 2026-10-26, the game went,
 and competition 162883 was still live afterwards with its `updatedAt`
-untouched, so nothing reached WOM at all. Which link failed was never
-established. Anyone picking it up again wants the scripts in that first commit,
-and a scratch database to run them on before it goes near production.
+untouched.
+
+**That test could not have passed, whatever the code did.** 162883 is the
+competition whose create reply was lost on 2026-10-25 (see
+`20261026130200_challenge_wom_timeout.sql`): WOM made it, and the verification
+code was in the reply nobody heard. So this site never had the code. With no
+`challenge_wom` row nothing was sent; with one linked by hand, the code was
+empty and WOM refuses a delete without one. Either way the competition looks
+exactly as it did, and an untouched `updatedAt` cannot tell "nothing arrived"
+from "arrived and was refused". The automatic delete has never been tried on a
+competition this site held the code for. Anyone picking it up again wants the
+scripts in that first commit, a record of each delete request and WOM's answer
+that outlives the game, and one real run against WOM on a throwaway
+competition.
+
+Those two migrations had a second effect, found on 2026-12-21: each rewrote
+`admin_delete_game` from the 0006 copy, which says "Admins only", and so undid
+what the moderator sweep had done to it the day before. A moderator could not
+delete a game in their own mode from 2026-10-26 until
+`20261221120000_moderators_delete_games_again.sql` patched it back.
+`scripts/challenge-smoke-test.sql` checks it now.
 
 ## An end time is not only a bingo's
 

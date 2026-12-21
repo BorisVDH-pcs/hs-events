@@ -3148,6 +3148,10 @@ button.cell.picked:not(.hit):not(.miss) { background: rgba(242, 193, 78, .14); }
   font-size: .9375rem;
 }
 
+.confirm-details { margin-top: .8rem; font-size: .9375rem; color: var(--label-2); }
+.challenge-delete-wom p { margin: 0 0 .6rem; }
+p.challenge-delete-wom { margin: 0; }
+
 .confirm-typed {
   display: block;
   margin: .9rem 0 0;

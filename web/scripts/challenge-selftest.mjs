@@ -6,7 +6,7 @@ import {
   challengeEventText, figureLabel, figureToStored, isKnownMetric, metricIcon,
   metricInitials, metricLabel, metricsLabel, rankedLabel, searchMetrics,
   setupMetrics, storedToInput,
-  womCompetitionUrl, womLabel,
+  womCompetitionUrl, womLabel, womLeftByDelete,
 } from '../src/lib/challenge.js';
 import { ICONS } from '../src/lib/icons.js';
 import { PER_MILLION } from '../src/lib/millions.js';
@@ -345,5 +345,25 @@ assert.ok(searchMetrics('raid tombs').length === 2,
 assert.equal(searchMetrics('').length, WOM_METRICS.length,
   'an empty search is the whole list');
 assert.equal(searchMetrics('qqq').length, 0, 'a miss is a miss');
+
+// What the delete dialog says is left on Wise Old Man. A competition we hold
+// the code for is the one case where deleting here loses something for good.
+assert.equal(womLeftByDelete(null), null, 'no WOM details: nothing to warn about');
+assert.equal(womLeftByDelete({ competition_id: null, pending: false, tried: false }), null,
+  'never asked WOM for anything: nothing to warn about');
+assert.deepEqual(womLeftByDelete({ competition_id: 85123, has_code: true }),
+  { kind: 'code', id: 85123 }, 'a competition with its code');
+assert.deepEqual(womLeftByDelete({ competition_id: 85123, has_code: false }),
+  { kind: 'no-code', id: 85123 }, 'a competition linked by hand without its code');
+assert.equal(womLeftByDelete({ competition_id: null, pending: true, tried: false }).kind, 'waiting',
+  'a create request still out');
+assert.equal(womLeftByDelete({ competition_id: null, pending: false, tried: true }).kind, 'lost',
+  'a create request whose answer was lost');
+
+// The Delete button asks before it deletes a challenge, and shows the warning.
+const adminSrc = readFileSync(new URL('../src/components/Admin.jsx', import.meta.url), 'utf8');
+assert.match(adminSrc, /adminChallengeWom\(g\.id\), null, \{ refresh: \[\] \}/,
+  'the Delete button reads the WOM details before it asks');
+assert.match(adminSrc, /<ChallengeDeleteWarning/, 'and shows them in the dialog');
 
 console.log(`challenge selftest: ok (${WOM_METRICS.length} metrics, ${withArt.length} with art)`);

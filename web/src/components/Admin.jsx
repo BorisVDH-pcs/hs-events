@@ -38,6 +38,7 @@ import ChallengeNewGame from './challenge/ChallengeNewGame.jsx';
 import ChallengeEntries from './challenge/ChallengeEntries.jsx';
 import ChallengeLadder from './challenge/ChallengeLadder.jsx';
 import ChallengeWom from './challenge/ChallengeWom.jsx';
+import ChallengeDeleteWarning from './challenge/ChallengeDeleteWarning.jsx';
 import ChallengeCounts from './challenge/ChallengeCounts.jsx';
 import BoardBuilder from './BoardBuilder.jsx';
 import AdminOverview from './AdminOverview.jsx';
@@ -1255,14 +1256,35 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
                       // make the caller name the game rather than trusting a click.
                       // The dialog holds its confirm button disabled until the
                       // name matches, so there is no mismatch to report anymore.
+                      //
+                      // A challenge has no tiles, and something a board does
+                      // not: a competition on Wise Old Man that deleting here
+                      // leaves behind, with its only verification code deleted.
+                      // Asked for first, so the dialog can say so -- and if
+                      // that question fails, nothing is deleted.
+                      const challenge = isChallengeGame(g);
+                      let wom = null;
+                      if (challenge) {
+                        wom = await run(() => adminChallengeWom(g.id), null, { refresh: [] });
+                        if (!worked(wom)) return;
+                      }
                       if (!(await confirm(
-                        `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
-                        + 'every submission and claim, the roster and the feed.',
+                        challenge
+                          ? `Delete "${g.name}" and everything in it — every entry, figure and `
+                            + 'screenshot, and the feed.'
+                          : `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
+                            + 'every submission and claim, the roster and the feed.',
                         {
-                          title: 'Delete this game?',
+                          title: challenge ? 'Delete this event?' : 'Delete this game?',
                           confirmLabel: 'Delete it',
                           danger: true,
                           requireText: g.name,
+                          details: challenge ? (
+                            <ChallengeDeleteWarning
+                              wom={wom}
+                              onReveal={async () => (await adminChallengeWom(g.id, true))?.verification_code}
+                            />
+                          ) : null,
                         }
                       ))) return;
                       await run(() => adminDeleteGame(g.id), 'Game deleted.');

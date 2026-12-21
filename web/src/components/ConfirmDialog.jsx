@@ -22,6 +22,9 @@ import { createPortal } from 'react-dom';
  *
  *   if (!(await confirm('Lock in A1?'))) return;
  *
+ * `details` is anything the message cannot be as plain text -- the delete
+ * dialog uses it for a challenge's Wise Old Man competition.
+ *
  * `requireText` reproduces the type-the-name guard that game deletion used
  * window.prompt for. It is slightly stricter than the original: the confirm
  * button stays disabled until the text matches, rather than accepting anything
@@ -68,7 +71,7 @@ export function useConfirm() {
 }
 
 function ConfirmDialog({
-  message, title, confirmLabel, cancelLabel, danger, requireText,
+  message, details, title, confirmLabel, cancelLabel, danger, requireText,
   onConfirm, onCancel,
 }) {
   const [typed, setTyped] = useState('');
@@ -172,6 +175,9 @@ function ConfirmDialog({
       >
         <h3 id="confirm-title">{title ?? 'Are you sure?'}</h3>
         <p className="confirm-message">{message}</p>
+        {/* Anything more than a sentence: links, a button, a code. Beside the
+            message rather than inside it, because a <p> cannot hold a <div>. */}
+        {details && <div className="confirm-details">{details}</div>}
 
         {requireText && (
           <label className="confirm-typed">

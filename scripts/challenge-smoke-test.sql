@@ -45,6 +45,7 @@
 --   7. the clock: a team event that starts and ends itself, on standings it
 --      fetches first, summed per team over two things counted;
 --   8. an event that opens empty, and the repair when WOM never answers;
+--      deleting it, which a challenge moderator may do and a player may not;
 --   9. players reading the challenge tables directly.
 
 create function pg_temp.smoke_as(p_id uuid) returns void
@@ -839,6 +840,32 @@ begin
       format('select admin_challenge_wom_link(%L, 990004)', v_e), '%already has a Wise Old Man competition%');
     v_log := v_log || pg_temp.smoke_refused('...nor asked for',
       format('select admin_challenge_wom_retry(%L)', v_e), '%already has a Wise Old Man competition%');
+
+    -- Deleting. A moderator has the organiser's tools for their own modes,
+    -- deleting a game among them (20261025130000, lost on 2026-10-26 and put
+    -- back by 20261221120000).
+    perform pg_temp.smoke_as(v_ann);
+    v_log := v_log || pg_temp.smoke_refused('a player cannot delete an event',
+      format('select admin_delete_game(%L)', v_e), '%not your game%');
+    perform pg_temp.smoke_as(v_bmod);
+    v_log := v_log || pg_temp.smoke_refused('nor can a bingo moderator',
+      format('select admin_delete_game(%L)', v_e), '%not your game%');
+
+    v_step := 'the challenge moderator deletes it, entries and all';
+    perform pg_temp.smoke_as(v_mod);
+    perform admin_delete_game(v_e);
+    select count(*) into n from games where id = v_e;
+    select count(*) into n2 from challenge_entries where game_id = v_e;
+    select count(*) into n3 from challenge_wom where game_id = v_e;
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 0 and n2 = 0 and n3 = 0,
+               n || ' game, ' || n2 || ' entries, ' || n3 || ' competition rows left');
+
+    -- What the console's delete dialog warns about: nothing is sent, so the
+    -- competition stays on wiseoldman.net, and its code went with the row.
+    v_step := 'deleting sends nothing to WOM: the competition is left there';
+    select count(*) into n from net.http_request_queue
+     where url like '%/competitions/990003%';
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 0, n || ' requests about it');
 
     -- ========================================================
     -- 9. The tables themselves

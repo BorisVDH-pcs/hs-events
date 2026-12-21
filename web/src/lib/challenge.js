@@ -469,6 +469,31 @@ export function womCompetitionUrl(id, page = null) {
 }
 
 /**
+ * What deleting a challenge would leave behind on Wise Old Man, from
+ * `adminChallengeWom` (without the code). Null when there is nothing there.
+ *
+ * Deleting an event here deletes nothing on WOM, and `challenge_wom` goes with
+ * the game -- the verification code with it, which WOM issues once. So:
+ *
+ *   code      a competition we hold the code for: the last moment it can still
+ *             be deleted on WOM is before this event is deleted here.
+ *   no-code   a competition linked by hand without its code: nothing is lost,
+ *             it could never have been deleted from here anyway.
+ *   waiting   a create request still unanswered: WOM may be making one now.
+ *   lost      a create request whose answer never came (the Test TFA case):
+ *             WOM may have made one that this site never heard of.
+ */
+export function womLeftByDelete(wom) {
+  if (!wom) return null;
+  if (wom.competition_id) {
+    return { kind: wom.has_code === false ? 'no-code' : 'code', id: wom.competition_id };
+  }
+  if (wom.pending) return { kind: 'waiting', id: null };
+  if (wom.tried) return { kind: 'lost', id: null };
+  return null;
+}
+
+/**
  * The feed lines a challenge writes, worded here rather than in EventFeed.
  *
  * Same hand-off snakes and territory use: answer null for anything that is not
