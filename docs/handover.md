@@ -290,6 +290,17 @@ on a phone and a claim costs one of the team's active slots until it is fired.
 Push to `main` → GitHub Actions builds → Pages. Source is set to **"GitHub
 Actions"**.
 
+**The deploy waits for the database.** `db-push.yml` starts on the same push
+when it changes `supabase/migrations`, runs the database test, then migrates,
+which takes a couple of minutes. Before 2026-12-21 the two never waited for
+each other, so the new console could go live calling functions the database did
+not have yet. `deploy.yml`'s "Wait for database migrations" job
+(`scripts/wait-for-migrations.sh`) now holds the publish until no migration run
+on `main` is still going, and refuses it if the latest one failed. A failed
+migration run on `main` therefore blocks every deploy until it is re-run or
+fixed, so the frontend never runs ahead of its database. Migration runs started
+by hand on another branch are not waited for.
+
 **No repo secrets are needed.** The Supabase URL and publishable key live in
 `web/.env.production`, committed on purpose: Vite inlines every `VITE_*` var into
 the public bundle, so they are public the moment the site is served regardless.
