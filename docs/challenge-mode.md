@@ -352,6 +352,10 @@ Done:
   that function answers in one call because every other mode is a board, and
   teaching it a fourth shape would mean editing a shared function for the one
   mode that has nothing in common with the others.
+- `scripts/challenge-smoke-test.sql` runs three events through the real
+  functions as throwaway accounts and rolls everything back, Wise Old Man's
+  replies included: they are written into `net._http_response` by hand, and
+  nothing it queues for WOM is ever sent, because nothing commits.
 
 Still to come:
 
