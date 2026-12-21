@@ -300,18 +300,53 @@ no stored choice, so sorting the whole list by date would move every player
 off the bingo they are playing the moment an organiser creates next week's
 event.
 
-## Deleting one orphans its competition
+## Deleting one deletes its competition
 
-**Deleting a challenge here does not delete it on WOM.** `admin_delete_game` is
-`delete from games`, `challenge_wom` is `on delete cascade`, and the
-verification code goes with it — so the competition stays on wiseoldman.net
-and nobody on this side can ever delete it again. WOM issue that code once.
+**Deleting a challenge here deletes its competition on WOM too**, when this
+site holds the verification code (`20261221130000_wom_delete_with_game.sql`).
+`admin_delete_game` queues `DELETE /competitions/:id` with the code in the
+body, then deletes the game, in one transaction; pg_net sends nothing until
+that commits. WOM issue the code once, and before this it went with the game
+by cascade, so a deleted event left a competition nobody could ever delete.
 
-So: delete the competition on WOM **first**, and the event here second. The
-console's delete dialog now says so for a challenge (`ChallengeDeleteWarning`),
-with a link to the competition and the code behind a Show it button, the same
-as on the Track pane. It also says when there is nothing to lose: a competition
-linked without its code, or a create request that is still out or was lost.
+The console's delete dialog says what will happen (`ChallengeDeleteWarning`):
+the competition goes too, with a link to it; or, for a competition linked
+without its code or a create request that is still out or was lost, what stays
+behind on wiseoldman.net and why.
+
+WOM answers after the dialog has closed, so the answer has a card of its own:
+**Wise Old Man deletes**, on the Games pane, for whoever runs challenges
+(`WomDeletions.jsx`). Each request is a row in `challenge_wom_deletions`, which
+is not tied to `games` and so outlives the event, and `admin_wom_deletions()`
+reads WOM's reply out of `net._http_response` into it:
+
+| WOM answers | Shown as | The code |
+| --- | --- | --- |
+| 2xx | Deleted | dropped |
+| 404 | Already gone | dropped |
+| anything else, with WOM's message | Refused | kept: Try again, Show code, Set aside |
+| no reply, a timeout, or nothing within pg_net's six hours | No answer | kept: the same three |
+
+A refused or unanswered delete stays on the card until somebody tries again or
+sets it aside (deleted by hand on wiseoldman.net, or to be kept there after
+all); setting it aside drops the code. The rest drop off after a day. The card
+reads again every few seconds while an answer is due, then once a minute.
+
+WOM's real answers were checked on 2026-12-21 with one throwaway competition,
+made for the check and deleted by it: the right code gets 200, then 404 to a
+GET and to the same delete again; a wrong code gets **403**
+`INCORRECT_VERIFICATION_CODE`; no body gets 400. The migration's header has
+them in full. pg_net's half was checked on the local stack against a stand-in
+for WOM: it does send the body with a `DELETE`, and those answers come back as
+Deleted, Refused and Already gone, and an unreachable server as No answer.
+`scripts/challenge-smoke-test.sql` (section 8b) checks the rest with replies
+written into `net._http_response` by hand.
+
+Ending a challenge deletes nothing: the competition is the public record of
+the result. There is no "keep it on WOM" choice when deleting; Set aside is the
+way to leave one there after a refusal.
+
+### Why it was taken out once, and why that proved nothing
 
 This was automated in `20261026170000` and taken back out in `20261026180000`,
 because it did not work. "Test TFA" was deleted on 2026-10-26, the game went,
@@ -325,11 +360,8 @@ code was in the reply nobody heard. So this site never had the code. With no
 `challenge_wom` row nothing was sent; with one linked by hand, the code was
 empty and WOM refuses a delete without one. Either way the competition looks
 exactly as it did, and an untouched `updatedAt` cannot tell "nothing arrived"
-from "arrived and was refused". The automatic delete has never been tried on a
-competition this site held the code for. Anyone picking it up again wants the
-scripts in that first commit, a record of each delete request and WOM's answer
-that outlives the game, and one real run against WOM on a throwaway
-competition.
+from "arrived and was refused". That version kept nothing it could check;
+`challenge_wom_deletions` is the part it was missing.
 
 Those two migrations had a second effect, found on 2026-12-21: each rewrote
 `admin_delete_game` from the 0006 copy, which says "Admins only", and so undid

@@ -692,6 +692,9 @@ export function adminNewGame({ name, mode, teams: names, gridSize = 10, endsAt =
 
 export function adminDeleteGame(id) {
   const i = games.findIndex((g) => g.id === id);
+  // A challenge with a competition and its code asks WOM to delete it too,
+  // the way admin_delete_game does since 20261221130000.
+  if (i >= 0) womAsk(id, games[i].name);
   if (i >= 0) games.splice(i, 1);
   teamsOf(id).forEach((t) => removeTeam(t.id));
   delete tilesByGame[id];
@@ -1286,5 +1289,75 @@ export function adminSetModeratorModes(profileId, modes) {
   // would actually meet rather than quietly accepting it.
   if (p.is_admin) return fail('That account is an admin, which already covers every mode');
   grants.set(profileId, [...new Set(modes ?? [])]);
+  return wait(null);
+}
+
+// ---- Wise Old Man deletes (20261221130000) --------------------------------
+//
+// Deleting a challenge that has a competition and its code sends WOM a delete.
+// Here WOM "answers" a couple of seconds later, so the card's polling can be
+// watched turning Waiting into Deleted. admin-main.jsx says which game has
+// which competition (`competitionOf`) and how WOM answers a new delete
+// (`answer`, `?wom=refused`); a retry is always answered with a delete, so a
+// refusal can be worked through to the end.
+export const previewWom = { competitionOf: {}, deletions: [], answer: 'deleted' };
+let womRequest = 1000;
+
+function womAnswerLater(row, answer) {
+  setTimeout(() => {
+    const refused = answer === 'refused';
+    Object.assign(row, {
+      answered_at: now(),
+      status_code: refused ? 403 : 200,
+      outcome: refused ? 'refused' : 'deleted',
+      detail: refused ? 'Incorrect verification code' : null,
+      has_code: refused,
+    });
+  }, 2500);
+}
+
+function womAsk(gameId, name) {
+  const competition = previewWom.competitionOf[gameId];
+  if (!competition) return;
+  const row = {
+    request_id: ++womRequest, competition_id: competition, game_name: name,
+    requested_at: now(), requested_by: 'You', attempts: 1,
+    answered_at: null, status_code: null, outcome: null, detail: null, has_code: true,
+  };
+  previewWom.deletions.unshift(row);
+  womAnswerLater(row, previewWom.answer);
+}
+
+const womRow = (requestId) => previewWom.deletions.find((r) => r.request_id === requestId && !r.set_aside);
+
+export const adminWomDeletions = counted('admin_wom_deletions', () => wait(
+  previewWom.deletions.filter((r) => !r.set_aside).map((r) => ({ ...r }))));
+
+export function adminWomDeletionCode(requestId) {
+  const r = womRow(requestId);
+  if (!r) return fail('No such delete');
+  return wait(r.has_code ? 'HS-PREVIEW-0000' : null);
+}
+
+export function adminWomDeletionRetry(requestId) {
+  const r = womRow(requestId);
+  if (!r) return fail('No such delete');
+  if (r.outcome === 'deleted' || r.outcome === 'already_gone') {
+    return fail('That competition is already gone from Wise Old Man');
+  }
+  if (r.outcome === null) return fail('Wise Old Man has not answered that one yet');
+  if (!r.has_code) return fail('There is no code left to send');
+  Object.assign(r, {
+    request_id: ++womRequest, requested_at: now(), requested_by: 'You',
+    attempts: r.attempts + 1, answered_at: null, status_code: null, outcome: null, detail: null,
+  });
+  womAnswerLater(r, 'deleted');
+  return wait(r.request_id);
+}
+
+export function adminWomDeletionSetAside(requestId) {
+  const r = womRow(requestId);
+  if (!r) return fail('No such delete');
+  Object.assign(r, { set_aside: true, has_code: false });
   return wait(null);
 }

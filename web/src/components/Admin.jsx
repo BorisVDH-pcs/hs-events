@@ -39,6 +39,7 @@ import ChallengeEntries from './challenge/ChallengeEntries.jsx';
 import ChallengeLadder from './challenge/ChallengeLadder.jsx';
 import ChallengeWom from './challenge/ChallengeWom.jsx';
 import ChallengeDeleteWarning from './challenge/ChallengeDeleteWarning.jsx';
+import WomDeletions from './challenge/WomDeletions.jsx';
 import ChallengeCounts from './challenge/ChallengeCounts.jsx';
 import BoardBuilder from './BoardBuilder.jsx';
 import AdminOverview from './AdminOverview.jsx';
@@ -52,6 +53,7 @@ import PlayerAccountsDialog from './PlayerAccountsDialog.jsx';
 import CardHead from './CardHead.jsx';
 import BuyInReview, { BuyInSettings } from './BuyInAdmin.jsx';
 import { buyinTotals, gp } from '../lib/buyin.js';
+import { womLeftByDelete } from '../lib/challenge.js';
 import { Pick, PickChip, PickSet } from './Pick.jsx';
 import DateTimeField from './DateTimeField.jsx';
 import TileSuggestionReview from './TileSuggestionReview.jsx';
@@ -343,6 +345,9 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  // Bumped after a delete that asked WOM to delete a competition, so the
+  // WomDeletions card reads its list again at once.
+  const [womDeletionsKey, setWomDeletionsKey] = useState(0);
   const [confirm, confirmDialog] = useConfirm();
   const errorRef = useRef(null);
 
@@ -1258,10 +1263,11 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
                       // name matches, so there is no mismatch to report anymore.
                       //
                       // A challenge has no tiles, and something a board does
-                      // not: a competition on Wise Old Man that deleting here
-                      // leaves behind, with its only verification code deleted.
-                      // Asked for first, so the dialog can say so -- and if
-                      // that question fails, nothing is deleted.
+                      // not: a competition on Wise Old Man, which goes too when
+                      // its code is on record (20261221130000) and stays
+                      // behind when it is not. Asked for first, so the dialog
+                      // can say which -- and if that question fails, nothing
+                      // is deleted.
                       const challenge = isChallengeGame(g);
                       let wom = null;
                       if (challenge) {
@@ -1279,15 +1285,21 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
                           confirmLabel: 'Delete it',
                           danger: true,
                           requireText: g.name,
-                          details: challenge ? (
-                            <ChallengeDeleteWarning
-                              wom={wom}
-                              onReveal={async () => (await adminChallengeWom(g.id, true))?.verification_code}
-                            />
-                          ) : null,
+                          details: challenge ? <ChallengeDeleteWarning wom={wom} /> : null,
                         }
                       ))) return;
-                      await run(() => adminDeleteGame(g.id), 'Game deleted.');
+                      // WOM answers after this returns, so its answer is the
+                      // WomDeletions card's to show, not this notice's.
+                      const asked = womLeftByDelete(wom)?.kind === 'code' ? wom.competition_id : null;
+                      const deleted = await run(
+                        () => adminDeleteGame(g.id),
+                        asked
+                          ? `Event deleted. Wise Old Man has been asked to delete competition ${asked}; `
+                            + 'its answer shows under Wise Old Man deletes.'
+                          : 'Game deleted.',
+                      );
+                      if (!worked(deleted)) return;
+                      if (asked) setWomDeletionsKey((k) => k + 1);
                       if (gameId === g.id) { setGameId(null); setPane('games'); }
                     }}
                   >
@@ -1299,6 +1311,10 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
           })}
         </ul>
       </section>
+
+      {(isAdmin || modes.includes('challenge')) && (
+        <WomDeletions refreshKey={womDeletionsKey} confirm={confirm} />
+      )}
       </>}
 
       {activePane === 'suggestions' && (

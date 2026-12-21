@@ -469,16 +469,16 @@ export function womCompetitionUrl(id, page = null) {
 }
 
 /**
- * What deleting a challenge would leave behind on Wise Old Man, from
- * `adminChallengeWom` (without the code). Null when there is nothing there.
+ * What deleting a challenge does on Wise Old Man, from `adminChallengeWom`
+ * (without the code). Null when there is nothing there.
  *
- * Deleting an event here deletes nothing on WOM, and `challenge_wom` goes with
- * the game -- the verification code with it, which WOM issues once. So:
+ * Only a competition whose code this site holds can be deleted with the event
+ * (20261221130000); the code is what WOM asks for, and it issues it once. So:
  *
- *   code      a competition we hold the code for: the last moment it can still
- *             be deleted on WOM is before this event is deleted here.
- *   no-code   a competition linked by hand without its code: nothing is lost,
- *             it could never have been deleted from here anyway.
+ *   code      a competition we hold the code for: deleting the event sends
+ *             WOM the delete, and WomDeletions.jsx shows its answer.
+ *   no-code   a competition linked by hand without its code: it stays, as it
+ *             always would have -- there is nothing to send.
  *   waiting   a create request still unanswered: WOM may be making one now.
  *   lost      a create request whose answer never came (the Test TFA case):
  *             WOM may have made one that this site never heard of.
@@ -491,6 +491,49 @@ export function womLeftByDelete(wom) {
   if (wom.pending) return { kind: 'waiting', id: null };
   if (wom.tried) return { kind: 'lost', id: null };
   return null;
+}
+
+/**
+ * One delete request sent to Wise Old Man, as the console shows it
+ * (admin_wom_deletions, 20261221130000).
+ *
+ * `label`/`tone` are the pill. `open` is whether something is still to be
+ * done about it: a refusal or a missing answer leaves the competition on
+ * wiseoldman.net, so those rows keep their buttons until somebody tries again
+ * or sets them aside. `retry` and `reveal` need the code, which is dropped the
+ * moment WOM confirms the competition is gone.
+ *
+ * `poll` is how soon to read again while WOM has not answered: quickly for the
+ * first two minutes, when an answer is expected, then once a minute -- a
+ * request pg_net never managed to send would otherwise be asked about every
+ * few seconds for the six hours it takes to be called unanswered.
+ */
+export function womDeletionState(row, now = Date.now()) {
+  const outcome = row?.outcome ?? null;
+  const hasCode = row?.has_code === true;
+  if (outcome === null) {
+    const age = now - Date.parse(row?.requested_at ?? 0);
+    return {
+      label: 'Waiting', tone: 'pending', open: false, retry: false, reveal: false,
+      poll: age < 120000 ? 4000 : 60000,
+    };
+  }
+  if (outcome === 'deleted' || outcome === 'already_gone') {
+    return {
+      label: outcome === 'deleted' ? 'Deleted' : 'Already gone',
+      tone: 'active', open: false, retry: false, reveal: false, poll: null,
+    };
+  }
+  return {
+    label: outcome === 'refused' ? 'Refused' : 'No answer',
+    tone: 'refused', open: true, retry: hasCode, reveal: hasCode, poll: null,
+  };
+}
+
+/** How soon to read the list again, or null when nothing is outstanding. */
+export function womDeletionsPoll(rows, now = Date.now()) {
+  const waits = (rows ?? []).map((r) => womDeletionState(r, now).poll).filter(Boolean);
+  return waits.length ? Math.min(...waits) : null;
 }
 
 /**

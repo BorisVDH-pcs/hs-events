@@ -46,6 +46,8 @@
 --      fetches first, summed per team over two things counted;
 --   8. an event that opens empty, and the repair when WOM never answers;
 --      deleting it, which a challenge moderator may do and a player may not;
+--   8b. deleting an event deleting its competition on WOM: the request, WOM
+--      refusing, trying again, WOM confirming, no answer, setting it aside;
 --   9. players reading the challenge tables directly.
 
 create function pg_temp.smoke_as(p_id uuid) returns void
@@ -860,12 +862,110 @@ begin
     v_log := v_log || pg_temp.smoke_line(v_step, n = 0 and n2 = 0 and n3 = 0,
                n || ' game, ' || n2 || ' entries, ' || n3 || ' competition rows left');
 
-    -- What the console's delete dialog warns about: nothing is sent, so the
-    -- competition stays on wiseoldman.net, and its code went with the row.
-    v_step := 'deleting sends nothing to WOM: the competition is left there';
+    -- Empty's competition was linked by hand without its code, so there is
+    -- nothing WOM would accept: nothing is sent, and the dialog says so.
+    v_step := 'a competition linked without its code is left alone: nothing is sent';
     select count(*) into n from net.http_request_queue
      where url like '%/competitions/990003%';
-    v_log := v_log || pg_temp.smoke_line(v_step, n = 0, n || ' requests about it');
+    select count(*) into n2 from challenge_wom_deletions where competition_id = 990003;
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 0 and n2 = 0,
+               n || ' requests, ' || n2 || ' deletes recorded');
+
+    -- ========================================================
+    -- 8b. Deleting takes the competition off Wise Old Man
+    -- ========================================================
+    perform pg_temp.smoke_as(v_ann);
+    v_log := v_log || pg_temp.smoke_refused('a player cannot see what was sent to WOM to delete',
+      'select admin_wom_deletions()', '%not a mode you run%');
+    perform pg_temp.smoke_as(v_bmod);
+    v_log := v_log || pg_temp.smoke_refused('nor can a bingo moderator',
+      'select admin_wom_deletions()', '%not a mode you run%');
+
+    v_step := 'deleting Zulrah asks WOM to delete its competition, with the code -- queued, not sent';
+    perform pg_temp.smoke_as(v_mod);
+    perform admin_delete_game(v_h);
+    select request_id into rq from challenge_wom_deletions where competition_id = 990002;
+    q := pg_temp.queued(rq);
+    select count(*) into n from games where id = v_h;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               q ->> 'method' = 'DELETE'
+               and q ->> 'url' = challenge_wom_base() || '/competitions/990002'
+               and q -> 'body' = '{"verificationCode": "444-555-666"}' and n = 0,
+               coalesce(q ->> 'method', '?') || ' ' || coalesce(q ->> 'url', 'nothing queued')
+               || ', event rows left: ' || n);
+
+    v_step := 'the organiser sees it waiting for WOM, without the code';
+    select x into j from jsonb_array_elements(admin_wom_deletions()) as x
+     where (x ->> 'competition_id')::bigint = 990002;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               j is not null and j ->> 'outcome' is null and j ->> 'game_name' = 'Smoke Zulrah'
+               and j ->> 'requested_by' = 'Smoke Moderator' and (j ->> 'has_code')::boolean
+               and j::text not like '%444-555-666%',
+               coalesce(j ->> 'game_name', 'not listed') || ', outcome ' || coalesce(j ->> 'outcome', 'waiting'));
+
+    v_step := 'WOM refusing is shown with its reason, and the code is kept for another go';
+    -- WOM's real answer to a wrong code (20261221130000 has the others).
+    perform pg_temp.wom_reply(rq, 403,
+      '{"code": "INCORRECT_VERIFICATION_CODE", "message": "Incorrect verification code"}');
+    select x into j from jsonb_array_elements(admin_wom_deletions()) as x
+     where (x ->> 'competition_id')::bigint = 990002;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               j ->> 'outcome' = 'refused' and j ->> 'detail' = 'Incorrect verification code'
+               and (j ->> 'status_code')::int = 403
+               and admin_wom_deletion_code(rq) = '444-555-666',
+               coalesce(j ->> 'outcome', '?') || ': ' || coalesce(j ->> 'detail', ''));
+
+    perform pg_temp.smoke_as(v_ann);
+    v_log := v_log || pg_temp.smoke_refused('a player cannot read the kept code',
+      format('select admin_wom_deletion_code(%s)', rq), '%not a mode you run%');
+    v_log := v_log || pg_temp.smoke_refused('nor ask WOM again',
+      format('select admin_wom_deletion_retry(%s)', rq), '%not a mode you run%');
+
+    v_step := 'trying again sends the same delete again';
+    perform pg_temp.smoke_as(v_mod);
+    rq2 := admin_wom_deletion_retry(rq);
+    q := pg_temp.queued(rq2);
+    select attempts into n from challenge_wom_deletions where request_id = rq2;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               rq2 <> rq and q ->> 'method' = 'DELETE'
+               and q -> 'body' = '{"verificationCode": "444-555-666"}' and n = 2,
+               coalesce(q ->> 'method', '?') || ', attempt ' || coalesce(n::text, '?'));
+
+    v_log := v_log || pg_temp.smoke_refused('not again while WOM has not answered',
+      format('select admin_wom_deletion_retry(%s)', rq2), '%not answered%');
+
+    v_step := 'WOM confirming clears the code: there is nothing left for it to open';
+    perform pg_temp.wom_reply(rq2, 200,
+      '{"message": "Successfully deleted competition: Smoke Zulrah"}');
+    select x into j from jsonb_array_elements(admin_wom_deletions()) as x
+     where (x ->> 'competition_id')::bigint = 990002;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               j ->> 'outcome' = 'deleted' and not (j ->> 'has_code')::boolean
+               and admin_wom_deletion_code(rq2) is null,
+               coalesce(j ->> 'outcome', '?') || ', code kept: ' || coalesce(j ->> 'has_code', '?'));
+    v_log := v_log || pg_temp.smoke_refused('a deleted competition is not deleted twice',
+      format('select admin_wom_deletion_retry(%s)', rq2), '%already gone%');
+
+    v_step := 'no answer at all is shown as such, and the code is kept';
+    perform admin_delete_game(v_l);
+    select request_id into rq from challenge_wom_deletions where competition_id = 990001;
+    insert into net._http_response (id, timed_out, error_msg)
+    values (rq, true, 'Timeout of 30000 ms reached');
+    select x into j from jsonb_array_elements(admin_wom_deletions()) as x
+     where (x ->> 'competition_id')::bigint = 990001;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               j ->> 'outcome' = 'no_answer' and (j ->> 'has_code')::boolean
+               and j ->> 'detail' like 'Timeout%',
+               coalesce(j ->> 'outcome', '?') || ': ' || coalesce(j ->> 'detail', ''));
+
+    v_step := 'setting it aside drops the code and takes it off the list';
+    perform admin_wom_deletion_set_aside(rq);
+    select count(*) into n from jsonb_array_elements(admin_wom_deletions()) as x
+     where (x ->> 'competition_id')::bigint = 990001;
+    select count(*) into n2 from challenge_wom_deletions
+     where request_id = rq and verification_code is not null;
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 0 and n2 = 0,
+               n || ' listed, ' || n2 || ' codes kept');
 
     -- ========================================================
     -- 9. The tables themselves
@@ -877,14 +977,16 @@ begin
     select string_agg(t || ': ' || pg_temp.peek('authenticated', 'select count(*) from public.' || t), ', ')
       into s
       from unnest(array['challenge_setup', 'challenge_entries', 'challenge_entry_accounts',
-                        'challenge_evidence', 'challenge_wom', 'challenge_fetch_log']) as t;
+                        'challenge_evidence', 'challenge_wom', 'challenge_fetch_log',
+                        'challenge_wom_deletions']) as t;
     v_log := v_log || pg_temp.smoke_line(v_step, s !~ '[1-9][0-9]* rows', s);
 
     v_step := 'nor does a signed-out visitor, and their event list is empty';
     perform pg_temp.smoke_signed_out();
     select string_agg(t || ': ' || pg_temp.peek('anon', 'select count(*) from public.' || t), ', ')
       into s
-      from unnest(array['challenge_setup', 'challenge_entries', 'challenge_wom']) as t;
+      from unnest(array['challenge_setup', 'challenge_entries', 'challenge_wom',
+                        'challenge_wom_deletions']) as t;
     v_log := v_log || pg_temp.smoke_line(v_step, s !~ '[1-9][0-9]* rows' and challenge_list() = '[]',
                s || '; list ' || challenge_list()::text);
 
