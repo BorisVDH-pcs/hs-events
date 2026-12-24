@@ -37,7 +37,7 @@ export default function AdminNav({ groups, group, sections, games, game, onOpenG
         {switcher}
         {groups.map((g) => (
           <section key={g.key}>
-            <h2>{g.label}</h2>
+            <h2><Icon name={g.key} size={18} />{g.label}</h2>
             <ul>
               {g.pages.map((p) => (
                 <li key={p.key}>
@@ -72,12 +72,7 @@ export default function AdminNav({ groups, group, sections, games, game, onOpenG
             onClick={s.go}
           >
             <span className="console-bar-icon">
-              <svg
-                width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-              >
-                {ICONS[s.key]}
-              </svg>
+              <Icon name={s.key} />
               <Count n={s.badge} />
             </span>
             {s.label}
@@ -85,6 +80,17 @@ export default function AdminNav({ groups, group, sections, games, game, onOpenG
         ))}
       </nav>
     </>
+  );
+}
+
+function Icon({ name, size = 24 }) {
+  return (
+    <svg
+      width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+    >
+      {ICONS[name]}
+    </svg>
   );
 }
 

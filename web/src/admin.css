@@ -86,11 +86,19 @@
   padding-right: var(--s-4);
   border-right: 1px solid var(--hairline);
 }
-.console-side h2 { margin: 0 0 var(--s-1); padding: 0 .7rem; }
+/* Section headings, not pages: gold with an icon, ruled off from the group
+   above, and the pages set in under the heading's text. */
+.console-side section { padding-top: var(--s-3); border-top: 1px solid var(--hairline); }
+.console-side h2 {
+  display: flex; align-items: center; gap: .5rem;
+  margin: 0 0 var(--s-2); padding: 0 .7rem;
+  color: var(--gold); font-size: var(--t-body); font-weight: 700; letter-spacing: 0; text-transform: none;
+}
+.console-side h2 svg { flex: none; }
 .console-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .console-side li button {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
-  width: 100%; min-height: 36px; padding: var(--s-1) .7rem;
+  width: 100%; min-height: 36px; padding: var(--s-1) .7rem var(--s-1) calc(1.2rem + 18px);
   border-radius: var(--r-sm); background: none;
   color: var(--label-2); font-size: var(--t-subhead); font-weight: 500; text-align: left;
 }
