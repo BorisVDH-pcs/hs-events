@@ -78,17 +78,20 @@ it begin.
 
 The console is the same whichever kind of event you are running.
 
-- **Games** creates one and picks its kind.
-- **Configure** holds the board builder, the teams, the roster and the Discord
+- **Events** lists them all, and **New event** creates one and picks its kind.
+- **Set up** holds an event's overview, its board, its teams and the Discord
   webhooks. A setup checklist tells you what is still missing — two teams with
   placed fleets for battleships, a full card and a player on every team for
   bingo, tasks on every place for territory — and the Start button waits until
   the list is clear.
-- **Track** shows the live boards, the evidence log and, for a challenge, the
+- **Run** shows the live boards, the evidence log and, for a challenge, the
   ladder with the figures behind it.
 - **Suggestions** is the queue of tiles players have proposed.
 - **Accounts** creates players, resets a password, and hands out moderator
   rights.
+
+On a laptop every page is in one list down the side. On a phone the groups are a
+bar at the bottom and the open group's pages a row at the top.
 
 A **moderator** is given one or more kinds of event to run. They can do
 everything an organiser does within those, and nothing outside them: see

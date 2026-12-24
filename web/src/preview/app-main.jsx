@@ -22,6 +22,7 @@ import { preview, previewGames, previewSignups } from './stub-supabase.js';
 import { previewBoardGames, tableFixtures } from './stub-admin.js';
 import { seedBuyins } from './buyin-fixtures.js';
 import '../styles.css';
+import '../admin.css';
 import '../seasons.css';
 import '../lib/season.js';
 

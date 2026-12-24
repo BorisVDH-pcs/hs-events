@@ -44,7 +44,9 @@ import ChallengeCounts from './challenge/ChallengeCounts.jsx';
 import BoardBuilder from './BoardBuilder.jsx';
 import AdminOverview from './AdminOverview.jsx';
 import BingoOverview from './bingo/BingoOverview.jsx';
-import TeamNameEditor from './TeamNameEditor.jsx';
+import AdminNav from './AdminNav.jsx';
+import AdminTeams from './AdminTeams.jsx';
+import MoreMenu from './MoreMenu.jsx';
 import EvidenceReview from './EvidenceReview.jsx';
 import PetJarReview from './PetJarReview.jsx';
 import AnnounceCard from './AnnounceCard.jsx';
@@ -76,7 +78,7 @@ const STEP_HINT = {
   // AdminOverview is read-only. So the way past an absent captain is to hand
   // the role to someone who is there, not to do it for them.
   placement: 'Each team’s captain places their fleet, then start the game. '
-           + 'If a captain is unavailable, pass the role to another player in Roster.',
+           + 'If a captain is unavailable, pass the role to another player under Teams.',
   active:    'The game is running.',
   finished:  'This game is over.',
 };
@@ -134,7 +136,7 @@ const CHALLENGE_STEP_HINT = {
            + 'start time.',
   placement: 'Sign-ups are open. With a start time it opens itself then.',
   active:    'The event is running, and settles itself when the end time comes. Check the numbers '
-           + 'and the screenshots behind them in Track.',
+           + 'and the screenshots behind them under Run.',
   finished:  'This event is over.',
 };
 
@@ -284,7 +286,8 @@ function dealShortfall(r) {
 // isAdmin and modes come from App: an admin gets the whole console, a
 // moderator the games of the modes they run. Hiding a pane is a courtesy,
 // not a lock -- the database refuses the call either way.
-export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {}) {
+// headerSlot: a place in the site header, where a phone's event switcher goes.
+export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, headerSlot = null } = {}) {
   const [games, setGames] = useState([]);
   const [teams, setTeams] = useState([]);
   const [profiles, setProfiles] = useState([]);
@@ -336,6 +339,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
   // Which section is on screen. The console used to be one long scroll of eight
   // cards, so finding Roster meant paging past the whole board overview.
   const [pane, setPane] = useState('games');
+  // "New event" is a button over the list until it is pressed.
+  const [creating, setCreating] = useState(false);
   // Configure's sub-tab per game id (see CONFIG_TABS), so coming back to a
   // game opens where you were working on it.
   const [configTabs, setConfigTabs] = useState(() => readTabMemory(CONFIG_TABS_KEY));
@@ -878,7 +883,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
       detail: challengeUnassigned
         ? `${challengeUnassigned} with no team`
         : `${gameTeams.length} team${gameTeams.length === 1 ? '' : 's'}`,
-      fix: 'Put every entrant on a team in Track — the event will not start until they are all on one.',
+      fix: 'Put every entrant on a team under Run → Entries — the event will not start until they are all on one.',
     }] : []),
     {
       // Enforced, and the one thing a challenge cannot do without: the figures
@@ -945,7 +950,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
       fix: game.status === 'setup'
         ? 'Captains do this themselves once preparation is open.'
         : `Waiting on ${teamsWithoutFleet.map((t) => t.name).join(' and ') || 'the captains'}. `
-          + 'Only a captain can place a fleet — if theirs is away, pass the role on in Roster.',
+          + 'Only a captain can place a fleet — if theirs is away, pass the role on under Teams.',
     },
     {
       key: 'discord', label: 'Discord', required: false,
@@ -967,7 +972,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
       ok: Boolean(buyinNow) && buyinNow.players > 0 && buyinNow.paid >= buyinNow.players,
       detail: buyinNow ? `${gp(buyins.setup.amount)} · ${buyinNow.paid} of ${buyinNow.players} paid` : 'none',
       fix: !buyinNow ? 'Add one below if this event costs something to enter.'
-        : buyinNow.sent > 0 ? `${buyinNow.sent} waiting to be checked on Track → Buy-ins.`
+        : buyinNow.sent > 0 ? `${buyinNow.sent} waiting to be checked on Run → Buy-ins.`
           : 'Players pay from their own screen; nobody is stopped from playing.',
     });
   }
@@ -1000,7 +1005,10 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
 
   // Keep this badge in sync with the setup overview: it represents everything
   // still blocking the game, including fleets that captains place later.
-  const configureBadge = blocking.length;
+  // Only before the start: nothing on that list can hold up an event that is
+  // already running or over.
+  const settingUp = game?.status === 'setup' || game?.status === 'placement';
+  const configureBadge = settingUp ? blocking.length : 0;
 
   // Configure and Track are both about a chosen game, so with none chosen there
   // is nothing for them to show. Derived rather than corrected in an effect, so
@@ -1040,7 +1048,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
     });
   };
   // What still blocks the start, counted on the sub-tab where it gets fixed.
-  const configTabBadge = (key) => blocking.filter((c) => (CHECK_TAB[c.key] ?? 'game') === key).length;
+  const configTabBadge = (key) => (settingUp
+    ? blocking.filter((c) => (CHECK_TAB[c.key] ?? 'game') === key).length : 0);
 
   // Track's own tabs, remembered per game the same way Configure's are.
   const trackTabList = game
@@ -1068,61 +1077,211 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
     });
   };
 
-  const sections = [
-    {
-      key: 'games', label: 'Games', badge: 0, enabled: true,
-      hint: 'Create one, or pick one to work on',
+  // Every page change goes through here, so each one starts at its own top.
+  const goTo = (nextPane, tab) => {
+    if (tab && nextPane === 'configure') openConfigTab(tab);
+    if (tab && nextPane === 'track') openTrackTab(tab);
+    setPane(nextPane);
+    window.scrollTo({ top: 0 });
+  };
+  // Pressed in a menu: the last action's receipt is not about the page being
+  // opened, so it goes.
+  const visit = (nextPane, tab) => { setNotice(null); setError(null); goTo(nextPane, tab); };
+  const openGame = (g) => {
+    if (g.id !== gameId) setGameId(g.id);
+    visit('configure');
+  };
+  // A tick beside a page whose required steps are all met.
+  const configTabDone = (key) => {
+    const mine = checks.filter((c) => c.required && (CHECK_TAB[c.key] ?? 'game') === key);
+    return settingUp && mine.length > 0 && mine.every((c) => c.ok);
+  };
+  const waitingSuggestions = suggestions.filter((s) => s.status === 'pending').length;
+
+  // The console's pages, as AdminNav draws them. Configure and Track keep their
+  // names in the code; on screen they are "Set up" and "Run".
+  const navGroups = [
+    game && {
+      key: 'configure', label: 'Set up',
+      pages: configTabList.map((t) => ({
+        ...t, badge: configTabBadge(t.key), done: configTabDone(t.key),
+        on: activePane === 'configure' && configTab === t.key,
+        go: () => visit('configure', t.key),
+      })),
+    },
+    game && trackTabList.length > 0 && {
+      key: 'track', label: 'Run',
+      pages: trackTabList.map((t) => ({
+        ...t, badge: trackTabBadge(t.key),
+        on: activePane === 'track' && trackTab === t.key,
+        go: () => visit('track', t.key),
+      })),
     },
     {
-      key: 'configure', label: 'Configure', badge: configureBadge, enabled: Boolean(game),
-      hint: game ? 'Game, board, teams, Discord' : 'Pick a game first',
+      key: 'clan', label: 'Clan',
+      pages: [
+        { key: 'games', label: 'All events' },
+        { key: 'suggestions', label: 'Suggestions', badge: waitingSuggestions },
+        { key: 'accounts', label: 'Accounts' },
+      ].filter((p) => isAdmin || !ADMIN_ONLY_PANES.includes(p.key))
+        .map((p) => ({ ...p, on: activePane === p.key, go: () => visit(p.key) })),
+    },
+  ].filter(Boolean);
+  const inClan = ADMIN_ONLY_PANES.includes(activePane);
+  const navGroup = inClan ? 'clan' : activePane === 'games' ? null : activePane;
+  const navSections = [
+    { key: 'events', label: 'Events', on: activePane === 'games', go: () => visit('games') },
+    {
+      key: 'configure', label: 'Set up', badge: configureBadge, disabled: !game,
+      on: activePane === 'configure', go: () => visit('configure'),
     },
     {
-      key: 'track', label: 'Track', badge: buyinNow?.sent ?? 0, enabled: Boolean(game),
-      hint: game ? 'Boards and evidence' : 'Pick a game first',
+      key: 'track', label: 'Run', badge: buyinNow?.sent ?? 0, disabled: !game || trackTabList.length === 0,
+      on: activePane === 'track', go: () => visit('track'),
     },
-    {
-      key: 'suggestions', label: 'Suggestions',
-      badge: suggestions.filter((s) => s.status === 'pending').length, enabled: true,
-      hint: 'Tiles players want in the catalogue',
+    // Both of its pages are an admin's, so a moderator has no such button.
+    isAdmin && {
+      key: 'clan', label: 'Clan', badge: waitingSuggestions,
+      on: inClan, go: () => visit(inClan ? activePane : 'suggestions'),
     },
-    {
-      key: 'accounts', label: 'Accounts', badge: 0, enabled: true,
-      hint: 'Reset a player’s password',
-    },
-  ].filter((s) => isAdmin || !ADMIN_ONLY_PANES.includes(s.key));
+  ].filter(Boolean);
+
+  const runningFirst = (a, b) => (b.status === 'active') - (a.status === 'active');
+  const currentGames = games.filter((g) => g.status !== 'finished').sort(runningFirst);
+  const finishedGames = games.filter((g) => g.status === 'finished');
+  const runningCount = games.filter((g) => g.status === 'active').length;
+
+  const eventRow = (g) => {
+    const names = teams.filter((t) => t.game_id === g.id).map((t) => t.name);
+    const setup = challengeSetups[g.id];
+    const outstanding = readinessGaps(
+      g, readiness[g.id], teams, members, jumpsByGame[g.id], setup
+    );
+    // A challenge says who it is for and how many have signed up: a
+    // solo one never has teams, so "no teams" read like a fault. Falls
+    // back to the team names when challenge_list did not answer.
+    const who = isChallengeGame(g) && setup
+      ? [setup.solo ? 'Solo' : names.join(', '), `${setup.entrants} signed up`]
+        .filter(Boolean).join(' · ')
+      : names.join(g.mode === 'battleships' ? ' vs ' : ', ') || 'no teams';
+    // Deleting a game cannot be undone and is an admin's job, whoever runs the
+    // mode (20261224230000). The database refuses anybody else.
+    const remove = async () => {
+      // Deleting cascades to tiles, locked-in tiles and the event feed, so
+      // make the caller name the game rather than trusting a click.
+      // The dialog holds its confirm button disabled until the
+      // name matches, so there is no mismatch to report anymore.
+      //
+      // A challenge has no tiles, and something a board does
+      // not: a competition on Wise Old Man, which goes too when
+      // its code is on record (20261221130000) and stays
+      // behind when it is not. Asked for first, so the dialog
+      // can say which -- and if that question fails, nothing
+      // is deleted.
+      const challenge = isChallengeGame(g);
+      let wom = null;
+      if (challenge) {
+        wom = await run(() => adminChallengeWom(g.id), null, { refresh: [] });
+        if (!worked(wom)) return;
+      }
+      if (!(await confirm(
+        challenge
+          ? `Delete "${g.name}" and everything in it — every entry, figure and `
+            + 'screenshot, and the feed.'
+          : `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
+            + 'every submission and claim, the roster and the feed.',
+        {
+          title: challenge ? 'Delete this event?' : 'Delete this game?',
+          confirmLabel: 'Delete it',
+          danger: true,
+          requireText: g.name,
+          details: challenge ? <ChallengeDeleteWarning wom={wom} /> : null,
+        }
+      ))) return;
+      // WOM answers after this returns, so its answer is the
+      // WomDeletions card's to show, not this notice's.
+      const asked = womLeftByDelete(wom)?.kind === 'code' ? wom.competition_id : null;
+      const deleted = await run(
+        () => adminDeleteGame(g.id),
+        asked
+          ? `Event deleted. Wise Old Man has been asked to delete competition ${asked}; `
+            + 'its answer shows under Wise Old Man deletes.'
+          : 'Game deleted.',
+      );
+      if (!worked(deleted)) return;
+      if (asked) setWomDeletionsKey((k) => k + 1);
+      if (gameId === g.id) { setGameId(null); setPane('games'); }
+    };
+    return (
+      <li key={g.id} className={g.id === gameId ? 'on' : ''}>
+        <button type="button" className="event-open" onClick={() => openGame(g)}>
+          <span className="event-text">
+            <span className="event-name">
+              <strong>{g.name}</strong>{' '}
+              <span className={`pill ${g.status}`}>{statusLabel(g.status)}</span>
+              {isBingoGame(g) && (
+                <span className="pill mode-pill">Bingo · {g.grid_size}×{g.grid_size}</span>
+              )}
+              {isSnakesGame(g) && <span className="pill mode-pill">Snakes &amp; Ladders</span>}
+              {isTerritoryGame(g) && <span className="pill mode-pill">Territory</span>}
+              {isRegionsGame(g) && <span className="pill mode-pill">Region Bingo</span>}
+              {isChallengeGame(g) && <span className="pill mode-pill">Challenge</span>}
+              {g.hidden === true && (
+                <span className="pill" title="Only organisers, its roster and its sign-ups come across this game">
+                  Hidden
+                </span>
+              )}
+              {g.is_featured && (
+                <span className="pill" title="Unassigned players see this game's countdown">
+                  ★ Featured
+                </span>
+              )}
+            </span>
+            <span className="meta">
+              {who}
+              {/* Named, not counted: the words are what stop this being another
+                  thing to open. Only while a game can still be got ready. */}
+              {outstanding.length > 0 && (
+                <span className="game-gaps"> · needs {outstanding.join(', ')}</span>
+              )}
+            </span>
+          </span>
+          <span className="event-go" aria-hidden="true">Open</span>
+        </button>
+        <MoreMenu
+          label={`More for ${g.name}`}
+          title={g.name}
+          disabled={busy}
+          items={[
+            {
+              // The one thing an unassigned signup ever sees.
+              key: 'feature',
+              label: g.is_featured ? 'Stop featuring' : 'Feature',
+              note: g.is_featured ? null : 'Players without a team see its countdown',
+              onSelect: () => run(
+                () => adminSetFeaturedGame(g.is_featured ? null : g.id),
+                g.is_featured ? 'No game is featured now.' : `"${g.name}" is now featured.`
+              ),
+            },
+            isAdmin && { key: 'delete', label: 'Delete', danger: true, onSelect: remove },
+          ]}
+        />
+      </li>
+    );
+  };
 
   return (
     <div className="admin-split">
-      {/* Which section is on screen, and — once a game is open — which game every
-          section is talking about. Sticky, so that answer travels with you down
-          a long pane instead of scrolling off the top. */}
-      <nav className="admin-nav" aria-label="Admin sections">
-        {game && (
-          <div className="admin-nav-game">
-            <span className="admin-nav-game-name">{game.name}</span>
-            <span className={`pill ${game.status}`}>{statusLabel(game.status)}</span>
-          </div>
-        )}
-        <ul>
-          {sections.map((s) => (
-            <li key={s.key}>
-              <button
-                className={`admin-nav-item${activePane === s.key ? ' on' : ''}`}
-                aria-current={activePane === s.key ? 'page' : undefined}
-                disabled={!s.enabled}
-                onClick={() => setPane(s.key)}
-              >
-                <span className="admin-nav-label">
-                  {s.label}
-                  {s.badge > 0 && <span className="admin-nav-badge">{s.badge}</span>}
-                </span>
-                <span className="admin-nav-hint">{s.hint}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <AdminNav
+        groups={navGroups}
+        group={navGroup}
+        sections={navSections}
+        games={games}
+        game={game}
+        onOpenGame={openGame}
+        onAllGames={() => visit('games')}
+        headerSlot={headerSlot}
+      />
 
       <div className="admin">
       {/* Brought into view rather than left where it renders. The console is a
@@ -1145,179 +1304,67 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
       )}
 
       {activePane === 'games' && <>
-      <NewGame
-        busy={busy}
-        modeChoices={isAdmin ? MODES : MODES.filter((m) => modes.includes(m.key))}
-        onCreate={(payload) => {
-          const { name, mode, teams: teamList, gridSize, startsAt, endsAt, hidden } = payload;
-          return run(async () => {
-            // A challenge has its own creating call: admin_new_game refuses
-            // the mode and says so, because it has no room for a metric, a
-            // label, a unit or a ranking.
-            if (mode === 'challenge') return adminNewChallenge(payload);
-            // Battleships still goes through the call it always has; the new one
-            // delegates to it anyway, and this keeps a console ahead of its
-            // migration able to create the game it could create yesterday.
-            const id = mode === 'battleships'
-              ? await adminCreateGame(name, teamList[0], teamList[1])
-              : await adminNewGame({ name, mode, teams: teamList, gridSize, endsAt });
-            // Hidden first, before anything else is done to it: until this
-            // call the new game is on the sign-up list like any other.
-            if (id && hidden) await adminSetGameHidden(id, true);
-            if (id && startsAt) await adminSetStartTime(id, startsAt);
-            return id;
-          }, mode === 'challenge' ? 'Event created — sign-ups are open, and it opens itself at its start time.'
-            : mode === 'bingo' ? 'Bingo created. Fill its card next.'
-              : mode === 'snakes' ? 'Snakes and Ladders created. Place the snakes and ladders, then fill the board.'
-                : mode === 'territory' ? 'Territory created. Its places have no tasks yet — fill them on the Board tab.'
-                  : mode === 'regions' ? 'Region Bingo created. Give each region its tiles on the Board tab, then set their points.'
-                    : 'Game created. Add its tiles next.')
-            .then((id) => {
-              if (worked(id) && id) { setGameId(id); setPane('configure'); }
-              return id;
-            });
-        }}
-      />
-
       <section className="card">
-        <h2>Games</h2>
-        {games.length === 0 && <p className="muted">No games yet.</p>}
-        <ul className="game-list">
-          {games.map((g) => {
-            const names = teams.filter((t) => t.game_id === g.id).map((t) => t.name);
-            const setup = challengeSetups[g.id];
-            const outstanding = readinessGaps(
-              g, readiness[g.id], teams, members, jumpsByGame[g.id], setup
-            );
-            // A challenge says who it is for and how many have signed up: a
-            // solo one never has teams, so "no teams" read like a fault. Falls
-            // back to the team names when challenge_list did not answer.
-            const who = isChallengeGame(g) && setup
-              ? [setup.solo ? 'Solo' : names.join(', '), `${setup.entrants} signed up`]
-                .filter(Boolean).join(' · ')
-              : names.join(g.mode === 'battleships' ? ' vs ' : ', ') || 'no teams';
-            return (
-              <li key={g.id} className={g.id === gameId ? 'on' : ''}>
-                <div>
-                  <strong>{g.name}</strong>{' '}
-                  <span className={`pill ${g.status}`}>{statusLabel(g.status)}</span>
-                  {isBingoGame(g) && (
-                    <span className="pill mode-pill">Bingo · {g.grid_size}×{g.grid_size}</span>
-                  )}
-                  {isSnakesGame(g) && <span className="pill mode-pill">Snakes &amp; Ladders</span>}
-                  {isTerritoryGame(g) && <span className="pill mode-pill">Territory</span>}
-                  {isRegionsGame(g) && <span className="pill mode-pill">Region Bingo</span>}
-                  {isChallengeGame(g) && <span className="pill mode-pill">Challenge</span>}
-                  {g.hidden === true && (
-                    <span className="pill" title="Only organisers, its roster and its sign-ups come across this game">
-                      Hidden
-                    </span>
-                  )}
-                  {g.is_featured && (
-                    <span className="pill" title="Unassigned players see this game's countdown">
-                      ★ Featured
-                    </span>
-                  )}
-                  <div className="meta">
-                    {who}
-                    {/* Named, not counted. "3" would send you into the game to
-                        find out which three; the words are what stop the badge
-                        being another thing to open. Only while a game can
-                        still be got ready — once it is running the list has
-                        served its purpose. */}
-                    {outstanding.length > 0 && (
-                      <span className="game-gaps"> · needs {outstanding.join(', ')}</span>
-                    )}
-                  </div>
-                </div>
-                <div className="row">
-                  {/* Managing a game is the same gesture as opening it, so it
-                      lands you in Configure rather than leaving you to find the
-                      sidebar entry that just became available. */}
-                  <button
-                    className="ghost"
-                    onClick={() => {
-                      if (g.id === gameId) { setGameId(null); setPane('games'); }
-                      else { setGameId(g.id); setPane('configure'); }
-                    }}
-                  >
-                    {g.id === gameId ? 'Close' : 'Manage'}
-                  </button>
-                  {/* The one thing an unassigned signup ever sees, so toggling
-                      it is a plain on/off here rather than another confirm
-                      dialog -- there is nothing destructive to walk back. */}
-                  <button
-                    className="ghost"
-                    disabled={busy}
-                    onClick={() => run(
-                      () => adminSetFeaturedGame(g.is_featured ? null : g.id),
-                      g.is_featured ? 'No game is featured now.' : `"${g.name}" is now featured.`
-                    )}
-                  >
-                    {g.is_featured ? 'Unfeature' : 'Feature'}
-                  </button>
-                  {/* An admin's job, whoever runs the mode: it cannot be
-                      undone (20261224230000). The database refuses anybody
-                      else; this only keeps the button from promising it. */}
-                  {isAdmin && (
-                    <button
-                      className="danger"
-                      disabled={busy}
-                      onClick={async () => {
-                        // Deleting cascades to tiles, locked-in tiles and the event feed, so
-                        // make the caller name the game rather than trusting a click.
-                        // The dialog holds its confirm button disabled until the
-                        // name matches, so there is no mismatch to report anymore.
-                        //
-                        // A challenge has no tiles, and something a board does
-                        // not: a competition on Wise Old Man, which goes too when
-                        // its code is on record (20261221130000) and stays
-                        // behind when it is not. Asked for first, so the dialog
-                        // can say which -- and if that question fails, nothing
-                        // is deleted.
-                        const challenge = isChallengeGame(g);
-                        let wom = null;
-                        if (challenge) {
-                          wom = await run(() => adminChallengeWom(g.id), null, { refresh: [] });
-                          if (!worked(wom)) return;
-                        }
-                        if (!(await confirm(
-                          challenge
-                            ? `Delete "${g.name}" and everything in it — every entry, figure and `
-                              + 'screenshot, and the feed.'
-                            : `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
-                              + 'every submission and claim, the roster and the feed.',
-                          {
-                            title: challenge ? 'Delete this event?' : 'Delete this game?',
-                            confirmLabel: 'Delete it',
-                            danger: true,
-                            requireText: g.name,
-                            details: challenge ? <ChallengeDeleteWarning wom={wom} /> : null,
-                          }
-                        ))) return;
-                        // WOM answers after this returns, so its answer is the
-                        // WomDeletions card's to show, not this notice's.
-                        const asked = womLeftByDelete(wom)?.kind === 'code' ? wom.competition_id : null;
-                        const deleted = await run(
-                          () => adminDeleteGame(g.id),
-                          asked
-                            ? `Event deleted. Wise Old Man has been asked to delete competition ${asked}; `
-                              + 'its answer shows under Wise Old Man deletes.'
-                            : 'Game deleted.',
-                        );
-                        if (!worked(deleted)) return;
-                        if (asked) setWomDeletionsKey((k) => k + 1);
-                        if (gameId === g.id) { setGameId(null); setPane('games'); }
-                      }}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <header className="page-head">
+          <div>
+            <h2>Events</h2>
+            <p className="muted">
+              {runningCount} running, {currentGames.length - runningCount} being set up
+            </p>
+          </div>
+          <button
+            type="button"
+            className={creating ? 'ghost' : ''}
+            aria-expanded={creating}
+            onClick={() => setCreating((v) => !v)}
+          >
+            {creating ? 'Cancel' : '+ New event'}
+          </button>
+        </header>
+        {/* Over the list, because it is what was just asked for. */}
+        {creating && (
+          <NewGame
+            busy={busy}
+            modeChoices={isAdmin ? MODES : MODES.filter((m) => modes.includes(m.key))}
+            onCreate={(payload) => {
+              const { name, mode, teams: teamList, gridSize, startsAt, endsAt, hidden } = payload;
+              return run(async () => {
+                // A challenge has its own creating call: admin_new_game refuses
+                // the mode and says so, because it has no room for a metric, a
+                // label, a unit or a ranking.
+                if (mode === 'challenge') return adminNewChallenge(payload);
+                // Battleships still goes through the call it always has; the new one
+                // delegates to it anyway, and this keeps a console ahead of its
+                // migration able to create the game it could create yesterday.
+                const id = mode === 'battleships'
+                  ? await adminCreateGame(name, teamList[0], teamList[1])
+                  : await adminNewGame({ name, mode, teams: teamList, gridSize, endsAt });
+                // Hidden first, before anything else is done to it: until this
+                // call the new game is on the sign-up list like any other.
+                if (id && hidden) await adminSetGameHidden(id, true);
+                if (id && startsAt) await adminSetStartTime(id, startsAt);
+                return id;
+              }, mode === 'challenge' ? 'Event created — sign-ups are open, and it opens itself at its start time.'
+                : mode === 'bingo' ? 'Bingo created. Fill its card next.'
+                  : mode === 'snakes' ? 'Snakes and Ladders created. Place the snakes and ladders, then fill the board.'
+                    : mode === 'territory' ? 'Territory created. Its places have no tasks yet — fill them on the Board page.'
+                      : mode === 'regions' ? 'Region Bingo created. Give each region its tiles on the Board page, then set their points.'
+                        : 'Game created. Add its tiles next.')
+                .then((id) => {
+                  if (worked(id) && id) { setCreating(false); setGameId(id); goTo('configure'); }
+                  return id;
+                });
+            }}
+          />
+        )}
+        {games.length === 0 && <p className="muted">No events yet.</p>}
+        <ul className="game-list">{currentGames.map(eventRow)}</ul>
+        {finishedGames.length > 0 && (
+          <details className="finished-games">
+            <summary>Finished events <span className="team-count">{finishedGames.length}</span></summary>
+            <ul className="game-list">{finishedGames.map(eventRow)}</ul>
+          </details>
+        )}
       </section>
 
       {(isAdmin || modes.includes('challenge')) && (
@@ -1400,13 +1447,6 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
 
       {activePane === 'configure' && game && (
         <>
-          <ConfigTabs
-            tab={configTab}
-            onPick={openConfigTab}
-            badge={configTabBadge}
-            tabs={configTabList}
-          />
-
           {/* All four stay mounted and only the open one shows, so a half-typed
               tile, a snakes draft or a set of ticked players survives a look at
               another tab. */}
@@ -1428,7 +1468,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
             <SetupChecklist
               checks={checks}
               status={game.status}
-              onGo={(key) => CHECK_TAB[key] && openConfigTab(CHECK_TAB[key])}
+              onGo={(key) => CHECK_TAB[key] && goTo('configure', CHECK_TAB[key])}
             />
 
             <div className="row">
@@ -1606,7 +1646,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
                       : 'Nobody has a figure yet.\n')
                       + 'Submissions close now for everyone.'
                       + (challengeSetup?.ranked_by === 'wom'
-                        ? '\n\nScored off the hiscores: refresh the figures in Track first, '
+                        ? '\n\nScored off the hiscores: refresh the figures under Run → Wise Old Man first, '
                           + 'or this will be refused.'
                         : '');
                     if (!(await confirm(message, {
@@ -1889,7 +1929,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
               setup={buyins.setup}
               totals={buyinNow}
               busy={busy}
-              onReview={() => { openTrackTab('buyins'); setPane('track'); }}
+              onReview={() => goTo('track', 'buyins')}
               onSave={async (vals) => worked(await run(
                 () => adminBuyinSet(game.id, vals),
                 buyins.setup ? 'Buy-in saved.' : 'Buy-in added. Players see it at the top of their screen.',
@@ -2190,39 +2230,34 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
           )}
 
           <div className="config-pane" hidden={configTab !== 'teams'}>
-          <section className="card">
-            <h2>{cardLike ? 'Teams' : 'Team names'}</h2>
-            <div className="columns">
-              {gameTeams.map((team) => (
-                <div key={team.id}>
-                  <h3>{team.name}</h3>
-                  <TeamNameEditor team={team} onRenamed={() => loadGames()} />
-                  {/* Only before the start: once tiles are being completed a
-                      team is part of the standings, and deleting it would
-                      rewrite a result rather than fix a setup mistake. */}
-                  {cardLike && (game.status === 'setup' || game.status === 'placement') && (
-                    <button
-                      className="danger"
-                      style={{ marginTop: '.5rem' }}
-                      disabled={busy}
-                      onClick={async () => {
-                        if (!(await confirm(
-                          `${team.name} is removed from this game, and its players go back to the free list.`,
-                          { title: `Delete the team "${team.name}"?`, confirmLabel: 'Delete it', danger: true }
-                        ))) return;
-                        run(() => adminDeleteTeam(team.id), `${team.name} deleted.`);
-                      }}
-                    >
-                      Delete team
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            {cardLike && game.status !== 'finished' && (
+          <AdminTeams
+            teams={gameTeams}
+            profiles={profiles}
+            members={members}
+            needsCaptain={checks.some((c) => c.key === 'captains' && c.required)}
+            // Only before the start: once tiles are being completed a team is
+            // part of the standings, and deleting it would rewrite a result
+            // rather than fix a setup mistake.
+            canDelete={cardLike && settingUp}
+            busy={busy}
+            onRenamed={() => loadGames()}
+            onDelete={async (team) => {
+              if (!(await confirm(
+                `${team.name} is removed from this game, and its players go back to the free list.`,
+                { title: `Delete the team "${team.name}"?`, confirmLabel: 'Delete it', danger: true }
+              ))) return;
+              run(() => adminDeleteTeam(team.id), `${team.name} deleted.`);
+            }}
+            onSet={(teamId, profileId, role) =>
+              run(() => adminSetMember(teamId, profileId, role), 'Roster updated.')
+            }
+            onRemove={(teamId, profileId) =>
+              run(() => adminRemoveMember(teamId, profileId), 'Player removed.')
+            }
+            addTeam={cardLike && game.status !== 'finished' ? (
               <AddTeam busy={busy} onAdd={(name) => run(() => adminAddTeam(game.id, name), `${name} added.`)} />
-            )}
-          </section>
+            ) : null}
+          />
 
           <Signups
             signups={signups}
@@ -2262,12 +2297,6 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
             members={members}
             signups={signups}
             busy={busy}
-            onSet={(teamId, profileId, role) =>
-              run(() => adminSetMember(teamId, profileId, role), 'Roster updated.')
-            }
-            onRemove={(teamId, profileId) =>
-              run(() => adminRemoveMember(teamId, profileId), 'Player removed.')
-            }
             onAddMany={(teamId, profileIds) =>
               run(
                 () => Promise.all(profileIds.map((id) => adminSetMember(teamId, id, 'member'))),
@@ -2301,8 +2330,6 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
           below. */}
       {activePane === 'track' && game && trackTabList.length > 0 && (
         <>
-          <ConfigTabs tab={trackTab} onPick={openTrackTab} tabs={trackTabList} label="Track" badge={trackTabBadge} />
-
           {/* Every tab stays mounted and only the open one shows, as on
               Configure. Nothing refetches when you switch -- which is what the
               one-long-scroll gave you for free, and would have been the price
@@ -2604,7 +2631,7 @@ function RegionsAdminTrack({ game }) {
  * team, Discord -- so reaching Discord meant paging past all of it.
  */
 const CONFIG_TABS = [
-  { key: 'game', label: 'Game' },
+  { key: 'game', label: 'Overview' },
   { key: 'board', label: 'Board' },
   { key: 'teams', label: 'Teams' },
   { key: 'discord', label: 'Discord' },
@@ -2712,28 +2739,6 @@ const EVIDENCE_RULE = {
     + 'its points. Revoking one takes those points back, and can drop a region below the line.',
 };
 
-function ConfigTabs({ tab, onPick, badge, tabs = CONFIG_TABS, label = 'Configure' }) {
-  return (
-    <div className="tabs config-tabs" role="tablist" aria-label={label}>
-      {tabs.map((t) => {
-        const n = badge ? badge(t.key) : 0;
-        return (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={tab === t.key}
-            className={tab === t.key ? 'on' : ''}
-            onClick={() => onPick(t.key)}
-          >
-            {t.label}
-            {n > 0 && <span className="admin-nav-badge" title={`${n} still to do`}>{n}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /**
  * Every screenshot in one game.
  *
@@ -2763,7 +2768,7 @@ function EvidenceCard({ gameId, mode }) {
  * organiser opens this pane for was the last thing they reached.
  *
  * So: the score leads, the steps are grouped by whether they are work or
- * reference, and every line whose prose used to say "on the Board tab" now
+ * reference, and every line whose prose used to say "on the Board page" now
  * carries a button that goes there. A step not taken is a hollow circle, not
  * a cross; nothing here has failed.
  */
@@ -3061,7 +3066,7 @@ function NewGame({ busy, onCreate, modeChoices = MODES }) {
             {snakes && (
               <p className="muted new-game-note">
                 Always the 100-tile board. It ends when a team completes tile 100, or
-                when you end it from Configure.
+                when you end it from its Overview page.
               </p>
             )}
             {regions && (
@@ -3138,7 +3143,7 @@ function NewGame({ busy, onCreate, modeChoices = MODES }) {
             {regions && (
               <p className="muted new-game-note">
                 Every team needs a captain before the start: the captain picks the team&rsquo;s
-                first region. You choose them in Roster once the event exists.
+                first region. You choose them under Teams once the event exists.
               </p>
             )}
             {duplicate && <p className="error">Two teams have the same name.</p>}
@@ -3486,32 +3491,29 @@ function Accounts({ profiles, busy, confirm, onReset, onDelete, resets, deletion
                 <span className="account-rsns none">No RuneScape name yet</span>
               )}
             </span>
-            <span className="account-actions">
-              {/* First, because it is the one an organiser reaches for most
-                  and the only one of the three that changes nothing. */}
-              <button className="ghost" onClick={() => setViewing(p)}>
-                RuneScape names
-              </button>
-              <button className="ghost" disabled={busy} onClick={() => setTarget(p)}>
-                Reset password
-              </button>
-              <button
-                className="danger ghost"
-                disabled={busy}
-                onClick={async () => {
-                  // Same guard as deleting a game: hold the confirm button
-                  // disabled until the name is typed, so a stray click can
-                  // never wipe a real player's account.
-                  if (!(await confirm(
-                    `Delete ${p.display_name}'s account — their profile, team membership and any locked-in tiles.`,
-                    { title: 'Delete this account?', confirmLabel: 'Delete it', danger: true, requireText: p.display_name }
-                  ))) return;
-                  onDelete(p.id, p.display_name);
-                }}
-              >
-                Delete
-              </button>
-            </span>
+            <MoreMenu
+              label={`More for ${p.display_name}`}
+              title={p.display_name}
+              items={[
+                // First, because it is the one an organiser reaches for most
+                // and the only one of the three that changes nothing.
+                { key: 'names', label: 'RuneScape names', onSelect: () => setViewing(p) },
+                { key: 'reset', label: 'Reset password', disabled: busy, onSelect: () => setTarget(p) },
+                {
+                  key: 'delete', label: 'Delete account', danger: true, disabled: busy,
+                  onSelect: async () => {
+                    // Same guard as deleting a game: hold the confirm button
+                    // disabled until the name is typed, so a stray click can
+                    // never wipe a real player's account.
+                    if (!(await confirm(
+                      `Delete ${p.display_name}'s account — their profile, team membership and any locked-in tiles.`,
+                      { title: 'Delete this account?', confirmLabel: 'Delete it', danger: true, requireText: p.display_name }
+                    ))) return;
+                    onDelete(p.id, p.display_name);
+                  },
+                },
+              ]}
+            />
           </li>
         ))}
         {matches.length === 0 && <li className="muted">Nothing matches “{query}”.</li>}
@@ -3778,7 +3780,7 @@ function Signups({ signups, busy, confirm, onRemove }) {
   );
 }
 
-function Roster({ bingo, snakes = false, regions = false, gameTeams, profiles, members, signups = [], busy, onSet, onRemove, onAddMany }) {
+function Roster({ bingo, snakes = false, regions = false, gameTeams, profiles, members, signups = [], busy, onAddMany }) {
   const taken = new Set(
     members
       .filter((m) => gameTeams.some((g) => g.id === m.team_id))
@@ -3792,47 +3794,7 @@ function Roster({ bingo, snakes = false, regions = false, gameTeams, profiles, m
   const signedUp = new Set(signups.map((s) => s.profile_id));
   return (
     <section className="card">
-      <h2>Roster</h2>
-      <div className="columns">
-        {gameTeams.map((t) => {
-          // Captains first: they're who an organiser is scanning for when
-          // something needs fixing mid-event, and a long roster shouldn't
-          // make them hunt. Sort is stable, so within each group (captain,
-          // then everyone else) members stay in the order they joined.
-          const mine = members
-            .filter((m) => m.team_id === t.id)
-            .sort((a, b) => (b.role === 'captain') - (a.role === 'captain'));
-          return (
-            <div key={t.id}>
-              <h3>{t.name} <span className="team-count">{mine.length}</span></h3>
-              <ul className="roster">
-                {mine.map((m) => {
-                  const p = profiles.find((x) => x.id === m.profile_id);
-                  return (
-                    <li key={m.profile_id}>
-                      <span className={m.role === 'captain' ? 'captain' : ''}>
-                        {p?.display_name ?? 'unknown'}{m.role === 'captain' && ' · captain'}
-                      </span>
-                      <span className="row">
-                        <button
-                          className="ghost" disabled={busy}
-                          onClick={() => onSet(t.id, m.profile_id, m.role === 'captain' ? 'member' : 'captain')}
-                        >
-                          {m.role === 'captain' ? 'Demote' : 'Make captain'}
-                        </button>
-                        <button className="danger" disabled={busy} onClick={() => onRemove(t.id, m.profile_id)}>
-                          Remove
-                        </button>
-                      </span>
-                    </li>
-                  );
-                })}
-                {mine.length === 0 && <li className="muted">Nobody yet.</li>}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
+      <h2>Add players</h2>
       <FreePlayerPicker
         teams={gameTeams} free={free} signedUp={signedUp}
         busy={busy} onAddMany={onAddMany}

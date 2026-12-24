@@ -29,7 +29,7 @@ export function BuyInSettings({ setup, totals, busy, onSave, onRemove, onReview 
           title="Buy-in"
           lead="None for this event. Add one if it costs something to enter."
           more={'Players see the amount and how to pay at the top of their screen, hand in a screenshot '
-            + 'of the trade or the clan coffer, and you mark each one paid on Track → Buy-ins. '
+            + 'of the trade or the clan coffer, and you mark each one paid on Run → Buy-ins. '
             + 'Nobody is stopped from playing: an unpaid player can still play, and you can see who.'}
         />
         <div className="row">

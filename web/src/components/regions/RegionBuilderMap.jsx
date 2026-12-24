@@ -95,7 +95,8 @@ export default function RegionBuilderMap({ tiles, at, onPick, onClose, hand = nu
       />
       {!focus && (
         <ul className="regions-builder-list" aria-label="Regions">
-          {REGIONS.map((r) => {
+          {/* The ones still to do first; the rest in map order. */}
+          {[...REGIONS].sort((a, b) => (view.regions.get(a.key).count > 0) - (view.regions.get(b.key).count > 0)).map((r) => {
             const n = view.regions.get(r.key).count;
             return (
               <li key={r.key}>
@@ -131,7 +132,7 @@ function RegionCards({ region, at, onPick, onBack, hand, live }) {
       <ZoomHead title={region.name} onBack={onBack}>
         <p>
           {n === 0 ? 'No tasks yet' : <><strong>{n}</strong> task{n === 1 ? '' : 's'}</>}
-          <span className="muted"> · points are set on the Points tab</span>
+          <span className="muted"> · points are set on the Points page</span>
         </p>
       </ZoomHead>
       <ul className="regions-zoom-tiles">

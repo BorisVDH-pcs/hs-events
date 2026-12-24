@@ -69,7 +69,7 @@ a challenge's clock.
 
 ## 6. Line bonuses, if the organiser wants them
 
-Off by default. *Configure → Game → Line bonus* gives every full row and every
+Off by default. *Set up → Overview → Line bonus* gives every full row and every
 full column extra points, on top of the one point per tile. Diagonals do not
 count. It can only be changed before the start, and with it on the standings
 rank on points instead of tiles; a tie still goes to whoever got there first.

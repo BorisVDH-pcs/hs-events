@@ -157,7 +157,7 @@ and rolled back by [scripts/rollback-game-signups.sql](../scripts/rollback-game-
 Asked for by Boris on 2026-11-21, to play-test on the live site without the
 clan coming across a test game. `games.hidden` (20261121140000), set by
 `admin_set_game_hidden` on `may_manage_game`, from a switch in the console's
-Configure pane or in the new-event form.
+Set up pages or in the new-event form.
 
 - **Off two lists, nothing more.** A hidden game is left off "Now running"
   on the login page, which reads `games` and asks for `hidden = false`, and
