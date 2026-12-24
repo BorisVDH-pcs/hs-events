@@ -7,6 +7,7 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
+import { useNarrow } from '../PhoneSheet.jsx';
 
 /**
  * The square a player has pressed: what it asks for, how far the team is, and
@@ -28,6 +29,7 @@ export default function BingoTilePanel({
   tile, gameId, teamId, submittable, closedReason, readOnly, evidence, onRefresh, onClose,
 }) {
   const uploaderRef = useRef(null);
+  const narrow = useNarrow();
   const state = tileState(tile);
   const { row, col } = fromPosition(tile.position);
   const label = coordLabel(row, col);
@@ -84,6 +86,7 @@ export default function BingoTilePanel({
         <EvidenceUploader
           ref={uploaderRef}
           mode="bingo"
+          prominent={narrow}
           claimId={tile.claim_id}
           ensureClaimId={() => openBingoTile(tile.id)}
           gameId={gameId}

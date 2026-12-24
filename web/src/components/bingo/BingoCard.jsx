@@ -20,12 +20,14 @@ import TileIcon from '../TileIcon.jsx';
 export default function BingoCard({ size, tiles, doneIds = null, selectedId, onSelect }) {
   const byPosition = new Map(tiles.map((t) => [t.position, t]));
   const compact = size >= 8;
+  // Six and seven across: room for a caption on a wide screen, not on a phone.
+  const mid = size === 6 || size === 7;
 
   return (
     <div className="board bingo-board">
       <div
-        className={`board-grid bingo-grid${compact ? ' compact' : ''}`}
-        style={{ gridTemplateColumns: `1.4rem repeat(${size}, 1fr)` }}
+        className={`board-grid bingo-grid${compact ? ' compact' : ''}${mid ? ' mid' : ''}`}
+        style={{ gridTemplateColumns: `1.4rem repeat(${size}, minmax(0, 1fr))` }}
       >
         <div className="corner" />
         {Array.from({ length: size }, (_, i) => (

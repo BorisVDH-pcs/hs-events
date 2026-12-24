@@ -13,8 +13,11 @@
   touch-action: manipulation;
   cursor: default;
 }
+/* Named twice over on purpose: styles.css loads after this file, and gives
+   Territory's map (which pans) a tall frame on a phone. This one does not pan,
+   so that frame was mostly empty sea. */
 @media (max-width: 700px) {
-  .regions-map-view { aspect-ratio: 2960 / 1500; }
+  .regions-map .regions-map-view { aspect-ratio: 2960 / 1500; }
 }
 
 /* ---- the regions ---- */
@@ -46,6 +49,8 @@
   .regions-pick-hatch { animation: none; opacity: .8; }
 }
 
+/* Small names on a phone: the plain face, close-set. */
+.regions-labels.small .territory-region-label text { font-family: var(--body); letter-spacing: 0; }
 .regions-label.locked text:first-child { fill: rgba(235, 235, 245, .58); }
 .regions-label.complete text:first-child,
 .regions-label.spent text:first-child { fill: var(--gold-lit); }

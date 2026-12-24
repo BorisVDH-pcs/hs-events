@@ -20,9 +20,10 @@ const LABEL_AT = { fremennik: [1630, 468], asgarnia: [1890, 604] };
 const NAME = 12.5;
 const SUB = 10.5;
 const DOT = 4.2;
-// Below this width the names would pile into each other; the list under the
-// map names the regions instead.
-const NAMES_FROM = 560;
+// Below this width the names get smaller and plainer, and lose the line under
+// them, or they would pile into each other.
+const FULL_NAMES_FROM = 560;
+const SMALL_NAME = 8.5;
 // The zoom: how long it takes, and the least of the world it ever shows (a
 // small region would otherwise fill the frame with a few blurry pixels).
 const ZOOM_MS = 700;
@@ -109,7 +110,9 @@ export default function RegionMap({
   const vb = useFlight(zoomed ? boxes[focus] : null, size);
 
   const k = vb.w / Math.max(1, size.w); // map px per screen px
-  const showNames = size.w >= NAMES_FROM && !focus;
+  const small = size.w < FULL_NAMES_FROM;
+  const name = small ? SMALL_NAME : NAME;
+  const showNames = !focus;
   const veil = areas ? `M0 0H${MAP.width}V${MAP.height}H0Z${areas.all}` : null;
 
   const regions = useMemo(() => REGIONS.map((r) => {
@@ -217,22 +220,23 @@ export default function RegionMap({
             />
           )}
 
-          <g className={`regions-labels${focus ? ' hidden' : ''}`}>
+          <g className={`regions-labels${focus ? ' hidden' : ''}${small ? ' small' : ''}`}>
             {areas && regions.map((r) => {
               const at = LABEL_AT[r.key] ?? areas.labels?.[r.key];
               if (!at) return null;
               const [x, y] = at;
               const teams = presence.get(r.key) ?? [];
               const sub = describe ? describe(r).sub : subLine(r, pickable.has(r.key), finished);
-              const dotsY = y + (showNames ? (sub ? 2.2 : 1.1) * NAME * k : 0);
+              const showSub = showNames && !small && Boolean(sub);
+              const dotsY = y + (showNames ? (showSub ? 2.2 : 1.1) * name * k : 0);
               return (
                 <g key={`l-${r.key}`} className={`territory-region-label regions-label ${r.status}`}>
                   {showNames && (
-                    <text x={x} y={y} style={{ fontSize: NAME * k, strokeWidth: 4 * k }}>
-                      {(SHORT[r.key] ?? r.name).toUpperCase()}
+                    <text x={x} y={y} style={{ fontSize: name * k, strokeWidth: (small ? 3 : 4) * k }}>
+                      {small ? SHORT[r.key] ?? r.name : (SHORT[r.key] ?? r.name).toUpperCase()}
                     </text>
                   )}
-                  {showNames && sub && (
+                  {showSub && (
                     <text x={x} y={y + NAME * 1.15 * k} className="bonus" style={{ fontSize: SUB * k, strokeWidth: 3 * k }}>
                       {sub}
                     </text>

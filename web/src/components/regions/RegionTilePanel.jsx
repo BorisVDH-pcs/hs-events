@@ -6,6 +6,7 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
+import { useNarrow } from '../PhoneSheet.jsx';
 
 /**
  * One task in an opened region: what it asks for, what it scores, how far the
@@ -20,6 +21,7 @@ export default function RegionTilePanel({
   tile, regionName, gameId, teamId, submittable, closedReason, evidence, onOpen, onRefresh, onBack,
 }) {
   const uploaderRef = useRef(null);
+  const narrow = useNarrow();
   const state = tileState(tile);
   const mine = evidence.filter((e) => tile.claim_id && e.claim_id === tile.claim_id);
   const showUploader = submittable && state !== 'done';
@@ -67,6 +69,7 @@ export default function RegionTilePanel({
         <EvidenceUploader
           ref={uploaderRef}
           mode="bingo"
+          prominent={narrow}
           claimId={tile.claim_id}
           ensureClaimId={() => onOpen(tile.id)}
           gameId={gameId}
