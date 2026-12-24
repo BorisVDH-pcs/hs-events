@@ -16,6 +16,7 @@ import FireEffect from './components/FireEffect.jsx';
 import EventFeed from './components/EventFeed.jsx';
 import CaptainPlacement from './components/CaptainPlacement.jsx';
 import StartTimeBadge from './components/StartTimeBadge.jsx';
+import MoreMenu from './components/MoreMenu.jsx';
 import TeamNameEditor from './components/TeamNameEditor.jsx';
 import MyAccount from './components/MyAccount.jsx';
 import Wordmark from './components/Wordmark.jsx';
@@ -314,9 +315,11 @@ export default function App() {
   // countdown and no guide.
   const showBoard = playerScreen && !home;
   // The organiser's console: not Home, and not a player screen. It brings its
-  // own sidebar (.admin-nav), so the rail stands down for it rather than
+  // own sidebar (.console-side), so the rail stands down for it rather than
   // asking which of two sidebars moves you.
   const consoleScreen = isOrganiser && !home && !viewing && !playingOwn;
+  // Where the console puts its event switcher on a phone (AdminNav).
+  const [headerSlot, setHeaderSlot] = useState(null);
 
   // The game on that screen. A team being viewed brings its own; otherwise it
   // is whatever loadGames settled on, which is one of their own games when
@@ -698,10 +701,12 @@ export default function App() {
   // Re-read from `tiles` so the panel's counts follow a refresh rather than
   // freezing at whatever they were when the square was pressed.
   const openTile = tiles.find((t) => t.id === openTileId && t.revealed) ?? null;
+  const playMine = () => { resetBoardState(); setPlaying((v) => !v); window.scrollTo({ top: 0 }); };
+  const toggleSound = () => { const next = !muted; setMuted(next); writeMuted(next); };
 
   return (
     <main className={`app game-app${!home && (waitingScreen || challengeWaiting) ? ' waiting-app' : ''}`}>
-      <header className="top" id="app-header">
+      <header className={`top${consoleScreen ? ' console-top' : ''}`} id="app-header">
         {/* The wordmark is the way home, which is the web's own convention and
             costs no chrome. A real button, not a clickable <h1>, so it is
             reachable by keyboard and announced as what it is -- and never on
@@ -740,7 +745,32 @@ export default function App() {
             )}
           </p>
         )}
-        <div className="who">
+        {consoleScreen && <div className="console-slot" ref={setHeaderSlot} />}
+        {consoleScreen && (
+          <div className="console-who">
+            {canPlay && (
+              <button className="ghost console-wide" onClick={playMine}>Play my game</button>
+            )}
+            <MoreMenu
+              className="ghost console-account"
+              label="Your menu"
+              title={displayName || 'Signed in'}
+              items={[
+                { key: 'home', label: 'Home', onSelect: goHome },
+                canPlay && { key: 'play', label: 'Play my game', onSelect: playMine },
+                { key: 'sound', label: muted ? 'Turn sound on' : 'Turn sound off', onSelect: toggleSound },
+                { key: 'out', label: 'Sign out', onSelect: () => supabase.auth.signOut() },
+              ]}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" /><path d="M4 21c.8-4.5 3.7-7 8-7s7.2 2.5 8 7" />
+              </svg>
+              <span className="console-wide">{displayName || 'Signed in'}</span>
+            </MoreMenu>
+          </div>
+        )}
+        {/* The console has its own, above; everybody else keeps the links. */}
+        <div className="who" hidden={consoleScreen}>
           <span className="name">{displayName || 'Signed in'}</span>
           {/* Beside the wordmark's silent version of the same thing: a
               clickable logo is a convention, not an instruction, and nobody
@@ -753,7 +783,7 @@ export default function App() {
           {canPlay && !viewing && (
             <button
               className="link"
-              onClick={() => { resetBoardState(); setPlaying((v) => !v); window.scrollTo({ top: 0 }); }}
+              onClick={playMine}
               aria-pressed={playingOwn}
             >
               {playingOwn ? '🛠 Back to the console' : '🎮 Play my game'}
@@ -766,7 +796,7 @@ export default function App() {
               room to worry about. */}
           <button
             className="link sound-toggle"
-            onClick={() => { const next = !muted; setMuted(next); writeMuted(next); }}
+            onClick={toggleSound}
             aria-pressed={muted}
             title={muted ? 'Sound off — turn it on' : 'Sound on — turn it off'}
           >
@@ -868,7 +898,7 @@ export default function App() {
       {isOrganiser && (
         <div hidden={viewing || playingOwn || home}>
           <Suspense fallback={<p className="muted">Loading the console…</p>}>
-            <Admin onViewAs={enterView} isAdmin={isAdmin} modes={modModes} />
+            <Admin onViewAs={enterView} isAdmin={isAdmin} modes={modModes} headerSlot={headerSlot} />
           </Suspense>
         </div>
       )}

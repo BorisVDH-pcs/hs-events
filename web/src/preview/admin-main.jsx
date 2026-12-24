@@ -12,6 +12,7 @@ import { challengeFixtures, previewGames, rpcFixtures } from './stub-supabase.js
 import { previewChallenge, previewWom } from './stub-admin.js';
 import { seedBuyins } from './buyin-fixtures.js';
 import '../styles.css';
+import '../admin.css';
 import '../seasons.css';
 import '../lib/season.js';
 

@@ -16,7 +16,7 @@ import { modeLabel } from '../lib/site.js';
  * hidden by the stylesheet and the header links do the job exactly as before
  * -- on a phone the header IS the hamburger's worth of room.
  *
- * It follows the admin console's sidebar (.admin-nav), which is the same idea
+ * It follows the admin console's sidebar (.console-side), which is the same idea
  * on the same site: sticky, one column, the current item filled. That is why
  * there is no rail on the console -- it has its own, and two would be a
  * question about which one moves you.

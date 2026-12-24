@@ -226,7 +226,7 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
 
   // The grid is applied ONLY when a rail is actually in the wrapper. Without
   // the `:has`, the organiser's console -- which renders no rail, having
-  // .admin-nav of its own -- put its single child in the first column, the
+  // .console-side of its own -- put its single child in the first column, the
   // 210px one meant for the rail, and the whole console was squeezed into it.
   assert.ok(css.includes('.app-split:has(> .side-nav) {'),
     'the two-column grid is conditional on a rail being there');

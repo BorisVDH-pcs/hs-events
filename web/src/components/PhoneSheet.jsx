@@ -35,7 +35,8 @@ export function useNarrow() {
   return narrow;
 }
 
-function Sheet({ label, onClose, children }) {
+/** The sheet itself, for a caller that wants one at any width. */
+export function Sheet({ label, onClose, className = '', children }) {
   const panelRef = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -61,7 +62,7 @@ function Sheet({ label, onClose, children }) {
     function onKey(e) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       // Whatever is open on top of the sheet closes first.
-      if (document.querySelector('.confirm-backdrop, .tile-info-panel')) return;
+      if (document.querySelector('.confirm-backdrop, .tile-info-panel, .menu-backdrop')) return;
       e.preventDefault();
       closeRef.current?.();
     }
@@ -75,7 +76,7 @@ function Sheet({ label, onClose, children }) {
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
     >
       <div
-        ref={panelRef} className="phone-sheet" role="dialog" aria-modal="true"
+        ref={panelRef} className={`phone-sheet ${className}`.trim()} role="dialog" aria-modal="true"
         aria-label={label} tabIndex={-1}
       >
         {children}

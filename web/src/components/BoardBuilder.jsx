@@ -1,3 +1,5 @@
+import MoreMenu from './MoreMenu.jsx';
+import { Sheet } from './PhoneSheet.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GRID, colLetter, coordLabel, toPosition, fromPosition } from '../lib/board.js';
@@ -59,7 +61,7 @@ export default function BoardBuilder({
   // nothing outside this panel reads them, and re-fetching a list of names
   // after a save is cheaper than teaching the refresh machinery a sixth slice.
   const [presets, setPresets] = useState([]);
-  const [presetId, setPresetId] = useState('');
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
 
   const reloadPresets = useCallback(async () => {
@@ -766,21 +768,41 @@ export default function BoardBuilder({
 
   return (
     <section className="card">
-      <h2>Board builder</h2>
-      <p className="muted">
-        {live ? (
-          <>
-            The game is running. A square no team has locked in can still be
-            fixed; a claimed one is marked and cannot be changed.
-          </>
-        ) : (
-          <>
-            {regions
-              ? <>{filled} task{filled === 1 ? '' : 's'} placed, in {regionsFilled} of {REGIONS.length} regions.
-                {' '}Press a region on the map to see its tasks and add more — as many as you like, up
-                to {PER_REGION} in a region. Every region needs at least one; the ones still under the
-                fog have none yet. Points are set on the Points tab.</>
-              : territory ? <>{filled} of {need} places have a task.</> : <>{filled} of {need} squares filled.</>}
+      <header className="page-head">
+        <div>
+          <h2>Board</h2>
+          <p className="muted">
+            {live ? (
+              <>
+                The game is running. A square no team has locked in can still be
+                fixed; a claimed one is marked and cannot be changed.
+              </>
+            ) : regions ? (
+              <>
+                {filled} task{filled === 1 ? '' : 's'} in {regionsFilled} of {REGIONS.length} regions.
+                {regionsFilled < REGIONS.length && (
+                  <span className="to-do">
+                    {' '}{REGIONS.length - regionsFilled} region{REGIONS.length - regionsFilled === 1 ? '' : 's'} still
+                    {REGIONS.length - regionsFilled === 1 ? ' needs' : ' need'} a task.
+                  </span>
+                )}
+              </>
+            ) : territory ? <>{filled} of {need} places have a task.</>
+              : <>{filled} of {need} squares filled.</>}
+          </p>
+        </div>
+        {!live && (
+          <button type="button" className="ghost" onClick={() => setPresetsOpen(true)}>Saved boards</button>
+        )}
+      </header>
+      {/* The rules of the screen, shut: they are for a first visit (CardHead). */}
+      {!live && (
+        <details className="card-more">
+          <summary>How this works</summary>
+          <p className="muted">
+            {regions && <>Press a region on the map to see its tasks and add more — as many as you like, up
+              to {PER_REGION} in a region. Every region needs at least one; the ones still under the
+              fog have none yet. Points are set on the Points page.</>}
             {territory && filled === 0 && ' The map starts with no tasks. Deal them at random from the catalogue, load a saved board, or give each place its own.'}
             {!regions && filled < need && (territory
               ? ' Click a place, then a tile to make it that place’s task.'
@@ -791,9 +813,9 @@ export default function BoardBuilder({
             {territory && homeSquares.size > 0 && ` The ${homeSquares.size} homes need no task: nobody can take them.`}
             {territory && ' Each square is a place on the map, region by region.'}
             {!regions && ' Arrow keys move around the board; Enter opens the square.'}
-          </>
-        )}
-      </p>
+          </p>
+        </details>
+      )}
       {/* A region board is already the players' map: nothing to toggle. */}
       {!regions && (tiles.length > 0 || (snakes && jumpEdit?.editable)) && (
         <p className="builder-view-toggle">
@@ -824,152 +846,117 @@ export default function BoardBuilder({
       )}
 
 
-      {/* The board-wide tools: saved boards, the deals, and the way back to an
-          empty board.
-       *
-       * Above the grid, and always here, because they used to live inside the
-       * panel's no-square-selected state -- so reaching them from a square you
-       * were working on meant pressing a button called "Done", which reads as
-       * leaving the builder rather than as going back, and then watching the
-       * whole panel become something else. Nothing about loading a saved board
-       * was ever about the square under the cursor.
-       *
-       * What that leaves behind is the better half of the trade: the panel now
-       * only ever means "the square you are pointing at", or "the catalogue"
-       * when you are pointing at nothing. One thing at a time.
-       *
-       * Hidden once the game is live, exactly as before -- every one of these
-       * is refused mid-game, and a button that cannot work is worse than no
-       * button. */}
-      {!live && (
-        <div className="builder-tools">
-          {/* Saved boards.
+      {/* Saved boards.
 
-              A board is an evening's work and, until this existed, a thing
-              that lived in one place with "Remove all 100 tiles" beneath
-              it. Nothing could rebuild one either: the random deal cannot
-              repeat a tile, so a board that uses eighteen squares on four
-              repeated tiles is not something any amount of re-dealing will
-              produce again.
+          A board is an evening's work, and nothing could rebuild one: the
+          random deal cannot repeat a tile, so a board that spends eighteen
+          squares on four repeated tiles is not something any amount of
+          re-dealing will produce again.
 
-              Above the deal buttons because it outranks them: the first
-              question on a fresh board is "do I already have one", and the
-              answer being yes makes everything below it unnecessary. */}
-          {/* Saved boards.
-
-              A board is an evening's work, and nothing could rebuild one: the
-              random deal cannot repeat a tile, so a board that spends eighteen
-              squares on four repeated tiles is not something any amount of
-              re-dealing will produce again.
-
-              First in the strip because it outranks everything beside it. The
-              opening question on a fresh board is "do I already have one", and
-              the answer being yes makes the rest of this row unnecessary.
-
-              Choosing and naming share one wrapping row rather than stacking:
-              they are two halves of the same question and, at any width worth
-              building on, they sit on a line. */}
-          <div className="builder-presets">
-            <h4>Saved boards</h4>
-
-            <div className="row">
-              {fitting.length > 0 && (
-                <>
-                  <select
-                    value={presetId}
-                    onChange={(e) => setPresetId(e.target.value)}
-                    aria-label="Saved board"
-                  >
-                    <option value="">Choose a saved board…</option>
-                    {fitting.map((preset) => (
-                      <option key={preset.id} value={preset.id}>
-                        {preset.name} — {preset.squares} square{preset.squares === 1 ? '' : 's'}
-                        {preset.grid_size !== GRID ? ` (${preset.grid_size}×${preset.grid_size})` : ''}
-                      </option>
-                    ))}
-                  </select>
+          Every press in here closes the sheet first: loading, replacing and
+          deleting each ask in a dialog, and what came of it is said at the
+          top of the page, which the sheet would be covering. */}
+      {!live && presetsOpen && (
+        <Sheet label="Saved boards" className="dialog-sheet" onClose={() => setPresetsOpen(false)}>
+          <header className="sheet-head">
+            <h2>Saved boards</h2>
+            <button type="button" className="ghost" onClick={() => setPresetsOpen(false)}>Close</button>
+          </header>
+          {fitting.length > 0 && (
+            <ul className="preset-list">
+              {fitting.map((preset) => (
+                <li key={preset.id}>
+                  <span>
+                    <strong>{preset.name}</strong>
+                    <span className="muted">
+                      {preset.squares} {regions ? 'task' : 'square'}{preset.squares === 1 ? '' : 's'}
+                    </span>
+                  </span>
                   <button
-                    disabled={busy || !presetId}
-                    onClick={async () => {
-                      const preset = presets.find((x) => x.id === presetId);
-                      setUndo(null);
-                      await onLoadBoard(preset);
-                    }}
+                    type="button"
+                    className="ghost"
+                    disabled={busy}
+                    onClick={() => { setPresetsOpen(false); setUndo(null); onLoadBoard(preset); }}
                   >
                     Load
                   </button>
-                  <button
-                    className="ghost danger"
-                    disabled={busy || !presetId}
-                    onClick={async () => {
-                      const preset = presets.find((x) => x.id === presetId);
-                      if (await onDeleteBoard(preset)) {
-                        setPresetId('');
-                        await reloadPresets();
-                      }
-                    }}
-                  >
-                    Delete
-                  </button>
-                </>
-              )}
-
-              {/* Offered only when there is something to save, and an existing
-                  name overwrites rather than making "V4 (2)" -- which is what
-                  makes this usable as a running save while a board is being
-                  built, rather than a thing you do once at the end. */}
-              {tiles.length > 0 && (
-                <>
-                  <input
-                    value={saveName}
-                    onChange={(e) => setSaveName(e.target.value)}
-                    placeholder="Name this board"
-                    maxLength={80}
+                  <MoreMenu
+                    label={`More for ${preset.name}`}
+                    title={preset.name}
+                    disabled={busy}
+                    items={[{
+                      key: 'delete', label: 'Delete', danger: true,
+                      onSelect: async () => {
+                        setPresetsOpen(false);
+                        if (await onDeleteBoard(preset)) await reloadPresets();
+                      },
+                    }]}
                   />
-                  <button
-                    className="ghost"
-                    disabled={busy || !saveName.trim()}
-                    onClick={async () => {
-                      const name = saveName.trim();
-                      const existing = presets.find(
-                        (x) => x.name.trim().toLowerCase() === name.toLowerCase()
-                      );
-                      if (await onSaveBoard(name, existing)) {
-                        setSaveName('');
-                        await reloadPresets();
-                      }
-                    }}
-                  >
-                    Save these {tiles.length} {regions ? 'task' : 'square'}{tiles.length === 1 ? '' : 's'}
-                  </button>
-                </>
-              )}
-            </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {fitting.length === 0 && (
+            <p className="muted">
+              No saved {regions ? 'region boards' : 'boards'}
+              {!regions && otherSizes > 0 ? ` for a ${size}×${size} board` : ''} yet.
+              {tiles.length === 0 && ' Build one and it can be kept here.'}
+            </p>
+          )}
+          {otherSizes > 0 && (
+            <p className="muted">
+              {otherSizes} saved board{otherSizes === 1 ? ' is' : 's are'}
+              {regions ? ' not a region board' : ' for another kind of board'}, so not listed.
+            </p>
+          )}
+          {/* Offered only when there is something to save, and an existing
+              name overwrites rather than making "V4 (2)" -- which is what
+              makes this usable as a running save while a board is being
+              built, rather than a thing you do once at the end. */}
+          {tiles.length > 0 && (
+            <form
+              className="preset-save"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const name = saveName.trim();
+                if (!name || busy) return;
+                const existing = presets.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+                setPresetsOpen(false);
+                if (await onSaveBoard(name, existing)) {
+                  setSaveName('');
+                  await reloadPresets();
+                }
+              }}
+            >
+              <label htmlFor="preset-name">Save the board you have now</label>
+              <div>
+                <input
+                  id="preset-name"
+                  value={saveName}
+                  onChange={(e) => setSaveName(e.target.value)}
+                  placeholder="Name this board"
+                  maxLength={80}
+                />
+                <button type="submit" disabled={busy || !saveName.trim()}>Save</button>
+              </div>
+              <p className="muted">A name you already use is replaced, after asking.</p>
+            </form>
+          )}
+        </Sheet>
+      )}
 
-            {fitting.length === 0 && tiles.length === 0 && (
-              <p className="muted">
-                No saved {regions ? 'region boards' : 'boards'}
-                {!regions && otherSizes > 0 ? ` for a ${size}×${size} board` : ''} yet.
-                {' '}Build one and it can be kept here.
-              </p>
-            )}
-            {otherSizes > 0 && (fitting.length > 0 || tiles.length > 0) && (
-              <p className="muted">
-                {otherSizes} saved board{otherSizes === 1 ? ' is' : 's are'}
-                {regions ? ' not a region board' : ' for another kind of board'}, so not listed.
-              </p>
-            )}
-          </div>
-
+      {/* The deals. Hidden once the game is live, when every one of them is
+          refused, and not on a region board: tasks go in region by region, and
+          the deal (20261116150000) deals nothing there. */}
+      {!live && !regions && (
+        <div className="builder-tools">
           {/* The deals, and the label they draw from, as one group.
            *
            * Together because the filter scopes the buttons: loose in the strip
            * it drifted next to "Save these 100 squares", where it reads as
            * being about the save. A control that changes what a button does has
            * to be beside that button. */}
-          {/* Not on a region board: tasks go in region by region, and the
-              deal (20261116150000) deals nothing there. */}
-          {!regions && <div className="builder-deals">
+          <div className="builder-deals">
             {/* Deals into the empty squares only, which is what makes it safe
                 to press on a board somebody has already worked on -- and why
                 it needs no confirmation. It is the first draft of a board,
@@ -1038,7 +1025,7 @@ export default function BoardBuilder({
                 </button>
               </div>
             )}
-          </div>}
+          </div>
 
 
         </div>
@@ -1482,7 +1469,7 @@ export default function BoardBuilder({
                   {live && current.claimed && (
                     <p className="muted">
                       A team has locked this square in, so it cannot be changed
-                      while the game runs. Release the claim on the Track tab if
+                      while the game runs. Release the claim under Run if
                       it really has to move.
                     </p>
                   )}

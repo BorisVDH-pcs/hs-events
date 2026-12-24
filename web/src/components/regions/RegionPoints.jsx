@@ -238,12 +238,12 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
       {loaded && (
       <p className="region-points-sum">
         {totalTiles === 0
-          ? 'No tiles on the board yet — give each region its tasks on the Board tab first.'
+          ? 'No tiles on the board yet — give each region its tasks on the Board page first.'
           : <>{totalTiles} tile{totalTiles === 1 ? '' : 's'} worth {pts(totalPoints)}, in {filledRegions} of {REGIONS.length} regions.</>}
         {editable && totalTiles > 0 && ' Each tile starts at 1 point.'}
       </p>
       )}
-      {problems.map((p) => <p key={p} className="error">{p} It is on the Board tab.</p>)}
+      {problems.map((p) => <p key={p} className="error">{p} It is on the Board page.</p>)}
       {loadError && <p className="error">The points could not be loaded: {loadError}</p>}
       {!loaded && !loadError && <p className="muted" role="status">Loading the points…</p>}
 
@@ -268,7 +268,7 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
 
             {r.count === 0 ? (
               <p className="muted">
-                Every region needs at least one tile before the game can start. Add one on the Board tab.
+                Every region needs at least one tile before the game can start. Add one on the Board page.
               </p>
             ) : (
               <ul>

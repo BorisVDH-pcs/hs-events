@@ -141,7 +141,7 @@ I picked so it could be played. Each one is easy to change.
   - Example: Misthalin has 6 places and a bonus of 3, so a team that holds all
     of Misthalin, plus 3 more places elsewhere, scores 9 + 3 = 12.
 - **The game ends when the timer runs out.** The highest score wins.
-  **(decided)** The organiser can also end the game early (Configure → Game →
+  **(decided)** The organiser can also end the game early (Set up → Overview →
   End game now); the dialog names the team in the lead.
 - **If no place changed hands**, nobody wins: every team still holds only its
   home.

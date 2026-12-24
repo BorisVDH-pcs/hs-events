@@ -181,7 +181,7 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
 - **Front end**: `web/src/lib/regions.js` (rules, wording; `npm run
   test:regions`) and `web/src/components/regions/`. The organiser's board is
   `RegionBuilderMap.jsx` inside the usual `BoardBuilder` (try it on
-  `/preview-admin.html`, game "Region Bingo — Leagues", Configure → Board). Try it without a database
+  `/preview-admin.html`, game "Region Bingo — Leagues", Set up → Board). Try it without a database
   on `npm run preview:evidence` at `/preview-regions.html`.
 - **Tests**: `scripts/regions-smoke-test.sql`. Migrations reach the live
   database when they are merged to `main`, so run them on a spare Supabase

@@ -50,7 +50,7 @@ The verification code is a credential. It lives in `challenge_wom`, which has
 RLS on and **no policies at all** — the same arrangement `discord_webhooks`
 uses, for the same reason. It must never become a `VITE_` variable.
 
-Organisers can read it, on the Track pane, from a button that fetches it rather
+Organisers can read it, under Run → Wise Old Man, from a button that fetches it rather
 than a field the page already holds. Nobody else can, at any level.
 
 **That code exists in exactly one reply, and WOM will not issue another.** It
@@ -399,8 +399,8 @@ Done:
   acts on both times. See *Starting and finishing on the clock*.
 - The console — Challenge in New game with its own body (what it is scored on,
   rather than how big the board is), its own checklist, both times, Start event,
-  End event now, and a Track pane with the ranking, the review list and a Refresh
-  button for the figures. Configure shows Game and Discord only: a challenge has
+  End event now, and a Run group with the ranking, the review list and a Refresh
+  button for the figures. Set up shows Overview and Discord only: a challenge has
   no board and no roster.
 - The player screen — `components/challenge/`. Before it starts, the shared
   waiting screen with one button on it; once it is running, the RSN WOM will
