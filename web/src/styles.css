@@ -8831,7 +8831,7 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .buyin-row .pill.buyin-pill.st-unpaid,
 .buyin-pay-sheet .pill.buyin-pill.st-unpaid { color: var(--label-2); background: var(--fill); }
 
-/* ==== group fun and hosting ===========================================
+/* ==== group fun and hosting ==================================================
  * Announcements, "I'm on this", awards, and the console controls beside them.
  */
 
@@ -8921,7 +8921,7 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 
 .game-extra { margin-top: .8rem; }
 .game-extra select { flex: none; width: auto; max-width: 11rem; }
-=======
+
 /* ---- the guided tour on a phone ---- */
 
 /* Room to bring the last panels above the tour card, and off the notch. */
