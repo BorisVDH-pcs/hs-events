@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { canSubmit, timeIsUp } from '../../lib/bingo.js';
 import {
   REGIONS, nextStep, pickRefusal, pts, regionStatus, resultText,
 } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
+import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
@@ -61,23 +62,10 @@ export default function RegionsGame({
       && pickRefusal({ game, view, regionKey: key, myTeamId, now }) === null),
   ), [game, view, myTeamId, now]);
 
-  const settledFor = useRef(null);
-  const settle = actions?.settle;
-  useEffect(() => {
-    if (!isActive || !game.ends_at || !settle) return undefined;
-    const wait = Date.parse(game.ends_at) - Date.now();
-    const run = () => {
-      if (settledFor.current === game.id) return;
-      settledFor.current = game.id;
-      setNow(Date.now());
-      Promise.resolve(settle())
-        .catch(() => { settledFor.current = null; })
-        .finally(() => onRefresh?.());
-    };
-    if (wait <= 0) { run(); return undefined; }
-    const id = setTimeout(() => setNow(Date.now()), Math.min(wait + 500, 2 ** 31 - 1));
-    return () => clearTimeout(id);
-  }, [isActive, game.id, game.ends_at, now, settle, onRefresh]);
+  useSettleAtEnd({
+    active: isActive, gameId: game.id, endsAt: game.ends_at, now, setNow,
+    settle: actions?.settle, onRefresh,
+  });
 
   const select = (key) => {
     setTileId(null);
