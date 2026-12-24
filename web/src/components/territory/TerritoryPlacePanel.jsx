@@ -7,6 +7,7 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
+import { useNarrow } from '../PhoneSheet.jsx';
 import { useConfirm } from '../ConfirmDialog.jsx';
 import TeamCrest from './TeamCrest.jsx';
 
@@ -30,6 +31,7 @@ export default function TerritoryPlacePanel({
   evidence, onOpen, onDrop, onSelect, onRefresh, onClose,
 }) {
   const uploaderRef = useRef(null);
+  const narrow = useNarrow();
   const [confirm, confirmDialog] = useConfirm();
   const [error, setError] = useState(null);
   const place = placeByKey.get(placeKey);
@@ -132,6 +134,7 @@ export default function TerritoryPlacePanel({
         <EvidenceUploader
           ref={uploaderRef}
           mode="territory"
+          prominent={narrow}
           claimId={tile.claim_id}
           ensureClaimId={() => onOpen(placeKey)}
           gameId={game.id}
