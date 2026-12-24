@@ -125,7 +125,7 @@ export default function RegionsGame({
             timer runs out wins. The tasks stay hidden until your team opens their region.
           </p>
         </section>
-        <section className="boards">{map}</section>
+        <section className="boards" id="regions-map-section">{map}</section>
         <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
       </>
     );
@@ -148,11 +148,13 @@ export default function RegionsGame({
       <section className="boards">
         <div className="board-layout territory-layout regions-layout">
           <div className="feed-col">
-            <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => select(key)} />
+            <div id="regions-standings-section">
+              <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => select(key)} />
+            </div>
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>
 
-          <div className="board-col">
+          <div className="board-col" id="regions-map-section">
             <div className="tabs board-tabs territory-tabs">
               <button className="on" aria-current="true">
                 World map{myTeam ? ` · ${myRow?.points ?? 0} pts` : ''}
@@ -167,7 +169,7 @@ export default function RegionsGame({
             {!focus && <RegionsLegend colour={myTeam ? markerColor(myTeam.slot) : null} />}
           </div>
 
-          <div className="side-col">
+          <div className="side-col" id="regions-side-section">
             {/* A region stepped into is on the map itself, with its tasks; only a
                 task, or a region the team could open, needs the sheet. */}
             <PhoneSheet

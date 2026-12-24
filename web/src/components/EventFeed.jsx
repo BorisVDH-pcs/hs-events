@@ -35,13 +35,12 @@ import { challengeEventText } from '../lib/challenge.js';
  * the gating — but a label that calls a private thing public gets acted on the
  * same way a leak does.
  *
- * An unmarked event renders **no tag at all**. That only happens against a
- * server too old to stamp the field, and the whole point of this change is to
- * stop guessing: no tag is honest, and a guessed one is what caused the bug.
+ * Only a team's own lines carry a tag: nearly every line is for everybody, and
+ * a label on all of them took the room the sentence needed. An event the server
+ * did not stamp gets no tag either, rather than a guessed one.
  */
 function audienceTag(e) {
-  if (typeof e.team_private !== 'boolean') return null;
-  return e.team_private ? '[TEAM]' : '[GLOBAL]';
+  return e.team_private ? 'Team only' : null;
 }
 
 export default function EventFeed({ events, teams, myTeamId }) {
@@ -209,8 +208,11 @@ export default function EventFeed({ events, teams, myTeamId }) {
     }
     rows.push(
       <li key={e.id} className={e.team_id === myTeamId ? 'mine' : 'theirs'}>
-        <time dateTime={e.created_at} title={when.toLocaleString()}>{when.toLocaleTimeString()}</time>
-        {audienceTag(e) && <span className="tag">{audienceTag(e)}</span>}
+        <time dateTime={e.created_at} title={when.toLocaleString()}>
+          {when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+        </time>
+        {' '}
+        {audienceTag(e) && <><span className="tag">{audienceTag(e)}</span>{' '}</>}
         <span>{describe(e)}</span>
       </li>,
     );

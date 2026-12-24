@@ -15,11 +15,13 @@ import BingoStandings from './BingoStandings.jsx';
  * so the gate is still the database. `admin_tile_progress` cross-joins every
  * team with every tile, so a team's card is one filter away.
  *
+ * `artwork` is the console's tile list ({ id, icon }), for the pictures.
+ *
  * Same refresh rules as AdminOverview: the feed announces completions, and an
  * upload that does not complete a tile writes no event, so a 20-second poll
  * keeps the progress counts honest.
  */
-export default function BingoOverview({ game, teams }) {
+export default function BingoOverview({ game, teams, artwork }) {
   const gameId = game.id;
   const [rows, setRows] = useState([]);
   const [standings, setStandings] = useState([]);
@@ -71,6 +73,9 @@ export default function BingoOverview({ game, teams }) {
     : standings[0]?.team_id ?? teams[0]?.id ?? null;
   const shownTeam = standings.find((s) => s.team_id === shownTeamId);
 
+  // admin_tile_progress carries no artwork; the console's own tile list does.
+  const icons = useMemo(() => new Map((artwork ?? []).map((t) => [t.id, t.icon])), [artwork]);
+
   // admin_tile_progress rows, reshaped into what BingoCard draws from
   // tiles_for_me, so the organiser sees the same card a player does.
   const tiles = useMemo(() => rows
@@ -80,7 +85,8 @@ export default function BingoOverview({ game, teams }) {
       id: r.tile_id,
       name: r.tile_name,
       claim_status: r.status,
-    })), [rows, shownTeamId]);
+      icon: icons.get(r.tile_id) ?? null,
+    })), [rows, shownTeamId, icons]);
 
   const selected = tiles.find((t) => t.id === selectedId) ?? null;
   const shown = selected?.claim_id ? evidence.filter((e) => e.claim_id === selected.claim_id) : [];

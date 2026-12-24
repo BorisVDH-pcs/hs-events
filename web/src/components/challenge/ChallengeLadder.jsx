@@ -1,4 +1,5 @@
 import { figureLabel, metricLabel, rankedLabel, setupMetrics, womLabel } from '../../lib/challenge.js';
+import Podium from '../Podium.jsx';
 
 /**
  * The ranking.
@@ -71,7 +72,7 @@ export default function ChallengeLadder({
   const top = rows.reduce((m, r) => Math.max(m, r.value), 0);
 
   return (
-    <section className="card challenge-ladder" aria-labelledby="challenge-ladder-title">
+    <section className="card challenge-ladder" id="challenge-ladder-section" aria-labelledby="challenge-ladder-title">
       <div className="challenge-ladder-head">
         <h2 id="challenge-ladder-title">{title}</h2>
         {(hasWom || hasDeclared) && (
@@ -86,11 +87,7 @@ export default function ChallengeLadder({
       ) : (
         <>
           {podium.length > 0 ? (
-            <ol className="podium">
-              {[0, 1, 2].map((slot) => (
-                <PodiumSpot key={slot} slot={slot} row={podium[slot]} />
-              ))}
-            </ol>
+            <Podium rows={podium} />
           ) : (
             <p className="muted ladder-none">Nobody has scored yet — the top spot is still open.</p>
           )}
@@ -127,42 +124,5 @@ export default function ChallengeLadder({
         </>
       )}
     </section>
-  );
-}
-
-/**
- * One step of the podium. Slot 0 is first and stands in the middle; slots 1
- * and 2 stand either side. The list is in place order for a screen reader and
- * only the CSS `order` puts first in the middle.
- *
- * The medal colour follows the place, not the slot, so a tie for first shows
- * two golds. An empty slot -- an event with only one or two scorers so far --
- * is drawn as an open step rather than left out, so first stays in the middle.
- */
-function PodiumSpot({ slot, row }) {
-  if (!row) {
-    return (
-      <li className={`podium-spot slot-${slot} medal-${slot + 1} empty`} aria-hidden="true">
-        <span className="podium-name muted">Open</span>
-        <span className="podium-base">{slot + 1}</span>
-      </li>
-    );
-  }
-  const { s, mine, shown, aside } = row;
-  return (
-    <li className={`podium-spot slot-${slot} medal-${Math.min(s.place, 3)}${mine ? ' mine' : ''}`}>
-      {s.place === 1 && (
-        <svg className="podium-crown" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5L3 8z" fill="currentColor" />
-        </svg>
-      )}
-      <span className="podium-name">
-        <span className="name">{s.name}</span>
-        {mine && <span className="you-tag">You</span>}
-      </span>
-      <span className="podium-figure" style={{ '--chars': String(shown).length }}>{shown}</span>
-      {aside && <span className="podium-sub">{aside}</span>}
-      <span className="podium-base" aria-label={`Place ${s.place}`}>{s.place}</span>
-    </li>
   );
 }
