@@ -797,6 +797,52 @@ export const adminSetPluginDrops = (gameId, on) =>
 export const adminSetGameHidden = (gameId, hidden) =>
   rpc('admin_set_game_hidden', { p_game_id: gameId, p_hidden: hidden });
 
+// ---- Group fun and hosting (20261225100100 to 20261225100600) ----
+
+/** The newest announcements of these games, newest first. Public, like the feed they are in. */
+export async function listAnnouncements(gameIds) {
+  if (!supabase || gameIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('id, game_id, payload, created_at')
+    .eq('type', 'host_announcement')
+    .in('game_id', gameIds)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** One message to every open screen of the event and its Discord channel. */
+export const adminAnnounce = (gameId, message) =>
+  rpc('admin_announce', { p_game_id: gameId, p_message: message });
+
+export const adminRemoveAnnouncement = (eventId) =>
+  rpc('admin_remove_announcement', { p_event_id: eventId });
+
+/** "I'm on this": [{ tile_id, name, mine }] for the caller's own team, and nobody else's. */
+export const tileMarks = (gameId) => rpc('tile_marks_for_me', { p_game_id: gameId });
+
+export const tileMark = async (tileId, on) => {
+  assertWritable();
+  return rpc('tile_mark', { p_tile_id: tileId, p_on: on });
+};
+
+/** End-of-game awards. Empty until the game is over. */
+export const gameAwards = (gameId) => rpc('game_awards', { p_game_id: gameId });
+
+/** Deals the sign-ups evenly over the teams; `again` takes them off their teams first. */
+export const adminDealSignups = (gameId, again = false) =>
+  rpc('admin_deal_signups', { p_game_id: gameId, p_again: again });
+
+/** Bingo: extra points per full row or column, 0 for none. Before the start only. */
+export const adminSetLineBonus = (gameId, points) =>
+  rpc('admin_set_line_bonus', { p_game_id: gameId, p_points: points });
+
+/** Minutes before the start and the end that a reminder goes out, or null for none. */
+export const adminSetReminders = (gameId, minutes) =>
+  rpc('admin_set_reminders', { p_game_id: gameId, p_minutes: minutes });
+
 /** Region Bingo: what the tile on a square scores (1-100). Before the start only. */
 export const adminSetTileWorth = (gameId, position, worth) =>
   rpc('admin_set_tile_worth', { p_game_id: gameId, p_position: position, p_worth: worth });

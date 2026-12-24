@@ -9,7 +9,10 @@ import StartTimeBadge from '../StartTimeBadge.jsx';
 import BingoCard from './BingoCard.jsx';
 import BingoStandings from './BingoStandings.jsx';
 import BingoTilePanel from './BingoTilePanel.jsx';
+import Podium from '../Podium.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
+import Awards from '../Awards.jsx';
+import useTileMarks from '../../hooks/useTileMarks.js';
 import { ordinal } from '../../lib/history.js';
 
 /**
@@ -49,6 +52,9 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
     settle: () => settleBingo(game.id), onRefresh,
   });
 
+  const { marks, toggle } = useTileMarks(game.id, isActive && Boolean(myTeamId), events?.[0]?.id ?? null);
+  const lineBonus = game.line_bonus ?? 0;
+
   const submittable = canSubmit(game, myTeamId, now);
   const closedReason = !myTeamId
     ? 'You are not on a team in this game.'
@@ -83,35 +89,53 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
   }
 
   const result = resultText(game, teams);
+  // Only while the standings agree with who the server says won: evidence taken
+  // back after the end can re-rank the teams without moving the win.
+  const podium = isFinished && game.winner_team_id && standings[0]?.team_id === game.winner_team_id
+    ? standings.slice(0, 3).filter((s) => s.tiles_completed > 0).map((s) => ({
+        s: { place: s.place, name: s.team_name },
+        mine: s.team_id === myTeamId,
+        shown: countLabel(s, lineBonus),
+      }))
+    : [];
 
   return (
     <>
-      {result && <p className="banner">{result}</p>}
+      {result && (podium.length > 0 ? (
+        <section className="card bingo-result">
+          <h2>{result}</h2>
+          <Podium rows={podium} empty="–" />
+        </section>
+      ) : <p className="banner">{result}</p>)}
+      {isFinished && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
 
       <section className="boards">
         <div className="board-layout">
           <div className="feed-col">
-            <BingoStandings
-              standings={standings}
-              myTeamId={myTeamId}
-              viewingTeamId={viewTeamId}
-              onView={(id) => { setViewTeamId(id); setSelectedId(null); }}
-            />
+            <div id="bingo-standings-section">
+              <BingoStandings
+                standings={standings}
+                lineBonus={lineBonus}
+                myTeamId={myTeamId}
+                viewingTeamId={viewTeamId}
+                onView={(id) => { setViewTeamId(id); setSelectedId(null); }}
+              />
+            </div>
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>
 
-          <div className="board-col">
+          <div className="board-col" id="bingo-card-section">
             <div className="tabs board-tabs bingo-tabs">
               <button
                 className={viewTeamId ? '' : 'on'}
                 onClick={() => { setViewTeamId(null); setSelectedId(null); }}
               >
-                Your card{mine ? ` · ${countLabel(mine)}` : ''}
+                Your card{mine ? ` · ${countLabel(mine, lineBonus)}` : ''}
                 {mine?.tiles_completed > 0 && <span className="narrow-only"> · {ordinal(mine.place)}</span>}
               </button>
               {viewing && (
                 <button className="on" aria-current="true">
-                  {viewing.team_name} · {countLabel(viewing)}
+                  {viewing.team_name} · {countLabel(viewing, lineBonus)}
                 </button>
               )}
               {isActive && <BingoTimer endsAt={game.ends_at} />}
@@ -122,11 +146,12 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
               tiles={tiles}
               doneIds={doneIds}
               selectedId={selectedId}
+              marks={viewTeamId ? null : marks}
               onSelect={(tile) => setSelectedId((id) => (id === tile.id ? null : tile.id))}
             />
           </div>
 
-          <div className="side-col">
+          <div className="side-col" id="bingo-tile-section">
             <PhoneSheet open={Boolean(selected)} label="Tile" onClose={() => setSelectedId(null)}>
               {selected ? (
                 <BingoTilePanel
@@ -138,6 +163,8 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
                   readOnly={Boolean(viewTeamId)}
                   evidence={evidence}
                   onRefresh={onRefresh}
+                  marks={marks}
+                  onMark={toggle}
                   onClose={() => setSelectedId(null)}
                 />
               ) : (
@@ -150,7 +177,8 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
                         + 'work on as many as you like, in any order.'}
                   </p>
                   <p className="muted">
-                    Each completed tile is worth one point. The game ends when a team fills the
+                    Each completed tile is worth one point{lineBonus > 0
+                      ? `, and every full row or column ${lineBonus} extra` : ''}. The game ends when a team fills the
                     whole card{game.ends_at ? ', or when the timer runs out' : ''}.
                   </p>
                 </section>

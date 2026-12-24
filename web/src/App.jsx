@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Guide from './components/Guide.jsx';
+import Announcements from './components/Announcements.jsx';
+import Awards from './components/Awards.jsx';
 import NextMove from './components/NextMove.jsx';
 import {
   supabase, isSupabaseConfigured, claimTile, spendPetJar, myModeratorModes,
@@ -660,10 +662,10 @@ export default function App() {
   const isTerritory = game.game?.mode === 'territory';
   const isChallenge = game.game?.mode === 'challenge';
   const isRegions = game.game?.mode === 'regions';
-  // Everything written for battleships alone: the guide, its board, its slots.
+  // Everything written for battleships alone: its board, its slots.
   const isBattleships = Boolean(game.game)
     && !isBingo && !isSnakes && !isTerritory && !isChallenge && !isRegions;
-  const guideMode = isSnakes ? 'snakes' : isTerritory ? 'territory' : 'battleships';
+  const guideMode = game.game?.mode ?? 'battleships';
   // Matches the column's own default, set to 3 by migration 0031. It was 2
   // here long after the database moved, which is the kind of disagreement that
   // stays invisible until the one game whose column is somehow null renders a
@@ -703,6 +705,13 @@ export default function App() {
   const openTile = tiles.find((t) => t.id === openTileId && t.revealed) ?? null;
   const playMine = () => { resetBoardState(); setPlaying((v) => !v); window.scrollTo({ top: 0 }); };
   const toggleSound = () => { const next = !muted; setMuted(next); writeMuted(next); };
+
+  // Whose announcements to show: on Home every event this player is in that is
+  // not over, in a game that game's own.
+  const announceGames = home
+    ? myGames.filter((g) => g.status !== 'finished' && (g.teamId || g.joined))
+      .map((g) => ({ id: g.gameId, name: g.gameName }))
+    : game.game ? [{ id: game.game.id, name: game.game.name, endedAt: game.game.ended_at }] : [];
 
   return (
     <main className={`app game-app${!home && (waitingScreen || challengeWaiting) ? ' waiting-app' : ''}`}>
@@ -803,9 +812,7 @@ export default function App() {
             {muted ? '🔇' : '🔊'}
             <span className="sound-toggle-label">{muted ? 'Sound off' : 'Sound on'}</span>
           </button>
-          {/* Battleships, Snakes and Territory have a guide; bingo, Region
-              Bingo and challenge have no written rules yet. */}
-          {showBoard && !isBingo && !isChallenge && !isRegions && (
+          {showBoard && (
             <button className="link" onClick={() => guideRef.current?.openWelcome()}>
               📖 How to Play
             </button>
@@ -834,6 +841,10 @@ export default function App() {
       {accountsOpen && (
         <MyAccount profileId={uid} onClose={() => setAccountsOpen(false)} />
       )}
+
+      {/* Above everything, on Home and in a game alike. Not over the console:
+          that is where they are written. */}
+      {!consoleScreen && <Announcements games={announceGames} showName={home} />}
 
       {/* The rail and everything it points at, in one wrapper so the two can
           be a grid on a wide screen. Below 1100px the wrapper is
@@ -872,20 +883,23 @@ export default function App() {
         />
       )}
 
-      {showBoard && !isBingo && !isChallenge && !isRegions && (
+      {showBoard && (
         <Guide
           ref={guideRef}
           // Re-mounted per mode, so a game switch never shows the other's steps.
           key={guideMode}
           mode={guideMode}
           // The countdown screen has no board to point at: show every step.
-          waiting={waitingScreen}
+          waiting={waitingScreen || challengeWaiting}
           // Not over an organiser looking in: How to Play is one press away.
-          autoShow={!viewing && !loading && Boolean(game.game) && !waitingScreen}
+          // Nor over a game that has ended: its result is what they came for.
+          autoShow={!viewing && !loading && Boolean(game.game) && !waitingScreen
+            && !challengeWaiting && game.game.status !== 'finished'}
           onTabNeed={setBoardTab}
           // So the guide states this game's rules rather than the ones that
           // were true when it was written.
           maxActive={maxActive}
+          threshold={game.game?.region_threshold ?? 50}
           status={game.game?.status}
         />
       )}
@@ -1045,6 +1059,7 @@ export default function App() {
               {teams.find((t) => t.id === game.game.winner_team_id)?.name} wins.
             </p>
           )}
+          {isFinished && <Awards gameId={game.game.id} refreshKey={events?.[0]?.id} />}
 
           {/* Placement can happen well ahead of the scheduled time, but the
               time itself is still worth a captain keeping an eye on while

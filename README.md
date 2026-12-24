@@ -178,10 +178,11 @@ is never told, and every move goes through a function on the server that checks
 it. That is also why the harnesses above prove nothing — they have no server to
 refuse them.
 
-There is **no scheduler**. Nothing fires by itself; the page that is open calls
+**No game rule runs on a schedule.** The page that is open calls
 an idempotent function when its own countdown reaches zero, and every page after
 it is a no-op. That is how a bingo's end time, the Wise Old Man figures and a
-challenge's start and finish all work.
+challenge's start and finish all work. The one scheduled job, `hs-reminders`
+(pg_cron, every five minutes), only sends the reminders an organiser switched on.
 
 Deeper detail lives in [docs/](docs/): the shape of the whole thing in
 [architecture.md](docs/architecture.md), how a tile decides it is finished in

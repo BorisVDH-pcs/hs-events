@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   supabase, startGame,
   adminCreateGame, adminSetMember, adminRemoveMember,
-  adminGameSignups, adminGameSignupRemove,
+  adminGameSignups, adminGameSignupRemove, adminDealSignups, adminSetLineBonus, adminSetReminders,
   adminOpenPlacement, adminSetStartTime, adminSetFeaturedGame, adminListTiles, adminDeleteGame, adminResetGame,
   adminDeleteAccount,
   adminListShipCells, adminListWebhooks,
@@ -49,6 +49,9 @@ import AdminTeams from './AdminTeams.jsx';
 import MoreMenu from './MoreMenu.jsx';
 import EvidenceReview from './EvidenceReview.jsx';
 import PetJarReview from './PetJarReview.jsx';
+import AnnounceCard from './AnnounceCard.jsx';
+import DealTeams from './DealTeams.jsx';
+import { GameReminders, LineBonus } from './GameExtras.jsx';
 import DiscordWebhooks from './DiscordWebhooks.jsx';
 import PasswordResetDialog from './PasswordResetDialog.jsx';
 import PlayerAccountsDialog from './PlayerAccountsDialog.jsx';
@@ -1511,7 +1514,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                   disabled={busy}
                   onClick={async () => {
                     if (!(await confirm(
-                      'Submissions close now and the team with the most completed tiles wins. '
+                      `Submissions close now and the team with the most ${
+                        game.line_bonus > 0 ? 'points' : 'completed tiles'} wins. `
                       + 'Ties go to whoever reached their total first.',
                       { title: `End "${game.name}" now?`, confirmLabel: 'End the game', danger: true }
                     ))) return;
@@ -1777,6 +1781,20 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                 </label>
               </div>
             )}
+
+            {bingo && (
+              <LineBonus
+                game={game} busy={busy}
+                onSave={(points) => run(() => adminSetLineBonus(game.id, points),
+                  points > 0 ? `Every full row or column is now worth ${points} extra.` : 'Line bonus off. One point per tile.',
+                  { refresh: ['games'] })}
+              />
+            )}
+            <GameReminders
+              game={game} busy={busy} hasWebhook={webhooks.length > 0}
+              onSave={(minutes) => run(() => adminSetReminders(game.id, minutes),
+                minutes ? 'Reminders are on.' : 'Reminders are off.', { refresh: ['games'] })}
+            />
 
             {bingo && (game.status === 'active' || game.status === 'finished') && (
               <div className="row" style={{ marginTop: '.8rem' }}>
@@ -2257,6 +2275,19 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
             }
           />
 
+          <DealTeams
+            game={game}
+            teams={gameTeams}
+            members={members}
+            signups={signups}
+            busy={busy}
+            confirm={confirm}
+            onDeal={(again) => run(
+              () => adminDealSignups(game.id, again),
+              (n) => `${n} player${n === 1 ? '' : 's'} dealt over the teams.`,
+            )}
+          />
+
           <Roster
             bingo={cardLike}
             snakes={snakesMode}
@@ -2419,7 +2450,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                       lead="Every team’s card, with what it has completed and what it is part-way through."
                       more="Pick a team to see its card; a tile in progress shows its evidence count."
                     />
-                    <BingoOverview game={game} teams={gameTeams} />
+                    <BingoOverview game={game} teams={gameTeams} artwork={tiles} />
                   </section>
                 )}
                 {snakesMode && (
@@ -2473,6 +2504,10 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
           )}
 
           {/* Every mode. Outside the ternary above for that reason. */}
+          <div className="config-pane" hidden={trackTab !== 'announce'}>
+            <AnnounceCard key={game.id} game={game} hasWebhook={webhooks.length > 0} />
+          </div>
+
           {trackTabList.some((t) => t.key === 'buyins') && (
             <div className="config-pane" hidden={trackTab !== 'buyins'}>
               <BuyInReview
@@ -2662,6 +2697,7 @@ function trackTabsFor(game, { hasWom, hasScreens, hasBuyin = false }) {
   // Every mode, last: who has paid is a question beside the game, not part
   // of it. Only once there is a buy-in or a payment to show -- a tab onto
   // nothing is worse than no tab, and Configure -> Game is where one is set.
+  const announce = { key: 'announce', label: 'Announce' };
   const buyin = hasBuyin ? [{ key: 'buyins', label: 'Buy-ins' }] : [];
   if (isChallengeGame(game)) {
     return [
@@ -2669,6 +2705,7 @@ function trackTabsFor(game, { hasWom, hasScreens, hasBuyin = false }) {
       { key: 'entries', label: 'Entries' },
       // Nothing to show for an event scored only on what players send in.
       ...(hasWom ? [{ key: 'wom', label: 'Wise Old Man' }] : []),
+      announce,
       ...buyin,
     ];
   }
@@ -2679,6 +2716,7 @@ function trackTabsFor(game, { hasWom, hasScreens, hasBuyin = false }) {
     // TeamScreens renders nothing without teams, and a tab onto nothing is
     // worse than no tab.
     ...(hasScreens ? [{ key: 'screens', label: 'Team screens' }] : []),
+    announce,
     ...buyin,
   ];
 }

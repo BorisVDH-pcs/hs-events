@@ -6,6 +6,8 @@ import {
 } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
+import Awards from '../Awards.jsx';
+import useTileMarks from '../../hooks/useTileMarks.js';
 import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
@@ -64,6 +66,8 @@ export default function RegionsGame({
       && pickRefusal({ game, view, regionKey: key, myTeamId, now }) === null),
   ), [game, view, myTeamId, now]);
 
+  const { marks, toggle } = useTileMarks(game.id, isActive && Boolean(myTeamId), events?.[0]?.id ?? null);
+
   useSettleAtEnd({
     active: isActive, gameId: game.id, endsAt: game.ends_at, now, setNow,
     settle: actions?.settle, onRefresh,
@@ -121,7 +125,7 @@ export default function RegionsGame({
             timer runs out wins. The tasks stay hidden until your team opens their region.
           </p>
         </section>
-        <section className="boards">{map}</section>
+        <section className="boards" id="regions-map-section">{map}</section>
         <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
       </>
     );
@@ -139,15 +143,18 @@ export default function RegionsGame({
   return (
     <>
       {result && <p className="banner">{result}</p>}
+      {finished && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
 
       <section className="boards">
         <div className="board-layout territory-layout regions-layout">
           <div className="feed-col">
-            <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => select(key)} />
+            <div id="regions-standings-section">
+              <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => select(key)} />
+            </div>
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>
 
-          <div className="board-col">
+          <div className="board-col" id="regions-map-section">
             <div className="tabs board-tabs territory-tabs">
               <button className="on" aria-current="true">
                 World map{myTeam ? ` · ${myRow?.points ?? 0} pts` : ''}
@@ -162,7 +169,7 @@ export default function RegionsGame({
             {!focus && <RegionsLegend colour={myTeam ? markerColor(myTeam.slot) : null} />}
           </div>
 
-          <div className="side-col">
+          <div className="side-col" id="regions-side-section">
             {/* A region stepped into is on the map itself, with its tasks; only a
                 task, or a region the team could open, needs the sheet. */}
             <PhoneSheet
@@ -184,6 +191,8 @@ export default function RegionsGame({
                     onOpen={actions.openTile}
                     onRefresh={onRefresh}
                     onBack={() => setTileId(null)}
+                    marks={marks}
+                    onMark={toggle}
                   />
                   {tileTools?.(tile)}
                 </>

@@ -3,6 +3,7 @@ import { evidenceEventText, revokedProgressText } from '../lib/eventText.js';
 import { snakesEventText } from '../lib/snakes.js';
 import { territoryEventText } from '../lib/territory.js';
 import { regionsEventText } from '../lib/regions.js';
+import { groupFunEventText } from '../lib/groupFun.js';
 import { challengeEventText } from '../lib/challenge.js';
 
 /**
@@ -34,13 +35,12 @@ import { challengeEventText } from '../lib/challenge.js';
  * the gating — but a label that calls a private thing public gets acted on the
  * same way a leak does.
  *
- * An unmarked event renders **no tag at all**. That only happens against a
- * server too old to stamp the field, and the whole point of this change is to
- * stop guessing: no tag is honest, and a guessed one is what caused the bug.
+ * Only a team's own lines carry a tag: nearly every line is for everybody, and
+ * a label on all of them took the room the sentence needed. An event the server
+ * did not stamp gets no tag either, rather than a guessed one.
  */
 function audienceTag(e) {
-  if (typeof e.team_private !== 'boolean') return null;
-  return e.team_private ? '[TEAM]' : '[GLOBAL]';
+  return e.team_private ? 'Team only' : null;
 }
 
 export default function EventFeed({ events, teams, myTeamId }) {
@@ -68,6 +68,10 @@ export default function EventFeed({ events, teams, myTeamId }) {
     const challenge = challengeEventText(e, who);
     if (challenge) return challenge;
 
+    // Announcements and reminders read the same in every mode.
+    const fun = groupFunEventText(e);
+    if (fun) return fun;
+
     switch (e.type) {
       case 'fleet_placed':
         // Hull count only — the payload deliberately carries no cells.
@@ -82,7 +86,11 @@ export default function EventFeed({ events, teams, myTeamId }) {
         // Public: the bingo card is open to everyone, so naming the tile gives
         // nothing away.
         return `${who} completed ${e.payload?.tile_name ?? 'a tile'}${at ? ` at ${at}` : ''}`
-          + ` — ${e.payload?.tiles_completed}/${e.payload?.tiles_total} tiles.`;
+          + (e.payload?.points == null
+            ? ` — ${e.payload?.tiles_completed}/${e.payload?.tiles_total} tiles.`
+            // A game with a line bonus (20261225100500) counts in points.
+            : `${['', ' and a full line', ' and two full lines'][e.payload.lines_made ?? 0]
+              } — ${e.payload.points} points.`);
       case 'game_ended': {
         const p = e.payload ?? {};
         if (!e.team_id) return p.reason === 'time_up'
@@ -90,7 +98,8 @@ export default function EventFeed({ events, teams, myTeamId }) {
           : 'The organiser ended the game. No tiles were completed, so nobody wins.';
         if (p.reason === 'full_card') return `${who} filled the whole card and wins the bingo!`;
         return `${p.reason === 'time_up' ? "Time's up!" : 'The organiser ended the game.'}`
-          + ` ${who} wins with ${p.tiles_completed}/${p.tiles_total} tiles.`;
+          + ` ${who} wins with ${p.points == null
+            ? `${p.tiles_completed}/${p.tiles_total} tiles` : `${p.points} points`}.`;
       }
       case 'tile_claimed':
         return `${who} locked in a tile${at ? ` at ${at}` : ''}.`;
@@ -199,8 +208,11 @@ export default function EventFeed({ events, teams, myTeamId }) {
     }
     rows.push(
       <li key={e.id} className={e.team_id === myTeamId ? 'mine' : 'theirs'}>
-        <time dateTime={e.created_at} title={when.toLocaleString()}>{when.toLocaleTimeString()}</time>
-        {audienceTag(e) && <span className="tag">{audienceTag(e)}</span>}
+        <time dateTime={e.created_at} title={when.toLocaleString()}>
+          {when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+        </time>
+        {' '}
+        {audienceTag(e) && <><span className="tag">{audienceTag(e)}</span>{' '}</>}
         <span>{describe(e)}</span>
       </li>,
     );
