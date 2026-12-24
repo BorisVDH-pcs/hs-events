@@ -75,6 +75,9 @@ export function fromServer(r) {
     myId: r?.my_id ?? null,
     outOf: r?.out_of ?? null,
     boardSize: r?.board_size ?? null,
+    // Bingo: points per full row or column (20261225100500). With one, the
+    // scores are points rather than a count of tiles.
+    lineBonus: Number(r?.line_bonus ?? 0),
     solo: r?.solo ?? null,
     rankedBy: r?.ranked_by ?? null,
     metric: r?.metric ?? null,
@@ -432,6 +435,7 @@ export function scoreText(game, score, { short = false } = {}) {
   const n = Number(score ?? 0);
   switch (game?.mode) {
     case 'bingo':
+      if (game.lineBonus > 0) return short ? `${n}` : `${n} ${n === 1 ? 'point' : 'points'}`;
       return short ? `${n}` : `${n} ${n === 1 ? 'tile' : 'tiles'}`;
     case 'snakes':
       // The square they ended on. 100 is the finish, and a team on it won.
@@ -457,7 +461,7 @@ export function scoreText(game, score, { short = false } = {}) {
  */
 export function scoredOn(game) {
   switch (game?.mode) {
-    case 'bingo': return 'most tiles';
+    case 'bingo': return game.lineBonus > 0 ? 'most points' : 'most tiles';
     case 'snakes': return 'first to 100';
     case 'territory': return 'biggest empire';
     case 'regions': return 'most points';

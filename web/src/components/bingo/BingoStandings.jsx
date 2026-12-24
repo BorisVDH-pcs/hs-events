@@ -1,4 +1,4 @@
-import { countLabel } from '../../lib/bingo.js';
+import { countLabel, linesFor } from '../../lib/bingo.js';
 
 /**
  * Every team, most tiles first. Ties go to whoever got there first, which is
@@ -9,7 +9,7 @@ import { countLabel } from '../../lib/bingo.js';
  * shows what they have completed. Pressing your own row (or the active one)
  * goes back to your own card.
  */
-export default function BingoStandings({ standings, myTeamId, viewingTeamId, onView }) {
+export default function BingoStandings({ standings, myTeamId, viewingTeamId, onView, lineBonus = 0 }) {
   return (
     <section className="bingo-standings stats-panel" aria-labelledby="standings-title">
       <h2 id="standings-title">Standings</h2>
@@ -34,10 +34,13 @@ export default function BingoStandings({ standings, myTeamId, viewingTeamId, onV
                     {s.team_name}
                     {mine && <span className="muted"> (you)</span>}
                   </span>
-                  <span className="count">{countLabel(s)}</span>
+                  <span className="count">{countLabel(s, lineBonus)}</span>
                   <span className="bar" aria-hidden="true">
                     <span style={{ width: `${pct}%` }} />
                   </span>
+                  {lineBonus > 0 && (
+                    <span className="standings-lines">{countLabel(s)} tiles · {linesFor(s)}</span>
+                  )}
                 </button>
               </li>
             );

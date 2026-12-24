@@ -374,6 +374,16 @@ export const supabase = {
   removeChannel(ch) { openChannels.delete(ch); },
 };
 
+// "I'm on this" and the end-of-game awards. A harness fills these in.
+export const groupFunFixtures = { marks: [], awards: [] };
+export const tileMarks = () => Promise.resolve([...groupFunFixtures.marks]);
+export const tileMark = (tileId, on) => {
+  groupFunFixtures.marks = groupFunFixtures.marks.filter((m) => !(m.mine && m.tile_id === tileId));
+  if (on) groupFunFixtures.marks.push({ tile_id: tileId, name: 'You', mine: true });
+  return Promise.resolve(null);
+};
+export const gameAwards = () => Promise.resolve(groupFunFixtures.awards);
+
 // The bingo screens' own calls. They do nothing here: the harness shows what
 // the screens look like, and has no game for them to change.
 export const settleBingo = () => Promise.resolve(false);

@@ -6,6 +6,8 @@ import {
 } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
+import Awards from '../Awards.jsx';
+import useTileMarks from '../../hooks/useTileMarks.js';
 import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
@@ -63,6 +65,8 @@ export default function RegionsGame({
     REGIONS.map((r) => r.key).filter((key) => regionStatus(view.regions.get(key)) === 'locked'
       && pickRefusal({ game, view, regionKey: key, myTeamId, now }) === null),
   ), [game, view, myTeamId, now]);
+
+  const { marks, toggle } = useTileMarks(game.id, isActive && Boolean(myTeamId), events?.[0]?.id ?? null);
 
   useSettleAtEnd({
     active: isActive, gameId: game.id, endsAt: game.ends_at, now, setNow,
@@ -139,6 +143,7 @@ export default function RegionsGame({
   return (
     <>
       {result && <p className="banner">{result}</p>}
+      {finished && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
 
       <section className="boards">
         <div className="board-layout territory-layout regions-layout">
@@ -186,6 +191,8 @@ export default function RegionsGame({
                     onOpen={actions.openTile}
                     onRefresh={onRefresh}
                     onBack={() => setTileId(null)}
+                    marks={marks}
+                    onMark={toggle}
                   />
                   {tileTools?.(tile)}
                 </>

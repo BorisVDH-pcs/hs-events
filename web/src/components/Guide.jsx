@@ -359,7 +359,7 @@ const BINGO_STEPS = [
     body: 'The game ends when a team <strong>fills the whole card</strong>, when the timer runs '
       + 'out, or when the organiser ends it.<br><br>'
       + 'The <strong>most completed tiles</strong> wins. On a tie, the team that got there '
-      + '<strong>first</strong> wins. Full rows and columns give no extra points.<br><br>'
+      + '<strong>first</strong> wins. If the organiser set a <strong>line bonus</strong>, full rows and columns score extra and most points wins.<br><br>'
       + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
       + 'reminder.',
   },

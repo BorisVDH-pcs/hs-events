@@ -13,7 +13,8 @@ import { createRoot } from 'react-dom/client';
 import BingoGame from '../components/bingo/BingoGame.jsx';
 import BingoOverview from '../components/bingo/BingoOverview.jsx';
 import Wordmark from '../components/Wordmark.jsx';
-import { rpcFixtures } from './stub-supabase.js';
+import Announcements from '../components/Announcements.jsx';
+import { announcements, groupFunFixtures, rpcFixtures } from './stub-supabase.js';
 import { cardCells } from '../lib/bingo.js';
 import { coordLabel, fromPosition } from '../lib/board.js';
 import '../styles.css';
@@ -48,11 +49,11 @@ const TEAMS = [
 // Which squares each team has completed, and which they are part-way through.
 const DONE = {
   't-1': [1, 2, 4, 7, 9, 12, 13, 18, 19],
-  't-2': [1, 3, 5, 6, 10, 14, 21, 22],
+  't-2': [1, 2, 3, 4, 5, 6, 14, 22],
   't-3': [2, 8, 11, 15],
   't-4': [],
 };
-const PROGRESS = { 't-1': [3, 16, 24], 't-2': [2, 9], 't-3': [1], 't-4': [5] };
+const PROGRESS = { 't-1': [3, 16, 24], 't-2': [7, 9], 't-3': [1], 't-4': [5] };
 
 const cells = cardCells(SIZE);
 const tileId = (i) => `tile-${i + 1}`;
@@ -77,19 +78,45 @@ function tilesFor(teamId) {
   });
 }
 
-function standings(total) {
+const LINE_BONUS = 3;
+const linesOf = (done) => {
+  const full = (at) => Array.from({ length: SIZE }, (_, k) => at(k)).every((n) => done.includes(n));
+  return Array.from({ length: SIZE }, (_, k) => full((i) => k * SIZE + i + 1) + full((i) => i * SIZE + k + 1))
+    .reduce((a, b) => a + b, 0);
+};
+
+function standings(total, bonus = 0) {
   const rows = TEAMS.map((t, k) => ({
     team_id: t.id, team_name: t.name, slot: t.slot,
     tiles_completed: DONE[t.id].length, tiles_total: total,
     last_completed_at: DONE[t.id].length ? ago(10 + k * 7) : null,
     completed_tile_ids: DONE[t.id].map((n) => tileId(n - 1)),
+    lines: linesOf(DONE[t.id]), points: DONE[t.id].length + bonus * linesOf(DONE[t.id]),
   }));
-  rows.sort((a, b) => b.tiles_completed - a.tiles_completed
+  rows.sort((a, b) => b.points - a.points
     || (a.last_completed_at ?? '').localeCompare(b.last_completed_at ?? ''));
   return rows.map((r, i) => ({ ...r, place: i + 1 }));
 }
 
 const STANDINGS = standings(SIZE * SIZE);
+
+announcements.push({
+  id: 'a1', game_id: 'g', created_at: ago(3),
+  payload: { message: 'Last hour! Tile C4 also accepts the ornament kit.', by_name: 'Boris' },
+});
+groupFunFixtures.marks = [
+  { tile_id: tileId(2), name: 'You', mine: true }, { tile_id: tileId(2), name: 'Sanchez', mine: false },
+  { tile_id: tileId(5), name: 'Thammaron', mine: false },
+];
+groupFunFixtures.awards = [
+  { key: 'most_helped', player: 'Sanchez', team: 'Kandarin', count: 5, mine: false },
+  { key: 'most_helped', player: 'Zezima', team: 'Misthalin', count: 5, mine: false },
+  { key: 'first_tile', player: 'Durial', team: 'Asgarnia', tile: 'Hespori seed bag', mine: false },
+  { key: 'last_minute', player: 'Thammaron', team: 'Kandarin', tile: 'Hill giant club', mine: true },
+  { key: 'team_hero', player: 'Sanchez', team_id: 't-1', team: 'Kandarin', count: 5, mine: false },
+  { key: 'team_hero', player: 'Zezima', team_id: 't-2', team: 'Misthalin', count: 5, mine: false },
+  { key: 'team_hero', player: 'Durial', team_id: 't-3', team: 'Asgarnia', count: 2, mine: false },
+];
 
 const at = (n) => {
   const { row, col } = fromPosition(cells[n - 1].position);
@@ -97,6 +124,8 @@ const at = (n) => {
 };
 
 const EVENTS = [
+  { id: 'e7', type: 'host_announcement', team_id: null, created_at: ago(3), team_private: false,
+    payload: { message: 'Last hour! Tile C4 also accepts the ornament kit.', by_name: 'Boris' } },
   { id: 'e5', type: 'tile_completed', team_id: 't-1', created_at: ago(4), team_private: false,
     payload: { tile_name: TASKS[18][0], position: cells[18].position, tiles_completed: 9, tiles_total: 25 } },
   { id: 'e4', type: 'evidence_submitted', team_id: 't-1', created_at: ago(9), team_private: true,
@@ -129,6 +158,8 @@ const VIEWS = {
   running:  { label: 'Player — running', game: GAME },
   finished: { label: 'Player — time is up',
               game: { ...GAME, status: 'finished', ends_at: ago(5), winner_team_id: 't-1', ended_reason: 'time_up' } },
+  lines:    { label: 'Player — line bonus', game: { ...GAME, line_bonus: LINE_BONUS },
+              standings: standings(SIZE * SIZE, LINE_BONUS) },
   prep:     { label: 'Player — preparation', game: { ...GAME, status: 'placement', starts_at: inHours(3) } },
   admin:    { label: 'Organiser — Track', game: GAME },
 };
@@ -148,6 +179,7 @@ function Harness() {
           <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{x.label}</button>
         ))}
       </div>
+      {view !== 'admin' && <Announcements games={[v.game]} />}
       {view === 'admin' ? (
         <section className="card">
           <h2>Cards</h2>
@@ -161,7 +193,7 @@ function Harness() {
           myTeamId="t-1"
           myRole="captain"
           tiles={tilesFor('t-1')}
-          standings={STANDINGS}
+          standings={v.standings ?? STANDINGS}
           events={EVENTS}
           evidence={[]}
           onRefresh={() => {}}

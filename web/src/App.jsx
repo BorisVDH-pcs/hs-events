@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Guide from './components/Guide.jsx';
+import Announcements from './components/Announcements.jsx';
+import Awards from './components/Awards.jsx';
 import NextMove from './components/NextMove.jsx';
 import {
   supabase, isSupabaseConfigured, claimTile, spendPetJar, myModeratorModes,
@@ -699,6 +701,13 @@ export default function App() {
   // freezing at whatever they were when the square was pressed.
   const openTile = tiles.find((t) => t.id === openTileId && t.revealed) ?? null;
 
+  // Whose announcements to show: on Home every event this player is in that is
+  // not over, in a game that game's own.
+  const announceGames = home
+    ? myGames.filter((g) => g.status !== 'finished' && (g.teamId || g.joined))
+      .map((g) => ({ id: g.gameId, name: g.gameName }))
+    : game.game ? [{ id: game.game.id, name: game.game.name, endedAt: game.game.ended_at }] : [];
+
   return (
     <main className={`app game-app${!home && (waitingScreen || challengeWaiting) ? ' waiting-app' : ''}`}>
       <header className="top" id="app-header">
@@ -802,6 +811,10 @@ export default function App() {
       {accountsOpen && (
         <MyAccount profileId={uid} onClose={() => setAccountsOpen(false)} />
       )}
+
+      {/* Above everything, on Home and in a game alike. Not over the console:
+          that is where they are written. */}
+      {!consoleScreen && <Announcements games={announceGames} showName={home} />}
 
       {/* The rail and everything it points at, in one wrapper so the two can
           be a grid on a wide screen. Below 1100px the wrapper is
@@ -1016,6 +1029,7 @@ export default function App() {
               {teams.find((t) => t.id === game.game.winner_team_id)?.name} wins.
             </p>
           )}
+          {isFinished && <Awards gameId={game.game.id} refreshKey={events?.[0]?.id} />}
 
           {/* Placement can happen well ahead of the scheduled time, but the
               time itself is still worth a captain keeping an eye on while

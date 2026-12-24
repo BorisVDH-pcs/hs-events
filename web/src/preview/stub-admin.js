@@ -120,6 +120,7 @@ function addGame({ name, mode, grid, status, teamNames, startsAt = null, endsAt 
     starts_at: startsAt, ends_at: endsAt, ended_reason: null, winner_team_id: null,
     fleet: mode === 'battleships' ? [5, 4, 3, 3, 2] : [],
     max_active_tiles: mode === 'battleships' ? 3 : 1,
+    line_bonus: 0, remind_minutes: null,
     // Every game row has it (default 50); only Region Bingo reads it.
     region_threshold: 50,
     // Dink on or off (plugin_drops.sql, 6e): off until an organiser turns it on.
@@ -1087,6 +1088,47 @@ export function adminSetGameHidden(gameId, hidden) {
   if (hidden && g.mode === 'challenge') return fail('A challenge cannot be hidden: its list is the only way in');
   g.hidden = Boolean(hidden);
   return wait(hidden);
+}
+
+// ---- group fun and hosting (20261225100100 to 20261225100600) ----
+
+export function adminSetLineBonus(gameId, points) { game(gameId).line_bonus = points; return wait(null); }
+export function adminSetReminders(gameId, minutes) { game(gameId).remind_minutes = minutes; return wait(null); }
+
+/** Newest first, per game. The harnesses put theirs in here. */
+export const announcements = [];
+export const listAnnouncements = (ids) => wait(announcements.filter((a) => ids.includes(a.game_id)));
+export function adminAnnounce(gameId, message) {
+  const id = uid();
+  announcements.unshift({
+    id, game_id: gameId, created_at: new Date().toISOString(), payload: { message, by_name: 'Boris' },
+  });
+  return wait(id);
+}
+export function adminRemoveAnnouncement(id) {
+  const i = announcements.findIndex((a) => a.id === id);
+  if (i >= 0) announcements.splice(i, 1);
+  return wait(null);
+}
+
+/** Mirrors admin_deal_signups, without the shuffle: always the smallest team. */
+export function adminDealSignups(gameId, again = false) {
+  const ts = teamsOf(gameId);
+  const mine = (m) => ts.some((t) => t.id === m.team_id);
+  const wanted = signups.filter((s) => s.game_id === gameId).map((s) => s.profile_id);
+  if (again) {
+    for (let i = members.length - 1; i >= 0; i--) {
+      const m = members[i];
+      if (mine(m) && m.role !== 'captain' && wanted.includes(m.profile_id)) members.splice(i, 1);
+    }
+  }
+  const free = wanted.filter((id) => !members.some((m) => mine(m) && m.profile_id === id));
+  for (const id of free) {
+    const size = (t) => members.filter((m) => m.team_id === t.id).length;
+    const team = [...ts].sort((a, b) => size(a) - size(b))[0];
+    members.push({ team_id: team.id, profile_id: id, role: 'member' });
+  }
+  return wait(free.length);
 }
 
 export function adminSetTileWorth(gameId, position, worth) {

@@ -44,8 +44,16 @@ export function canSubmit(game, myTeamId, now = Date.now()) {
   return Boolean(myTeamId) && game?.status === 'active' && !timeIsUp(game, now);
 }
 
-/** "3/25" -- how a team's count reads everywhere. */
-export const countLabel = (s) => `${s.tiles_completed}/${s.tiles_total}`;
+/**
+ * "3/25" -- how a team's count reads everywhere. A game with a line bonus is
+ * ranked on points instead, so there it is "6 pts".
+ */
+export const countLabel = (s, lineBonus = 0) => (lineBonus > 0
+  ? `${s.points ?? s.tiles_completed} pts`
+  : `${s.tiles_completed}/${s.tiles_total}`);
+
+/** "1 full line": the rows and columns behind a team's bonus. */
+export const linesFor = (s) => `${s.lines ?? 0} full line${s.lines === 1 ? '' : 's'}`;
 
 /**
  * The finished-game banner, in words.

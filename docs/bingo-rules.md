@@ -23,7 +23,8 @@ where they live now.
    that is deliberately switched off here.
 2. **There is no claim step.** The first screenshot on a tile quietly opens it
    for that team, so players never see one.
-3. **One point per completed tile.** Standings are live.
+3. **One point per completed tile**, plus a line bonus if the organiser set one
+   (section 6). Standings are live.
 4. Anyone can look at another team's card to see **which** tiles it has
    finished. Their screenshots and their part-done progress stay private.
 
@@ -41,10 +42,10 @@ values in tenths of a million work, is in [v4-handover.md](v4-handover.md).
 - The end time is optional. Without one, the game runs until a card is full or
   the organiser presses *End game now*. The reason it ended is recorded either
   way: `full_card`, `time_up` or `admin`.
-- **The most completed tiles wins.** A tie goes to the team that reached its
+- **The most completed tiles wins** (the most points, with a line bonus). A tie goes to the team that reached its
   total first. If nobody completed anything, nobody wins.
 
-**There is no scheduler behind the end time.** From that moment the database
+**No scheduled job is behind the end time.** From that moment the database
 refuses every submission, which fixes the result then and there, whoever is or
 is not watching. The first open page whose countdown reaches zero asks the
 server to record it, and every page after that is a no-op. The same pattern runs
@@ -66,10 +67,12 @@ a challenge's clock.
   happen before it does it.
 - End the game now, or reset it to preparation.
 
-## 6. Not scored yet
+## 6. Line bonuses, if the organiser wants them
 
-**Line bonuses** — a full row or column — are not counted. The standings already
-carry each team's completed tile ids, so adding them later needs no new table.
+Off by default. *Configure → Game → Line bonus* gives every full row and every
+full column extra points, on top of the one point per tile. Diagonals do not
+count. It can only be changed before the start, and with it on the standings
+rank on points instead of tiles; a tie still goes to whoever got there first.
 
 ## 7. How it is built
 
