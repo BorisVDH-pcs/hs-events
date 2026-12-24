@@ -18,6 +18,8 @@ import RegionStandings from './RegionStandings.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
 import { ordinal } from '../../lib/history.js';
 import './regions.css';
+import GameHint from '../GameHint.jsx';
+import { usePlayerView } from '../../lib/playerView.js';
 
 /**
  * The player's view of a Region Bingo: bingo, region by region, on the OSRS
@@ -42,6 +44,7 @@ import './regions.css';
 export default function RegionsGame({
   game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools,
 }) {
+  const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);
   const [tileId, setTileId] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -149,7 +152,7 @@ export default function RegionsGame({
         <div className="board-layout territory-layout regions-layout">
           <div className="feed-col">
             <div id="regions-standings-section">
-              <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => select(key)} />
+              <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => { select(key); showBoard(); }} />
             </div>
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>
@@ -210,8 +213,12 @@ export default function RegionsGame({
                   onClose={() => setSelected(null)}
                 />
               ) : (
-                <section className="bingo-tile-panel bingo-hint">
-                  <h2>{finished ? 'The final map' : 'Region Bingo'}</h2>
+                <GameHint
+                  title={finished ? 'The final map' : 'Region Bingo'}
+                  text={finished
+                    ? 'Press a region on the map to see its tasks.'
+                    : `Press a region on the map to see its tasks. ${view.threshold}% of its points earns a pick.`}
+                >
                   {opened.length > 0 && (
                     <>
                       <p className="muted">Your regions</p>
@@ -227,16 +234,7 @@ export default function RegionsGame({
                       </ul>
                     </>
                   )}
-                  <p className="muted">
-                    Press a region on the map. Opened regions show their tasks; each is worth points.
-                    Reach {view.threshold}% of a region&rsquo;s points to earn a pick, and spend it on any
-                    region you have not opened yet. Old regions stay open.
-                  </p>
-                  <p className="muted">
-                    Score = every point your team has completed.
-                    {game.ends_at ? ' The most points when the timer runs out wins.' : ''}
-                  </p>
-                </section>
+                </GameHint>
               )}
             </PhoneSheet>
           </div>

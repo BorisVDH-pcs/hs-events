@@ -11,6 +11,7 @@ import TileInfo from '../TileInfo.jsx';
 import SnakesBoard from './SnakesBoard.jsx';
 import SnakesStandings from './SnakesStandings.jsx';
 import SnakesTurnPanel from './SnakesTurnPanel.jsx';
+import { usePlayerView } from '../../lib/playerView.js';
 
 // How long a marker rests on each square it walks over, and how long it takes
 // to slide down a snake. Kept in step with the transitions in styles.css.
@@ -31,6 +32,7 @@ const SLIDE_MS = 700;
 export default function SnakesGame({
   game, teams, myTeamId, myRole, tiles, standings, jumps, events, evidence, onRefresh,
 }) {
+  const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);  // a tile number pressed on the board
   const reduced = usePrefersReducedMotion();
   const { shown, sliding } = useMarkerWalk(teams, events, reduced);
@@ -105,7 +107,7 @@ export default function SnakesGame({
         <div className="board-layout">
           <div className="feed-col">
             <div id="snakes-standings-section">
-              <SnakesStandings standings={standings} myTeamId={myTeamId} onFind={setSelected} />
+              <SnakesStandings standings={standings} myTeamId={myTeamId} onFind={(n) => { setSelected(n); showBoard(); }} />
             </div>
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>

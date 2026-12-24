@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { buyinDue, challengeTick, myAccounts } from '../lib/supabase.js';
-import { groupGames, isOverdueChallenge, pickLead, splitFinished } from '../lib/homeGames.js';
+import { clockLine, groupGames, isOverdueChallenge, pickLead, splitFinished } from '../lib/homeGames.js';
 import { modeLabel } from '../lib/site.js';
 import { CLOCK_TICK_MS, metricLabel, rankedLabel } from '../lib/challenge.js';
 import { useCountdown, pad } from '../lib/countdown.js';
 import GameArt from './GameArt.jsx';
 import GameHistory from './GameHistory.jsx';
+import { SectionTitle } from './Icon.jsx';
 
 /**
  * Where a player lands, and the one screen reachable from everywhere else.
@@ -78,6 +79,13 @@ export default function Home({
       .catch(() => setDue(new Set()));
   }, [games]);
 
+  // The cards count down in minutes, so the page is drawn again every minute.
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setMinute((m) => m + 1), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   // Challenges past their end time that still say open or running. Nothing on
   // the server closes an event on a clock; challenge_tick does, when a browser
   // calls it, and until now only the challenge's own screen did. So an event
@@ -124,9 +132,9 @@ export default function Home({
 
       {lead ? (
         <>
-          <p className="home-eyebrow">
-            {lead.status === 'active' ? 'Now playing' : 'Next up'}
-          </p>
+          <h3 className="home-lead-title">
+            <SectionTitle icon="play">{lead.status === 'active' ? 'Now playing' : 'Next up'}</SectionTitle>
+          </h3>
           <LeadCard game={lead} onPick={onPick} due={due.has(lead.gameId)} />
         </>
       ) : (
@@ -151,7 +159,7 @@ export default function Home({
 
       {mineRest.length > 0 && (
         <>
-          <div className="home-section-head"><h3>Your games</h3></div>
+          <div className="home-section-head"><h3><SectionTitle icon="board">Your games</SectionTitle></h3></div>
           <ul className="home-games">
             {mineRest.map((g) => (
               <li key={g.gameId}><GameCard game={g} onPick={onPick} due={due.has(g.gameId)} /></li>
@@ -167,7 +175,7 @@ export default function Home({
 
       {openRest.length > 0 && (
         <>
-          <div className="home-section-head"><h3>Open to join</h3></div>
+          <div className="home-section-head"><h3><SectionTitle icon="join">Open to join</SectionTitle></h3></div>
           <ul className="home-games">
             {openRest.map((g) => (
               <li key={g.gameId}><GameCard game={g} onPick={onPick} due={due.has(g.gameId)} /></li>
@@ -192,7 +200,7 @@ export default function Home({
           screen. */}
 
       <div className="home-strip">
-        <h3>Your accounts</h3>
+        <h3><SectionTitle icon="account">Your accounts</SectionTitle></h3>
         {accounts === null ? (
           <p className="muted">Loading…</p>
         ) : accounts.length === 0 ? (
@@ -235,7 +243,7 @@ export default function Home({
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
-  weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });
 
 /**
@@ -420,21 +428,18 @@ function rankedOn(game) {
 }
 
 /**
- * How many are in, and when it starts: the two facts that decide whether
+ * How many are in, and the clock: the two facts that decide whether
  * somebody signs up tonight, and the two the cards used to leave out.
  *
- * `starts_at` is nullable and plenty of events never get one, so this is
+ * Both times are nullable and plenty of events never get one, so this is
  * routinely half a line or none at all -- which is why every caller checks
  * before drawing a row for it.
  */
 function whenLine(game) {
   const parts = [];
   if (game.signups > 0) parts.push(`${game.signups} signed up`);
-  if (game.startsAt && game.status !== 'finished') {
-    const at = new Date(game.startsAt);
-    if (!Number.isNaN(at.getTime())) {
-      parts.push(`${at.getTime() > Date.now() ? 'starts' : 'started'} ${DATE_FORMAT.format(at)}`);
-    }
-  }
-  return parts.join(' · ');
+  const clock = clockLine(game, (at) => DATE_FORMAT.format(at));
+  if (clock) parts.push(clock);
+  const line = parts.join(' · ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }

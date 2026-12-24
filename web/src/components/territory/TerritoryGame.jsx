@@ -13,6 +13,8 @@ import StartTimeBadge from '../StartTimeBadge.jsx';
 import TerritoryMap from './TerritoryMap.jsx';
 import TerritoryPlacePanel from './TerritoryPlacePanel.jsx';
 import TerritoryStandings from './TerritoryStandings.jsx';
+import GameHint from '../GameHint.jsx';
+import { usePlayerView } from '../../lib/playerView.js';
 
 /**
  * The player's view of a Territory game: Risk on the OSRS world map.
@@ -44,6 +46,7 @@ export default function TerritoryGame({
   game, teams, myTeamId, myRole, tiles, owners, homes, open, attacked, captures, bonuses,
   events, evidence, actions, onRefresh, placeTools,
 }) {
+  const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);
   const [focus, setFocus] = useState(null);
   const narrow = useNarrow();
@@ -120,7 +123,7 @@ export default function TerritoryGame({
       <section className="boards">
         <div className="board-layout territory-layout">
           <div className="feed-col">
-            <TerritoryStandings rows={rows} teams={lettered} myTeamId={myTeamId} onFind={findTeam} />
+            <TerritoryStandings rows={rows} teams={lettered} myTeamId={myTeamId} onFind={(id) => { findTeam(id); showBoard(); }} />
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>
 
@@ -171,8 +174,12 @@ export default function TerritoryGame({
                   {placeTools?.(selected)}
                 </>
               ) : (
-                <section className="bingo-tile-panel bingo-hint">
-                  <h2>{game.status === 'finished' ? 'The final map' : 'Conquer the world'}</h2>
+                <GameHint
+                  title={game.status === 'finished' ? 'The final map' : 'Conquer the world'}
+                  text={game.status === 'finished'
+                    ? 'Press a place to see its task.'
+                    : `Press a place to read its task. Your team can take places next to its land, up to ${MAX_OPEN} at a time.`}
+                >
                   {myTeam && isActive && (
                     <p>
                       {working.length
@@ -180,16 +187,7 @@ export default function TerritoryGame({
                         : <>Your team is not working on anything. Pick a glowing place next to your land.</>}
                     </p>
                   )}
-                  <p className="muted">
-                    Press a place to read its task. You can work on places linked to land you
-                    hold — they glow gold — up to {MAX_OPEN} at a time. Finish the task and the place
-                    is yours, even if another team held it.
-                  </p>
-                  <p className="muted">
-                    Score = places held, plus a bonus for every region you hold whole.
-                    {game.ends_at ? ' The highest score when the timer runs out wins.' : ''}
-                  </p>
-                </section>
+                </GameHint>
               )}
             </PhoneSheet>
           </div>

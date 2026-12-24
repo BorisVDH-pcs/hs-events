@@ -1,0 +1,85 @@
+/* The player's header, and a game as three pages on a phone.
+ *
+ * The change comes at 1100px because that is where .board-layout becomes one
+ * column (styles.css): above it the board, the standings and the feed are all
+ * on the page, below it they would be a long scroll. The console has its own
+ * change at 900px (admin.css). */
+
+.player-bar { display: none; }
+.event-here { margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The line beside "Pick any tile", and one line of what to press. */
+.hint-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.hint-head h2 { margin: 0; }
+.hint-head .link { flex: none; font-size: var(--t-footnote); }
+.bingo-hint > .muted:last-child { margin-bottom: 0; }
+@media (min-width: 1100px) { .hint-head .link { display: none; } }
+
+/* The rail has Home on it (SideNav). */
+@media (min-width: 1400px) { .player-home { display: none; } }
+
+@media (max-width: 1099.98px) {
+  .player-wide { display: none; }
+
+  .top.player-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--s-2); padding-bottom: 0; margin-bottom: var(--s-2); border-bottom: 0;
+  }
+  .app:has(.player-top) { padding-top: var(--s-2); }
+  .player-top .wordmark > img:first-child { height: 36px; }
+  .player-top .wordmark .sub, .player-top .wordmark .wordmark-subtitle { display: none; }
+  .player-top .console-slot { display: block; min-width: 0; max-width: 26rem; align-self: center; }
+  .player-top .event-switch { padding: .25rem .7rem; border-color: transparent; }
+  .player-top .event-switch-name,
+  .player-top .event-switch-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-top .event-switch-sub { font-size: var(--t-caption); }
+  .player-top .console-account { width: 44px; padding: 0; background: none; color: var(--text); }
+
+  /* The switcher says which event; only a lost connection still needs saying. */
+  .top.player-top .header-status { font-size: 0; }
+  .top.player-top .header-status:not(:has(.live-warning)) { display: none; }
+  .top.player-top .header-status strong { display: none; }
+  .top.player-top .live-warning { font-size: var(--t-footnote); }
+
+  /* The bar, which the console's own stylesheet draws only up to 900px. */
+  .player-bar {
+    position: fixed; inset: auto 0 0; z-index: 30;
+    display: flex; padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--line); background: #121316;
+  }
+  .player-bar button {
+    flex: 1; min-width: 0; min-height: 56px; padding: .3rem 0;
+    display: grid; justify-items: center; align-content: center; gap: .15rem;
+    border-radius: 0; background: none; color: var(--label-2);
+    font-size: var(--t-caption); font-weight: 600;
+  }
+  .player-bar button.on { color: var(--gold); }
+  .player-bar button:disabled { background: none; opacity: .4; }
+  .app:has(.player-bar) { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  .app:has(.player-bar) .view-as-banner { bottom: calc(56px + .5rem + env(safe-area-inset-bottom, 0px)); }
+
+  /* ---- Board, Standings, Activity ---- */
+
+  [data-view] .boards { margin-top: 0; }
+  [data-view='board'] .board-layout .feed-col,
+  [data-view='board'] .challenge-side { display: none; }
+
+  [data-view='standings'] .game-body > :not(.boards, .challenge-layout, .view-as-banner, .error),
+  [data-view='activity'] .game-body > :not(.boards, .challenge-layout, .view-as-banner, .error),
+  [data-view='standings'] .board-layout > :not(.feed-col),
+  [data-view='activity'] .board-layout > :not(.feed-col),
+  [data-view='standings'] .feed-col .feed,
+  [data-view='activity'] .feed-col > :not(.feed),
+  [data-view='standings'] .challenge-main > :not(.challenge-ladder),
+  [data-view='standings'] .challenge-side,
+  [data-view='activity'] .challenge-main { display: none; }
+
+  /* A page of its own needs no scroll box inside it. */
+  [data-view='activity'] .feed ul { max-height: none; overflow: visible; }
+}
+
+/* An installed app on an iPhone: room for the home indicator. */
+@media (max-width: 1099.98px) and (display-mode: standalone) {
+  .player-bar { padding-bottom: max(env(safe-area-inset-bottom, 0px), 20px); }
+  .app:has(.player-bar) .view-as-banner { bottom: calc(56px + .5rem + max(env(safe-area-inset-bottom, 0px), 20px)); }
+}

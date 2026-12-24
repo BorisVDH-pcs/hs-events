@@ -21,8 +21,10 @@ import App from '../App.jsx';
 import { preview, previewGames, previewSignups } from './stub-supabase.js';
 import { previewBoardGames, tableFixtures } from './stub-admin.js';
 import { seedBuyins } from './buyin-fixtures.js';
+import { seedRunningGames } from './play-fixtures.js';
 import '../styles.css';
 import '../admin.css';
+import '../player.css';
 import '../seasons.css';
 import '../lib/season.js';
 
@@ -68,13 +70,21 @@ if (new URLSearchParams(window.location.search).get('buyin')) {
   seedBuyins(previewBoardGames.snakes, { me: SESSION.user.id, mine: 'unpaid' });
 }
 
+/*
+ * `?play=1` signs in as a player with one running game of every mode, each on
+ * a team with a little done, so a player's header, the bar at the bottom of a
+ * phone and the three pages of a game can be looked at in the real App.
+ */
+const PLAY = new URLSearchParams(window.location.search).get('play') === '1';
+if (PLAY) seedRunningGames();
+
 function Harness() {
   const [signedIn, setSignedIn] = useState(true);
   // An organiser lands on the console, which is the screen with NO rail --
   // and therefore the one that breaks differently from every other. It was
   // squeezed into the rail's 210px column for a day because nothing here
   // could render it.
-  const [admin, setAdmin] = useState(true);
+  const [admin, setAdmin] = useState(!PLAY);
 
   preview.session = signedIn ? SESSION : null;
   tableFixtures.profiles = [{ id: SESSION.user.id, is_admin: admin }];

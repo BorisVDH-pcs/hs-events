@@ -1,6 +1,7 @@
 import { regionByKey } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import './regions.css';
+import { SectionTitle } from '../Icon.jsx';
 
 /**
  * Every team, most points first; a tie goes to whoever got there first --
@@ -18,7 +19,7 @@ export default function RegionStandings({ rows, myTeamId, onFind, title = 'Stand
   const top = Math.max(1, ...rows.map((r) => r.points ?? 0));
   return (
     <section className="bingo-standings stats-panel regions-standings" aria-labelledby="regions-standings-title">
-      <h2 id="regions-standings-title">{title}</h2>
+      <h2 id="regions-standings-title"><SectionTitle icon="standings">{title}</SectionTitle></h2>
       {rows.length === 0 ? (
         <p className="muted">No teams yet.</p>
       ) : (

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Guide from './components/Guide.jsx';
 import Announcements from './components/Announcements.jsx';
 import Awards from './components/Awards.jsx';
@@ -19,10 +19,14 @@ import EventFeed from './components/EventFeed.jsx';
 import CaptainPlacement from './components/CaptainPlacement.jsx';
 import StartTimeBadge from './components/StartTimeBadge.jsx';
 import MoreMenu from './components/MoreMenu.jsx';
+import EventSwitcher from './components/EventSwitcher.jsx';
+import Icon from './components/Icon.jsx';
+import PlayerBar from './components/PlayerBar.jsx';
 import TeamNameEditor from './components/TeamNameEditor.jsx';
 import MyAccount from './components/MyAccount.jsx';
 import Wordmark from './components/Wordmark.jsx';
-import { REPO_URL, pageTitle } from './lib/site.js';
+import { REPO_URL, modeLabel, pageTitle } from './lib/site.js';
+import { PlayerViewContext, viewForTarget } from './lib/playerView.js';
 import EvidencePanel from './components/EvidencePanel.jsx';
 import BoardLegend from './components/BoardLegend.jsx';
 import PetJar from './components/PetJar.jsx';
@@ -85,6 +89,10 @@ export default function App() {
   // each of them half the page and left the cells too small to read the tile
   // art in. One at a time, full width.
   const [boardTab, setBoardTab] = useState('enemy');
+  // On a phone a game is three pages: 'board', 'standings', 'activity'
+  // (PlayerBar). A wide screen shows all three at once and ignores it.
+  const [view, setView] = useState('board');
+  const showTarget = useCallback((id) => setView(viewForTarget(id)), []);
   // A locked-in square the team has pressed to re-read its evidence. Held as an
   // id rather than the row, so it survives a refresh of the tile list.
   const [openTileId, setOpenTileId] = useState(null);
@@ -102,6 +110,14 @@ export default function App() {
   // holds state of its own.
   const [confirm, confirmDialog] = useConfirm();
   const guideRef = useRef(null);
+  const openGuide = useCallback(() => guideRef.current?.openWelcome(), []);
+  const playerView = useMemo(() => ({
+    showBoard: () => setView((v) => {
+      if (v !== 'board') window.scrollTo({ top: 0 });
+      return 'board';
+    }),
+    openGuide,
+  }), [openGuide]);
   const resultRevealTimerRef = useRef(null);
   const resultHideTimerRef = useRef(null);
 
@@ -652,6 +668,7 @@ export default function App() {
     setPetPick(false);
     setPetPreview(null);
     setBoardTab('enemy');
+    setView('board');
   }
 
   const { loading, error, teams, myTeamId, myRole, tiles, myShipCells, myFleet, enemyShots, events, evidence, live } = game;
@@ -704,7 +721,20 @@ export default function App() {
   // freezing at whatever they were when the square was pressed.
   const openTile = tiles.find((t) => t.id === openTileId && t.revealed) ?? null;
   const playMine = () => { resetBoardState(); setPlaying((v) => !v); window.scrollTo({ top: 0 }); };
+  const openConsole = () => {
+    resetBoardState(); setPlaying(false); setViewAs(null); setHome(false); window.scrollTo({ top: 0 });
+  };
   const toggleSound = () => { const next = !muted; setMuted(next); writeMuted(next); };
+
+  // The phone's pages. Standings and a feed exist once a game has started.
+  const hasGame = Boolean(inGame) && (!isOrganiser || canPlay || viewing);
+  const hasViews = hasGame && (isActive || isFinished) && !waitingForTeam;
+  const openView = (next) => {
+    if (home) switchGame(gameId);
+    setSuggesting(false);
+    setView(next);
+    window.scrollTo({ top: 0 });
+  };
 
   // Whose announcements to show: on Home every event this player is in that is
   // not over, in a game that game's own.
@@ -714,8 +744,11 @@ export default function App() {
     : game.game ? [{ id: game.game.id, name: game.game.name, endedAt: game.game.ended_at }] : [];
 
   return (
-    <main className={`app game-app${!home && (waitingScreen || challengeWaiting) ? ' waiting-app' : ''}`}>
-      <header className={`top${consoleScreen ? ' console-top' : ''}`} id="app-header">
+    <main
+      className={`app game-app${!home && (waitingScreen || challengeWaiting) ? ' waiting-app' : ''}`}
+      data-view={showBoard && hasViews ? view : undefined}
+    >
+      <header className={`top console-top${consoleScreen ? '' : ' player-top'}`} id="app-header">
         {/* The wordmark is the way home, which is the web's own convention and
             costs no chrome. A real button, not a clickable <h1>, so it is
             reachable by keyboard and announced as what it is -- and never on
@@ -754,87 +787,65 @@ export default function App() {
             )}
           </p>
         )}
-        {consoleScreen && <div className="console-slot" ref={setHeaderSlot} />}
-        {consoleScreen && (
-          <div className="console-who">
-            {canPlay && (
-              <button className="ghost console-wide" onClick={playMine}>Play my game</button>
+        {consoleScreen ? (
+          <div className="console-slot" key="console" ref={setHeaderSlot} />
+        ) : (
+          <div className="console-slot" key="player">
+            {viewing ? (
+              // A team's screen, opened from the console or Game history: the
+              // banner on it has the way out and the other teams.
+              <p className="event-here">{game.game?.name}</p>
+            ) : (
+              <EventSwitcher
+                games={myGames.map((g) => ({ id: g.gameId, name: g.gameName, mode: g.mode, status: g.status }))}
+                game={home || !game.game ? null : game.game}
+                sub={[modeLabel(game.game?.mode), myTeam?.name].filter(Boolean).join(' · ')}
+                onOpenGame={(g) => switchGame(g.id)}
+                onAllGames={goHome}
+              />
             )}
-            <MoreMenu
-              className="ghost console-account"
-              label="Your menu"
-              title={displayName || 'Signed in'}
-              items={[
-                { key: 'home', label: 'Home', onSelect: goHome },
-                canPlay && { key: 'play', label: 'Play my game', onSelect: playMine },
-                { key: 'sound', label: muted ? 'Turn sound on' : 'Turn sound off', onSelect: toggleSound },
-                { key: 'out', label: 'Sign out', onSelect: () => supabase.auth.signOut() },
-              ]}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" /><path d="M4 21c.8-4.5 3.7-7 8-7s7.2 2.5 8 7" />
-              </svg>
-              <span className="console-wide">{displayName || 'Signed in'}</span>
-            </MoreMenu>
           </div>
         )}
-        {/* The console has its own, above; everybody else keeps the links. */}
-        <div className="who" hidden={consoleScreen}>
-          <span className="name">{displayName || 'Signed in'}</span>
-          {/* Beside the wordmark's silent version of the same thing: a
-              clickable logo is a convention, not an instruction, and nobody
-              should have to know it to find their way back. */}
-          {!home && (
-            <button className="link" onClick={goHome}>🏠 Home</button>
+        <div className="console-who">
+          {consoleScreen && canPlay && (
+            <button className="ghost console-wide" onClick={playMine}>Play my game</button>
           )}
-          {/* Only with a roster to go to, and never while a team is open --
-              that has its own way out, and two ways back would be two. */}
-          {canPlay && !viewing && (
-            <button
-              className="link"
-              onClick={playMine}
-              aria-pressed={playingOwn}
-            >
-              {playingOwn ? '🛠 Back to the console' : '🎮 Play my game'}
-            </button>
+          {/* Where the rail is not: it has Home on it. */}
+          {!consoleScreen && !home && (
+            <button className="ghost player-wide player-home" onClick={goHome}>Home</button>
           )}
-          {/* Beside the sign-out, not buried in the guide: the moment someone
-              wants this is the moment a cannon has just gone off in an office,
-              and it has to be reachable without reading anything. Outside the
-              admin split — an organiser watching shots land has the same
-              room to worry about. */}
-          <button
-            className="link sound-toggle"
-            onClick={toggleSound}
-            aria-pressed={muted}
-            title={muted ? 'Sound off — turn it on' : 'Sound on — turn it off'}
-          >
-            {muted ? '🔇' : '🔊'}
-            <span className="sound-toggle-label">{muted ? 'Sound off' : 'Sound on'}</span>
-          </button>
+          {!consoleScreen && playingOwn && !home && (
+            <button className="ghost player-wide player-home" onClick={playMine}>Back to the console</button>
+          )}
           {showBoard && (
-            <button className="link" onClick={() => guideRef.current?.openWelcome()}>
-              📖 How to Play
-            </button>
+            <button className="ghost player-wide" onClick={openGuide}>How to Play</button>
           )}
-          {/* Players only: an organiser adds to the catalogue directly, and
-              reviews these in the console's Suggestions pane. */}
-          {!isOrganiser && (
-            <button
-              className="link"
-              aria-pressed={suggesting}
-              onClick={() => setSuggesting((on) => !on)}
-            >
-              {suggesting ? '← Back to the game' : '💡 Suggest a tile'}
-            </button>
-          )}
-          {/* NO "My accounts" BUTTON. It sat here, beside Sign out, while the
-              only way to the list was a button on the chrome. Home carries it
-              now, and so does the challenge sign-up field -- which is the
-              better of the two, because it stands next to the warning that
-              says the name is not being found, rather than standing neutrally
-              on four modes that never look a name up at all. */}
-          <button className="link" onClick={() => supabase.auth.signOut()}>Sign out</button>
+          <MoreMenu
+            className="ghost console-account"
+            label="Your menu"
+            title={displayName || 'Signed in'}
+            items={[
+              !home && { key: 'home', label: 'Home', onSelect: goHome },
+              showBoard && { key: 'guide', label: 'How to Play', onSelect: openGuide },
+              consoleScreen && canPlay && { key: 'play', label: 'Play my game', onSelect: playMine },
+              // A team's screen has its own way back, on its banner.
+              isOrganiser && !consoleScreen && !viewing && {
+                key: 'console', label: 'Organiser console', onSelect: openConsole,
+              },
+              // Players only: an organiser adds to the catalogue directly, and
+              // reviews these in the console's Suggestions pane.
+              !isOrganiser && !home && {
+                key: 'suggest', label: suggesting ? 'Back to the game' : 'Suggest a tile',
+                onSelect: () => setSuggesting((on) => !on),
+              },
+              { key: 'accounts', label: 'My accounts', onSelect: () => setAccountsOpen(true) },
+              { key: 'sound', label: muted ? 'Turn sound on' : 'Turn sound off', onSelect: toggleSound },
+              { key: 'out', label: 'Sign out', onSelect: () => supabase.auth.signOut() },
+            ]}
+          >
+            <Icon name="account" size={20} />
+            <span className={consoleScreen ? 'console-wide' : 'player-wide'}>{displayName || 'Signed in'}</span>
+          </MoreMenu>
         </div>
       </header>
 
@@ -849,6 +860,7 @@ export default function App() {
       {/* The rail and everything it points at, in one wrapper so the two can
           be a grid on a wide screen. Below 1100px the wrapper is
           `display: contents` and the page is exactly what it was. */}
+      <PlayerViewContext.Provider value={playerView}>
       <div className="app-split">
       {!consoleScreen && (
         <SideNav
@@ -861,7 +873,7 @@ export default function App() {
           // does: takes you to the top of it.
           onGame={() => (home ? switchGame(gameId) : window.scrollTo({ top: 0 }))}
           onAccounts={() => setAccountsOpen(true)}
-          onConsole={() => { setPlaying(false); setViewAs(null); setHome(false); window.scrollTo({ top: 0 }); }}
+          onConsole={openConsole}
           isOrganiser={isOrganiser}
         />
       )}
@@ -877,7 +889,7 @@ export default function App() {
           isOrganiser={isOrganiser}
           // The console is the screen Home replaced for an organiser, so it
           // needs a way back that is not a game card.
-          onConsole={() => { setPlaying(false); setHome(false); window.scrollTo({ top: 0 }); }}
+          onConsole={openConsole}
           onOpenAccounts={() => setAccountsOpen(true)}
           onRefresh={refreshHome}
         />
@@ -896,6 +908,7 @@ export default function App() {
           autoShow={!viewing && !loading && Boolean(game.game) && !waitingScreen
             && !challengeWaiting && game.game.status !== 'finished'}
           onTabNeed={setBoardTab}
+          onTargetNeed={showTarget}
           // So the guide states this game's rules rather than the ones that
           // were true when it was written.
           maxActive={maxActive}
@@ -1397,6 +1410,18 @@ export default function App() {
           on screen — the admin console included. */}
       </div>
       </div>
+      </PlayerViewContext.Provider>
+
+      {!consoleScreen && (
+        <PlayerBar
+          on={home ? 'home' : suggesting ? null : view}
+          hasGame={hasGame}
+          hasViews={hasViews}
+          boardLabel={isChallenge ? 'Event' : 'Board'}
+          onHome={goHome}
+          onView={openView}
+        />
+      )}
 
       {confirmDialog}
     </main>
