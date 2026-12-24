@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { settleBingo } from '../../lib/supabase.js';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { canSubmit, countLabel, resultText, timeIsUp } from '../../lib/bingo.js';
+import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
@@ -19,8 +20,7 @@ import BingoTilePanel from './BingoTilePanel.jsx';
  * THE TIMER. Nothing on the server ends a game at `ends_at` by itself (there
  * is no scheduler), but nothing needs to: submissions are refused from that
  * moment, which fixes the result. This page then asks the server to record it
- * (bingo_settle) when its countdown reaches zero. Every open page does, the
- * first one wins, and the rest are no-ops.
+ * (bingo_settle) when its countdown reaches zero -- see useSettleAtEnd.
  */
 export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh }) {
   const [selectedId, setSelectedId] = useState(null);
@@ -42,27 +42,10 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
   // every refresh rather than freezing at what it was when pressed.
   const selected = tiles.find((t) => t.id === selectedId) ?? null;
 
-  // Settle once the timer passes. A timeout to the deadline rather than
-  // polling: the page knows exactly when it needs to look.
-  const settledFor = useRef(null);
-  useEffect(() => {
-    if (!isActive || !game.ends_at) return undefined;
-    const wait = Date.parse(game.ends_at) - Date.now();
-    const settle = () => {
-      // Guard before touching `now`: `now` is a dependency of this effect, so
-      // setting it on every pass would re-run the effect forever.
-      if (settledFor.current === game.id) return;
-      settledFor.current = game.id;
-      setNow(Date.now());
-      settleBingo(game.id)
-        .catch(() => { settledFor.current = null; })
-        .finally(() => onRefresh?.());
-    };
-    if (wait <= 0) { settle(); return undefined; }
-    // setTimeout clamps anything past ~24.8 days; re-arm instead of firing early.
-    const id = setTimeout(() => setNow(Date.now()), Math.min(wait + 500, 2 ** 31 - 1));
-    return () => clearTimeout(id);
-  }, [isActive, game.id, game.ends_at, now, onRefresh]);
+  useSettleAtEnd({
+    active: isActive, gameId: game.id, endsAt: game.ends_at, now, setNow,
+    settle: () => settleBingo(game.id), onRefresh,
+  });
 
   const submittable = canSubmit(game, myTeamId, now);
   const closedReason = !myTeamId

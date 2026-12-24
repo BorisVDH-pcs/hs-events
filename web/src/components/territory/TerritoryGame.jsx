@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { MAX_OPEN, placeByKey, placePosition, resultText, standings as rank } from '../../lib/territory.js';
 import { markerColor, teamInitials } from '../../lib/snakes.js';
+import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
@@ -53,25 +54,10 @@ export default function TerritoryGame({
   const rows = useMemo(() => rank(lettered, owners, captures, bonuses), [lettered, owners, captures, bonuses]);
   const tileFor = (key) => tiles.find((t) => t.position === placePosition(key)) ?? null;
 
-  const settledFor = useRef(null);
-  const settle = actions?.settle;
-  useEffect(() => {
-    if (!isActive || !game.ends_at || !settle) return undefined;
-    const wait = Date.parse(game.ends_at) - Date.now();
-    const run = () => {
-      // Guard before touching `now`, which is a dependency of this effect.
-      if (settledFor.current === game.id) return;
-      settledFor.current = game.id;
-      setNow(Date.now());
-      Promise.resolve(settle())
-        .catch(() => { settledFor.current = null; })
-        .finally(() => onRefresh?.());
-    };
-    if (wait <= 0) { run(); return undefined; }
-    // setTimeout clamps anything past ~24.8 days; re-arm instead of firing early.
-    const id = setTimeout(() => setNow(Date.now()), Math.min(wait + 500, 2 ** 31 - 1));
-    return () => clearTimeout(id);
-  }, [isActive, game.id, game.ends_at, now, settle, onRefresh]);
+  useSettleAtEnd({
+    active: isActive, gameId: game.id, endsAt: game.ends_at, now, setNow,
+    settle: actions?.settle, onRefresh,
+  });
 
   const select = (key) => setSelected((s) => (s === key ? null : key));
   const findTeam = (teamId) => {

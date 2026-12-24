@@ -16,7 +16,7 @@
     "icons:manifest": "node scripts/build-icon-manifest.mjs",
     "items:names": "node scripts/build-item-names.mjs",
     "preview:evidence": "vite --config vite.preview.config.js",
-    "test:bingo": "node scripts/bingo-selftest.mjs",
+    "test:bingo": "node scripts/bingo-selftest.mjs && node scripts/refresh-gate-selftest.mjs",
     "test:snakes": "node scripts/snakes-selftest.mjs",
     "test:territory": "node scripts/territory-selftest.mjs",
     "test:regions": "node scripts/regions-selftest.mjs",

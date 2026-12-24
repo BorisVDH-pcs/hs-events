@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Guide from './components/Guide.jsx';
 import NextMove from './components/NextMove.jsx';
 import {
@@ -16,7 +16,6 @@ import FireEffect from './components/FireEffect.jsx';
 import EventFeed from './components/EventFeed.jsx';
 import CaptainPlacement from './components/CaptainPlacement.jsx';
 import StartTimeBadge from './components/StartTimeBadge.jsx';
-import Admin from './components/Admin.jsx';
 import TeamNameEditor from './components/TeamNameEditor.jsx';
 import MyAccount from './components/MyAccount.jsx';
 import Wordmark from './components/Wordmark.jsx';
@@ -44,6 +43,10 @@ import { REVEAL_DELAY_MS, SHOT_RESULT_DURATION_MS } from './lib/fireEffect.js';
 import { tileProgressText } from './lib/tileProgress.js';
 import { ACTING_ENABLED, setViewOnly, setEvidenceHidden } from './lib/viewOnly.js';
 import useUnseenEvents from './hooks/useUnseenEvents.js';
+
+// The organiser's console is a large part of the site and few accounts have
+// one, so players do not download it.
+const Admin = lazy(() => import('./components/Admin.jsx'));
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -864,7 +867,9 @@ export default function App() {
           hidden, so coming back finds it on the game and pane it was left on. */}
       {isOrganiser && (
         <div hidden={viewing || playingOwn || home}>
-          <Admin onViewAs={enterView} isAdmin={isAdmin} modes={modModes} />
+          <Suspense fallback={<p className="muted">Loading the console…</p>}>
+            <Admin onViewAs={enterView} isAdmin={isAdmin} modes={modModes} />
+          </Suspense>
         </div>
       )}
 

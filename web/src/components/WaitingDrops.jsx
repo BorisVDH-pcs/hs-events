@@ -42,7 +42,9 @@ export default function WaitingDrops({ gameId, events, onHandedIn }) {
     }
   }, [gameId]);
 
-  const feedKey = events?.length ?? 0;
+  // The newest line, not the number of lines: the feed holds 50 at most, so
+  // its length stops changing early in a busy game.
+  const feedKey = events?.[0]?.id ?? null;
   useEffect(() => { load(); }, [load, feedKey]);
   useEffect(() => {
     const poll = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);

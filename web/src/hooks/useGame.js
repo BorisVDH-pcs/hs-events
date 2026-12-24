@@ -1,23 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { subscribeToGameEvents } from '../lib/gameEvents.js';
+import { createRefreshGate } from '../lib/refreshGate.js';
 import { REVEAL_DELAY_MS } from '../lib/fireEffect.js';
-
-// Spreads the refetch that answers an event across a window, instead of every
-// open board firing it on the same millisecond.
-//
-// One game_events row reaches all fifty players at once, and each board answers
-// it with the ten queries in `load` below -- five hundred requests through
-// PostgREST's pool in a single instant. `shot_fired` is the worst of it:
-// REVEAL_DELAY_MS is a constant, so every client wakes on exactly the same tick
-// rather than merely near it. A random offset turns that spike into a ramp.
-//
-// Nobody waits longer for their own action. onClaim awaits `refresh` directly
-// once claimTile resolves, so the acting player's board updates immediately and
-// only the watching boards are staggered; the cannon animation is untouched too,
-// since FireEffect runs off App's own `shots:` channel rather than this timer.
-const JITTER_MS = 800;
-const jitter = () => Math.random() * JITTER_MS;
 
 const BLANK = {
   loading: true,
@@ -190,42 +175,33 @@ export function useGame(gameId, session, viewAs = null) {
   // CLOSED is deliberately not treated as a fault. It arrives once per mount
   // under StrictMode and again on every teardown, so reading it as "offline"
   // would light the warning during an ordinary game switch.
-  const pendingTimers = useRef([]);
+  //
+  // Reloads go through a gate (lib/refreshGate.js): rows that land together
+  // cost this page one load, and the pages watching one game do not all load
+  // in the same instant -- after a row, or after a server blip reconnects
+  // them all at once. A player's own action does not wait for it: onClaim
+  // and the uploads call `refresh` directly.
   useEffect(() => {
     if (!supabase || !gameId) return undefined;
     // Guards the callback against a reply arriving after this effect has been
     // torn down — a game switch tears the old channel down while its own
     // status events are still in flight.
     let current = true;
+    const gate = createRefreshGate(load);
     setLive('connecting');
     const unsubscribe = subscribeToGameEvents(
       gameId,
-      (row) => {
-        // Tracked so a game switch cancels a refetch still waiting out its
-        // offset -- it would otherwise land against the game just left. Each
-        // timer drops itself once it has fired: every event waits now, not
-        // just the occasional shot, so a list that only emptied on teardown
-        // would grow for the length of the game.
-        const schedule = (delay) => {
-          const id = setTimeout(() => {
-            pendingTimers.current = pendingTimers.current.filter((t) => t !== id);
-            load();
-          }, delay);
-          pendingTimers.current.push(id);
-        };
-        schedule(row?.type === 'shot_fired' ? REVEAL_DELAY_MS + jitter() : jitter());
-      },
+      (row) => gate.request(row?.type === 'shot_fired' ? REVEAL_DELAY_MS : 0),
       (status) => {
         if (!current) return;
-        if (status === 'SUBSCRIBED') { setLive('live'); load(); }
+        if (status === 'SUBSCRIBED') { setLive('live'); gate.request(); }
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setLive('offline');
       }
     );
     return () => {
       current = false;
       unsubscribe();
-      pendingTimers.current.forEach(clearTimeout);
-      pendingTimers.current = [];
+      gate.close();
     };
   }, [gameId, load]);
 
