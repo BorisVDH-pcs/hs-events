@@ -4,6 +4,7 @@ import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './styles.css';
 import './admin.css';
+import './player.css';
 import './seasons.css';
 import './lib/season.js';
 

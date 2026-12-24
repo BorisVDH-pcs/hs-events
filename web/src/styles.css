@@ -395,27 +395,6 @@ h1, h2, h3 { font-family: var(--display); }
   }
 }
 
-/* Pinned to the LAST column, not left to auto-placement. `.top` is
-   `auto 1fr auto`, and the middle item -- the name of the game you are in --
-   is not rendered on Home. With only two children, auto-placement put this
-   cluster in the empty 1fr middle column, so on Home it bunched up against
-   the wordmark instead of sitting at the right edge where it belongs. */
-.who {
-  grid-column: 3;
-  display: flex; gap: .75rem; align-items: baseline;
-  color: var(--label-2); font-size: .875rem;
-}
-.who .name { color: var(--text); font-weight: 500; }
-/* Icon plus word, not an icon on its own: a crossed-out speaker is the same
-   glyph whether it reports the state or offers to change it, and the word is
-   what settles which. The word is dropped on a phone, where the header has to
-   fit a name and two other controls. */
-.who .sound-toggle { display: inline-flex; align-items: baseline; gap: .3rem; }
-.who .sound-toggle[aria-pressed="true"] { color: var(--label-3); }
-@media (max-width: 560px) {
-  .sound-toggle-label { display: none; }
-}
-
 /* Section headers, the way a grouped list labels its sections: small, semibold,
    secondary, sentence case. The old all-caps + .18em tracking shouted every
    heading at the same volume as the content under it. */
@@ -433,6 +412,14 @@ h3 {
   color: var(--text);
   margin: 0 0 .5rem;
 }
+
+/* The heading of a part of the page: gold, with an icon, so the eye finds
+   where one part stops and the next begins (Icon.jsx, SectionTitle). */
+.section-title {
+  display: inline-flex; align-items: center; gap: .5rem;
+  color: var(--gold); font-size: var(--t-body); font-weight: 700; letter-spacing: 0;
+}
+.section-title svg { flex: none; }
 
 /* ---- chrome ---- */
 
@@ -468,17 +455,11 @@ h3 {
  *
  * The number comes from measuring what those two columns actually demand,
  * on /preview-app.html, which renders the real header, with a board game
- * open. Both roles, max-content width of each column:
- *
- *                 wordmark   controls   + gap   + page padding = floor
- *   organiser       394        534        960        1008
- *   player          394        502        928         976
- *
- * The floor is the viewport at which the name gets its FIRST pixel, not a
- * usable one. A name needs ~240px to read, so one row is only honest from
- * about 1250 up; 1280 is that, rounded to a width people's screens actually
- * are, with room for a 12-character RuneScape name where this was measured
- * with a 6-character one.
+ * open. The wordmark is 394px at its widest and the controls about 506, the
+ * way back to the console included: with the gaps and the page padding that
+ * is 980px before the name gets its FIRST pixel. A name needs ~240px to read,
+ * so one row is only honest from about 1220 up; 1280 leaves room for a long
+ * RuneScape name. A player's phone header takes over below 1100 (player.css).
  *
  * 960 was the first number here and it was wrong. It was measured on a
  * CHALLENGE, where the wordmark is 262px because there is no mode image
@@ -493,16 +474,6 @@ h3 {
   .top {
     grid-template-columns: auto minmax(0, 1fr);
     gap: .5rem .75rem;
-  }
-  /* Pinned again, for the same reason the base rule pins it to column 3: on
-     Home there is no middle item, and auto-placement would put this cluster
-     wherever the row happened to have space. */
-  .who {
-    grid-column: 2;
-    grid-row: 1;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    row-gap: .4rem;
   }
   /* Its own row, and left-aligned. Centred under a two-column row it reads as
      a caption for whichever column it happens to sit beneath, which on a
@@ -6304,7 +6275,7 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
    the hierarchy that was missing.
 
    Every element is placed explicitly rather than left to grid auto-placement.
-   That is deliberate. Auto-placement put the header's `.who` block into the
+   That is deliberate. Auto-placement put the header's controls into the
    wrong column on this very screen, and later dropped the whole organiser
    console into the side rail's 210px slot -- twice in two days, both of them
    in production. A grid whose children are conditional needs them pinned. */
@@ -6351,17 +6322,7 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 
 .home-section-head .tabs.home-tabs { margin: 0; }
 
-/* The label over the lead card. It answers why THIS card is at the top of the
-   page; the dot inside the card answers what state the event is in. Two
-   labels, two questions -- which is the only reason both are allowed. */
-.home-eyebrow {
-  margin: var(--s-4) 0 var(--s-2);
-  font-size: var(--t-caption);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tr-caps);
-  color: var(--label-2);
-}
+.home-lead-title { margin: var(--s-5) 0 var(--s-3); }
 
 .home-empty { margin: var(--s-2) 0 0; }
 

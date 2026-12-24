@@ -12,9 +12,9 @@ import { modeLabel } from '../lib/site.js';
  * it is a way of not using space that is already empty.
  *
  * So this is the opposite trade: on a wide screen the choices are simply
- * there, down the side, saying which one you are on. Below 1100px the rail is
- * hidden by the stylesheet and the header links do the job exactly as before
- * -- on a phone the header IS the hamburger's worth of room.
+ * there, down the side, saying which one you are on. Below 1400px the rail is
+ * hidden by the stylesheet: a laptop has Home in the header, and a phone has
+ * it on the bar along the bottom (PlayerBar.jsx).
  *
  * It follows the admin console's sidebar (.console-side), which is the same idea
  * on the same site: sticky, one column, the current item filled. That is why

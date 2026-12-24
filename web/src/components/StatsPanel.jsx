@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useGameStats } from '../hooks/useGameStats.js';
 import { STAT_DEFS, DEFAULT_STAT_IDS, computeStats } from '../lib/stats.js';
+import { SectionTitle } from './Icon.jsx';
 
 const STORAGE_KEY = 'hs-battleships:stats-shown';
 
@@ -51,7 +52,7 @@ export default function StatsPanel({ gameId, teams, myTeamId }) {
   return (
     <section className="stats-panel" id="stats-panel-section">
       <h2>
-        Stats
+        <SectionTitle icon="standings">Stats</SectionTitle>
         <button className="link stats-toggle" onClick={() => setSettingsOpen((s) => !s)}>
           {settingsOpen ? 'done' : 'edit'}
         </button>

@@ -1,4 +1,5 @@
 import { countLabel, linesFor } from '../../lib/bingo.js';
+import { SectionTitle } from '../Icon.jsx';
 
 /**
  * Every team, most tiles first. Ties go to whoever got there first, which is
@@ -12,7 +13,7 @@ import { countLabel, linesFor } from '../../lib/bingo.js';
 export default function BingoStandings({ standings, myTeamId, viewingTeamId, onView, lineBonus = 0 }) {
   return (
     <section className="bingo-standings stats-panel" aria-labelledby="standings-title">
-      <h2 id="standings-title">Standings</h2>
+      <h2 id="standings-title"><SectionTitle icon="standings">Standings</SectionTitle></h2>
       {standings.length === 0 ? (
         <p className="muted">No teams yet.</p>
       ) : (

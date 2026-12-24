@@ -429,7 +429,9 @@ const soloCh = addGame({
  * heard of draws a card on Home that opens on "No game yet", because
  * board_for_me above answers from these same tables.
  */
-export const previewBoardGames = { bingo, snakes: snk };
+export const previewBoardGames = {
+  bingo, snakes: snk, territory: terr, regions: regionGame, battleships: bs, challenge: ch,
+};
 
 /** The ids the harness needs to hang its challenge fixture on. */
 export const previewChallenge = {

@@ -1,5 +1,6 @@
 import { figureLabel, metricLabel, rankedLabel, setupMetrics, womLabel } from '../../lib/challenge.js';
 import Podium from '../Podium.jsx';
+import { SectionTitle } from '../Icon.jsx';
 
 /**
  * The ranking.
@@ -74,7 +75,7 @@ export default function ChallengeLadder({
   return (
     <section className="card challenge-ladder" id="challenge-ladder-section" aria-labelledby="challenge-ladder-title">
       <div className="challenge-ladder-head">
-        <h2 id="challenge-ladder-title">{title}</h2>
+        <h2 id="challenge-ladder-title"><SectionTitle icon="standings">{title}</SectionTitle></h2>
         {(hasWom || hasDeclared) && (
           <p className="ladder-by">Ranked by <strong>{rankedLabel(setup)}</strong></p>
         )}

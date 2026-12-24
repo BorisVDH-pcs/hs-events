@@ -15,6 +15,7 @@ import RegionMap from './regions/RegionMap.jsx';
 import GameArt from './GameArt.jsx';
 import TileIcon from './TileIcon.jsx';
 import { coordLabel } from '../lib/board.js';
+import { SectionTitle } from './Icon.jsx';
 
 /**
  * Game history on Home: every finished event, everybody's, newest first.
@@ -63,7 +64,7 @@ export default function GameHistory({ games, onPick, onSpectate }) {
   return (
     <section className="history" aria-labelledby="history-title">
       <div className="home-section-head">
-        <h3 id="history-title">Game history</h3>
+        <h3 id="history-title"><SectionTitle icon="history">Game history</SectionTitle></h3>
         {showFilter && (
           <div className="tabs home-tabs" role="tablist" aria-label="Game history">
             <button

@@ -23,6 +23,9 @@
   font-size: var(--t-title3); font-weight: 700; letter-spacing: var(--tr-title);
   line-height: var(--lh-snug); color: var(--text);
 }
+/* Shared with the player's screens, where they are gold. */
+.admin .section-title { color: inherit; font: inherit; letter-spacing: inherit; }
+.admin .section-title svg { display: none; }
 .page-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
   margin-bottom: var(--s-3);
@@ -55,7 +58,6 @@
 }
 .console-top .wordmark > img:first-child { height: 48px; }
 .console-top .console-slot { display: none; }
-.who[hidden] { display: none; }
 .console-who { grid-column: 3; grid-row: 1; display: flex; gap: var(--s-2); }
 .console-who button { min-height: 44px; }
 .console-account { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); }

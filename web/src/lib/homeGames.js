@@ -167,3 +167,37 @@ export function splitFinished(games) {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
   };
 }
+
+/**
+ * How long is left, in the two units that matter: "2d 4h", "3h 12m", "8m".
+ * Null for no time, an unreadable one, or one that has gone by.
+ */
+export function timeLeft(iso, now = Date.now()) {
+  const at = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(at) || at <= now) return null;
+  const min = Math.ceil((at - now) / 60000);
+  const d = Math.floor(min / 1440);
+  const h = Math.floor((min % 1440) / 60);
+  const m = min % 60;
+  if (d > 0) return h > 0 ? `${d}d ${h}h` : `${d}d`;
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  return `${m}m`;
+}
+
+/**
+ * The clock on an event's card: what is left of a running one, how long until
+ * the next. When it started is no use to anybody, so a running event with no
+ * end time says nothing. `date` writes a Date the way the page does.
+ */
+export function clockLine(game, date, now = Date.now()) {
+  if (game?.status === 'finished') return null;
+  if (game?.status === 'active') {
+    const left = timeLeft(game.endsAt, now);
+    if (left) return `ends in ${left}`;
+    return isOver(game, now) ? 'time is up' : null;
+  }
+  const at = game?.startsAt ? Date.parse(game.startsAt) : NaN;
+  if (Number.isNaN(at)) return null;
+  const left = timeLeft(game.startsAt, now);
+  return left ? `starts in ${left} · ${date(new Date(at))}` : 'starting soon';
+}
