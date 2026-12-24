@@ -1,10 +1,13 @@
--- Undo 20261025130000_moderator_sweep.sql: all 44 guards go back to is_admin(),
+-- Undo 20261025130000_moderator_sweep.sql: its guards go back to is_admin(),
 -- so moderators can do nothing again. The grants and the moderator_modes table
 -- survive — this reverses the sweep only, not 20261025120000.
 --
 -- Same technique as the sweep: the body comes from the live definition and only
 -- the guard line changes, so anything else that has been fixed in these
 -- functions since is kept. Each swap asserts it matched exactly once.
+--
+-- admin_delete_game is not in the list: 20261224230000 made it admin only
+-- already.
 --
 -- Run in the Supabase SQL editor.
 
@@ -21,7 +24,6 @@ begin
       ('admin_autofill_board(uuid)',                           'may_manage_game\(p_game_id\)'),
       ('admin_clear_board(uuid)',                              'may_manage_game\(p_game_id\)'),
       ('admin_clear_tile(uuid, smallint, smallint)',           'may_manage_game\(p_game_id\)'),
-      ('admin_delete_game(uuid)',                              'may_manage_game\(p_game_id\)'),
       ('admin_end_game(uuid)',                                 'may_manage_game\(p_game_id\)'),
       ('admin_list_evidence(uuid)',                            'may_manage_game\(p_game_id\)'),
       ('admin_list_pet_jars(uuid)',                            'may_manage_game\(p_game_id\)'),

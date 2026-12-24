@@ -302,6 +302,8 @@ event.
 
 ## Deleting one deletes its competition
 
+Only an admin can delete a challenge (`20261224230000`).
+
 **Deleting a challenge here deletes its competition on WOM too**, when this
 site holds the verification code (`20261221130000_wom_delete_with_game.sql`).
 `admin_delete_game` queues `DELETE /competitions/:id` with the code in the
@@ -368,7 +370,8 @@ Those two migrations had a second effect, found on 2026-12-21: each rewrote
 what the moderator sweep had done to it the day before. A moderator could not
 delete a game in their own mode from 2026-10-26 until
 `20261221120000_moderators_delete_games_again.sql` patched it back.
-`scripts/challenge-smoke-test.sql` checks it now.
+`20261224230000_only_admins_delete_games.sql` then made it admin only on
+purpose, and `scripts/challenge-smoke-test.sql` checks that.
 
 ## An end time is not only a bingo's
 
