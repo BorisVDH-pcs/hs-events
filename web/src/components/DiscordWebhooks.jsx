@@ -106,7 +106,7 @@ export default function DiscordWebhooks({ gameId, gameTeams, mode, onChanged }) 
         <div className="webhooks">
           <WebhookRow
             title="General"
-            note={notes.general}
+            note={`${notes.general} Announcements and reminders go here too.`}
             row={general}
             onSave={(url, enabled) => adminSetWebhook(gameId, null, url, enabled).then(refresh)}
             onDelete={general ? () => adminDeleteWebhook(general.id).then(refresh) : null}

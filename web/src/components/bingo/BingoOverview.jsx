@@ -95,6 +95,7 @@ export default function BingoOverview({ game, teams }) {
     <div className="bingo-overview">
       <BingoStandings
         standings={standings}
+        lineBonus={game.line_bonus}
         myTeamId={null}
         viewingTeamId={shownTeamId}
         onView={(id) => { setTeamId(id ?? null); setSelectedId(null); }}
@@ -102,7 +103,7 @@ export default function BingoOverview({ game, teams }) {
 
       <div>
         <h3>
-          {shownTeam ? `${shownTeam.team_name} · ${countLabel(shownTeam)}` : 'Card'}
+          {shownTeam ? `${shownTeam.team_name} · ${countLabel(shownTeam, game.line_bonus)}` : 'Card'}
         </h3>
         <BingoCard
           size={game.grid_size}

@@ -8816,3 +8816,94 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .buyin-pay-sheet .pill.buyin-pill.st-sent { color: var(--gold); background: rgba(242, 193, 78, .16); }
 .buyin-row .pill.buyin-pill.st-unpaid,
 .buyin-pay-sheet .pill.buyin-pill.st-unpaid { color: var(--label-2); background: var(--fill); }
+
+/* ==== group fun and hosting ==================================================
+ * Announcements, "I'm on this", awards, and the console controls beside them.
+ */
+
+/* What the host just said. Stuck to the top because on a phone the board is
+   where people are, and the news has to reach them there. Outlined, not
+   filled: a filled gold bar is the result of a match (.banner). */
+.announcements {
+  position: sticky; top: calc(.5rem + env(safe-area-inset-top, 0px)); z-index: 20;
+  display: grid; gap: .5rem;
+  margin: 0 0 1rem;
+}
+.announcement {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .6rem .6rem .6rem .9rem;
+  background: var(--panel-solid);
+  border: 1px solid var(--gold);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+.announcement p {
+  flex: 1; min-width: 0; margin: 0;
+  display: grid; gap: .1rem;
+  font-weight: 600; line-height: 1.35;
+  overflow-wrap: anywhere; white-space: pre-line;
+}
+.announcement-from { font-size: .75rem; font-weight: 500; color: var(--label-2); }
+.announcement button { flex: none; min-height: 44px; }
+
+.announce-card { display: grid; gap: .8rem; }
+.announce-field { display: grid; gap: .3rem; }
+.announce-field textarea { min-height: 5rem; font-family: inherit; font-size: 1rem; }
+.announce-card .row { align-items: center; }
+.announce-sent { list-style: none; margin: 0; padding: 0; }
+.announce-sent li {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .7rem 0; border-top: 1px solid var(--hairline);
+}
+.announce-sent p { margin: 0; min-width: 0; display: grid; gap: .15rem; overflow-wrap: anywhere; white-space: pre-line; }
+.announce-sent .muted { font-size: .8125rem; }
+.announce-sent button { flex: none; }
+
+/* "I'm on this": a line in the tile's panel, a hand on its square. */
+.on-this {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem;
+  font-size: .875rem;
+}
+.on-this > span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.on-this .error { flex-basis: 100%; margin: 0; }
+.on-this-badge {
+  position: absolute; top: 2px; left: 2px;
+  display: inline-flex; align-items: center;
+  padding: .1rem .2rem;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, .72);
+  color: var(--text);
+  font-size: .6875rem; font-weight: 700; line-height: 1;
+  pointer-events: none;
+}
+
+.standings-row:has(.standings-lines) {
+  grid-template-areas: "place team count" "place lines lines" "place bar bar";
+}
+.standings-lines { grid-area: lines; font-size: .75rem; color: var(--label-2); }
+
+.awards-list, .awards-heroes { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.awards-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.awards-list li {
+  display: flex; align-items: flex-start; gap: .7rem;
+  padding: .7rem .8rem;
+  border: 1px solid var(--hairline); border-radius: var(--r-md);
+  background: var(--fill-3);
+}
+.awards-list li > div { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
+.awards-list li.mine { border-color: var(--gold); }
+.award-icon { font-size: 1.4rem; line-height: 1.2; }
+.award-title { font-size: .8125rem; color: var(--label-2); }
+.award-you { color: var(--gold-lit); }
+.awards .muted { font-size: .8125rem; }
+.awards h3 { margin: 1rem 0 .5rem; }
+.awards-heroes { gap: 0; }
+.awards-heroes li {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .8rem; align-items: baseline;
+  padding: .45rem 0; border-top: 1px solid var(--hairline);
+}
+.awards-heroes li > * { min-width: 0; overflow-wrap: anywhere; }
+.awards-heroes li.mine strong { color: var(--gold-lit); }
+
+.game-extra { margin-top: .8rem; }
+.game-extra select { flex: none; width: auto; max-width: 11rem; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.js';
 import { isLadder, jumpFrom, movePath, resultText, LAST_TILE } from '../../lib/snakes.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
+import Awards from '../Awards.jsx';
 import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
@@ -98,6 +99,7 @@ export default function SnakesGame({
   return (
     <>
       {result && <p className="banner">{result}</p>}
+      {game.status === 'finished' && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
 
       <section className="boards">
         <div className="board-layout">

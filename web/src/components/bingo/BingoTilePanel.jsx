@@ -7,6 +7,7 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
+import OnThis from '../OnThis.jsx';
 import { useNarrow } from '../PhoneSheet.jsx';
 
 /**
@@ -27,6 +28,7 @@ import { useNarrow } from '../PhoneSheet.jsx';
  */
 export default function BingoTilePanel({
   tile, gameId, teamId, submittable, closedReason, readOnly, evidence, onRefresh, onClose,
+  marks, onMark,
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
@@ -67,6 +69,8 @@ export default function BingoTilePanel({
         </div>
         <button className="ghost" onClick={onClose} aria-label="Close tile">Close</button>
       </div>
+
+      {showUploader && onMark && <OnThis tileId={tile.id} marks={marks} onToggle={onMark} />}
 
       {readOnly && (
         <p className="muted">

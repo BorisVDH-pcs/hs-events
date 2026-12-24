@@ -83,6 +83,15 @@ const STAND_INS = `
                                   timeout_milliseconds int default 5000, body jsonb default null)
   returns bigint language sql as $$ insert into net.sent (method, url, body) values ('DELETE', url, body) returning id $$;
 
+  -- pg_cron: keep the job, run nothing.
+  create schema cron;
+  create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text, active boolean default true);
+  create table cron.job_run_details (runid bigserial primary key, end_time timestamptz);
+  create function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$
+    insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
+    on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command
+    returning jobid $$;
+
   create publication supabase_realtime;
 `;
 
@@ -92,7 +101,8 @@ export async function replay({ quiet = true } = {}) {
   await db.exec(STAND_INS);
   const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
   for (const file of files) {
-    // pg_net is not built for PGlite; its schema is stood in for above.
+    // pg_net is not built for PGlite; its schema is stood in for above. Nor is
+    // pg_cron, whose migration carries on without the extension by itself.
     const sql = readFileSync(new URL(file, MIGRATIONS), 'utf8')
       .replace(/^\s*create extension if not exists pg_net[^;]*;/gim, '');
     try {

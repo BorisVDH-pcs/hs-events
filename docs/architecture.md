@@ -302,6 +302,28 @@ what has been sent. A failed webhook therefore leaves a replayable backlog inste
 losing the message. Webhook URLs live in server-side env vars — never in source,
 which is how the originals leaked.
 
+## Group fun and hosting
+
+Added 2026-12-25, `20261225100000` to `20261225100600`. Everything optional is
+off until an organiser turns it on.
+
+- **Announcements** are `game_events` rows of type `host_announcement`, so they
+  reach open pages, the feed and Discord by the paths that were already there.
+  The banner (`Announcements.jsx`) shows the newest per game, for a day at most.
+  Taking one down deletes the row; Discord keeps what it was sent.
+- **"I'm on this"** lives in `tile_marks` and writes **no** event: the feed is
+  public, and which tile a team is working on is that team's business. Only
+  `tile_marks_for_me` reads it, for the caller's own team. Pages poll it every
+  30 seconds. A mark goes when the tile is done, or after a day.
+- **Awards** (`game_awards`) are worked out when asked for, never stored, so a
+  screenshot revoked after the end moves them. Empty until the game is over.
+- **Dealing teams** (`admin_deal_signups`) evens out team sizes at random. It
+  knows nothing about how strong a player is.
+- **Reminders** are the first thing here that runs on a schedule: pg_cron calls
+  `send_due_reminders()` every five minutes. `game_reminders` records each one
+  sent, so none goes out twice. Without pg_cron the migration still applies and
+  `admin_set_reminders` refuses with the reason.
+
 ## Dropped from the spreadsheet version
 
 - **The trivia gate.** Tiles no longer have a question or an answer to fuzzy-match,

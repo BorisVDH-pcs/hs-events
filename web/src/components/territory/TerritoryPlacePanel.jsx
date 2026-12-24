@@ -7,6 +7,7 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
+import OnThis from '../OnThis.jsx';
 import { useNarrow } from '../PhoneSheet.jsx';
 import { useConfirm } from '../ConfirmDialog.jsx';
 import TeamCrest from './TeamCrest.jsx';
@@ -29,6 +30,7 @@ const regionName = new Map(REGIONS.map((r) => [r.key, r.name]));
 export default function TerritoryPlacePanel({
   placeKey, tile, game, teams, myTeamId, owners, homes, open, attacked,
   evidence, onOpen, onDrop, onSelect, onRefresh, onClose,
+  marks, onMark,
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
@@ -143,6 +145,8 @@ export default function TerritoryPlacePanel({
           onUploaded={() => onRefresh?.()}
         />
       )}
+
+      {canWork && tile && onMark && <OnThis tileId={tile.id} marks={marks} onToggle={onMark} />}
 
       {/* On your own land the ownership line above already says it all. */}
       {!canWork && refusal && state.kind !== 'home' && state.kind !== 'mine' && (
