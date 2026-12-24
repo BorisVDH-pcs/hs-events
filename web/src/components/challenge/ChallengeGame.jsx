@@ -432,7 +432,7 @@ export default function ChallengeGame({
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p className="muted notice" role="status">✓ {notice}</p>}
 
-        <section className="card challenge-head">
+        <section className="card challenge-head" id="challenge-head-section">
           {/* ---- What event this is ----
               The name used to be an ordinary <h2>, which in this app is a
               13px grey section label -- the title of the thing a player has
@@ -577,7 +577,7 @@ export default function ChallengeGame({
             live Wise Old Man competition rather than turned away; once they
             are in, this card gives way to Your event below. */}
         {(isOpen || (isActive && !joined)) && (
-          <section className="card">
+          <section className="card" id="challenge-signup-section">
             <h2>{joined ? 'You are in' : 'Sign up'}</h2>
             <p className="muted">
               {setup?.entrants ?? 0} signed up so far.
@@ -666,7 +666,7 @@ export default function ChallengeGame({
         )}
 
         {(isActive || isFinished) && joined && (
-          <section className="card challenge-mine">
+          <section className="card challenge-mine" id="challenge-mine-section">
             <h2>Your event</h2>
             {/* ---- Who is playing ----
                 One line -- the name, with the team and the organiser's verdict

@@ -657,10 +657,10 @@ export default function App() {
   const isTerritory = game.game?.mode === 'territory';
   const isChallenge = game.game?.mode === 'challenge';
   const isRegions = game.game?.mode === 'regions';
-  // Everything written for battleships alone: the guide, its board, its slots.
+  // Everything written for battleships alone: its board, its slots.
   const isBattleships = Boolean(game.game)
     && !isBingo && !isSnakes && !isTerritory && !isChallenge && !isRegions;
-  const guideMode = isSnakes ? 'snakes' : isTerritory ? 'territory' : 'battleships';
+  const guideMode = game.game?.mode ?? 'battleships';
   // Matches the column's own default, set to 3 by migration 0031. It was 2
   // here long after the database moved, which is the kind of disagreement that
   // stays invisible until the one game whose column is somehow null renders a
@@ -773,9 +773,7 @@ export default function App() {
             {muted ? '🔇' : '🔊'}
             <span className="sound-toggle-label">{muted ? 'Sound off' : 'Sound on'}</span>
           </button>
-          {/* Battleships, Snakes and Territory have a guide; bingo, Region
-              Bingo and challenge have no written rules yet. */}
-          {showBoard && !isBingo && !isChallenge && !isRegions && (
+          {showBoard && (
             <button className="link" onClick={() => guideRef.current?.openWelcome()}>
               📖 How to Play
             </button>
@@ -842,20 +840,23 @@ export default function App() {
         />
       )}
 
-      {showBoard && !isBingo && !isChallenge && !isRegions && (
+      {showBoard && (
         <Guide
           ref={guideRef}
           // Re-mounted per mode, so a game switch never shows the other's steps.
           key={guideMode}
           mode={guideMode}
           // The countdown screen has no board to point at: show every step.
-          waiting={waitingScreen}
+          waiting={waitingScreen || challengeWaiting}
           // Not over an organiser looking in: How to Play is one press away.
-          autoShow={!viewing && !loading && Boolean(game.game) && !waitingScreen}
+          // Nor over a game that has ended: its result is what they came for.
+          autoShow={!viewing && !loading && Boolean(game.game) && !waitingScreen
+            && !challengeWaiting && game.game.status !== 'finished'}
           onTabNeed={setBoardTab}
           // So the guide states this game's rules rather than the ones that
           // were true when it was written.
           maxActive={maxActive}
+          threshold={game.game?.region_threshold ?? 50}
           status={game.game?.status}
         />
       )}
