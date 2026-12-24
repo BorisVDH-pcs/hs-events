@@ -3,7 +3,9 @@ import { useCountdown, pad } from '../../lib/countdown.js';
 import { MAX_OPEN, placeByKey, placePosition, resultText, standings as rank } from '../../lib/territory.js';
 import { markerColor, teamInitials } from '../../lib/snakes.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
+import { ordinal } from '../../lib/history.js';
 import EventFeed from '../EventFeed.jsx';
+import PhoneSheet, { useNarrow } from '../PhoneSheet.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
 import TerritoryMap from './TerritoryMap.jsx';
@@ -42,6 +44,7 @@ export default function TerritoryGame({
 }) {
   const [selected, setSelected] = useState(null);
   const [focus, setFocus] = useState(null);
+  const narrow = useNarrow();
   const [now, setNow] = useState(() => Date.now());
 
   const isPreparation = game.status === 'setup' || game.status === 'placement';
@@ -62,7 +65,12 @@ export default function TerritoryGame({
   const select = (key) => setSelected((s) => (s === key ? null : key));
   const findTeam = (teamId) => {
     const key = homes.get(teamId);
-    if (key) { setFocus({ key, at: Date.now() }); setSelected(key); }
+    if (!key) return;
+    setFocus({ key, at: Date.now() });
+    // On a phone the place would open over the very map it is shown on, and
+    // the standings are under it: bring the map up instead.
+    if (narrow) document.getElementById('territory-map-section')?.scrollIntoView({ block: 'nearest' });
+    else setSelected(key);
   };
 
   if (isPreparation) {
@@ -97,6 +105,7 @@ export default function TerritoryGame({
   }
 
   const result = resultText(game, lettered);
+  const place = rows.findIndex((r) => r.team_id === myTeamId) + 1;
   const working = [...open].map((k) => placeByKey.get(k)?.name).filter(Boolean);
 
   return (
@@ -114,6 +123,7 @@ export default function TerritoryGame({
             <div className="tabs board-tabs territory-tabs">
               <button className="on" aria-current="true">
                 World map{myTeam ? ` · ${rows.find((r) => r.team_id === myTeamId)?.score ?? 0} pts` : ''}
+                {place > 0 && <span className="narrow-only"> · {ordinal(place)}</span>}
               </button>
               {myTeam && <button onClick={() => findTeam(myTeamId)}>My home</button>}
               {isActive && <TerritoryTimer endsAt={game.ends_at} />}
@@ -127,49 +137,54 @@ export default function TerritoryGame({
           </div>
 
           <div className="side-col" id="territory-place-section">
-            {selected ? (
-              <>
-                <TerritoryPlacePanel
-                  key={selected}
-                  placeKey={selected}
-                  tile={tileFor(selected)}
-                  game={game}
-                  teams={lettered}
-                  myTeamId={myTeamId}
-                  owners={owners}
-                  homes={homes}
-                  open={open}
-                  attacked={attacked}
-                  evidence={evidence}
-                  onOpen={actions.open}
-                  onDrop={actions.drop}
-                  onSelect={(key) => { setSelected(key); setFocus({ key, at: Date.now() }); }}
-                  onRefresh={onRefresh}
-                  onClose={() => setSelected(null)}
-                />
-                {placeTools?.(selected)}
-              </>
-            ) : (
-              <section className="bingo-tile-panel bingo-hint">
-                <h2>{game.status === 'finished' ? 'The final map' : 'Conquer the world'}</h2>
-                {myTeam && isActive && (
-                  <p>
-                    {working.length
-                      ? <>Working on <strong>{working.join(' and ')}</strong> ({working.length}/{MAX_OPEN}).</>
-                      : <>Your team is not working on anything. Pick a glowing place next to your land.</>}
+            <PhoneSheet
+              open={Boolean(selected)} label={placeByKey.get(selected)?.name}
+              onClose={() => setSelected(null)}
+            >
+              {selected ? (
+                <>
+                  <TerritoryPlacePanel
+                    key={selected}
+                    placeKey={selected}
+                    tile={tileFor(selected)}
+                    game={game}
+                    teams={lettered}
+                    myTeamId={myTeamId}
+                    owners={owners}
+                    homes={homes}
+                    open={open}
+                    attacked={attacked}
+                    evidence={evidence}
+                    onOpen={actions.open}
+                    onDrop={actions.drop}
+                    onSelect={(key) => { setSelected(key); setFocus({ key, at: Date.now() }); }}
+                    onRefresh={onRefresh}
+                    onClose={() => setSelected(null)}
+                  />
+                  {placeTools?.(selected)}
+                </>
+              ) : (
+                <section className="bingo-tile-panel bingo-hint">
+                  <h2>{game.status === 'finished' ? 'The final map' : 'Conquer the world'}</h2>
+                  {myTeam && isActive && (
+                    <p>
+                      {working.length
+                        ? <>Working on <strong>{working.join(' and ')}</strong> ({working.length}/{MAX_OPEN}).</>
+                        : <>Your team is not working on anything. Pick a glowing place next to your land.</>}
+                    </p>
+                  )}
+                  <p className="muted">
+                    Press a place to read its task. You can work on places linked to land you
+                    hold — they glow gold — up to {MAX_OPEN} at a time. Finish the task and the place
+                    is yours, even if another team held it.
                   </p>
-                )}
-                <p className="muted">
-                  Press a place to read its task. You can work on places linked to land you
-                  hold — they glow gold — up to {MAX_OPEN} at a time. Finish the task and the place
-                  is yours, even if another team held it.
-                </p>
-                <p className="muted">
-                  Score = places held, plus a bonus for every region you hold whole.
-                  {game.ends_at ? ' The highest score when the timer runs out wins.' : ''}
-                </p>
-              </section>
-            )}
+                  <p className="muted">
+                    Score = places held, plus a bonus for every region you hold whole.
+                    {game.ends_at ? ' The highest score when the timer runs out wins.' : ''}
+                  </p>
+                </section>
+              )}
+            </PhoneSheet>
           </div>
         </div>
       </section>
