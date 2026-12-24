@@ -8,6 +8,8 @@ import StartTimeBadge from '../StartTimeBadge.jsx';
 import BingoCard from './BingoCard.jsx';
 import BingoStandings from './BingoStandings.jsx';
 import BingoTilePanel from './BingoTilePanel.jsx';
+import PhoneSheet from '../PhoneSheet.jsx';
+import { ordinal } from '../../lib/history.js';
 
 /**
  * The player's view of a bingo game.
@@ -122,6 +124,7 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
                 onClick={() => { setViewTeamId(null); setSelectedId(null); }}
               >
                 Your card{mine ? ` · ${countLabel(mine)}` : ''}
+                {mine?.tiles_completed > 0 && <span className="narrow-only"> · {ordinal(mine.place)}</span>}
               </button>
               {viewing && (
                 <button className="on" aria-current="true">
@@ -141,33 +144,35 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
           </div>
 
           <div className="side-col">
-            {selected ? (
-              <BingoTilePanel
-                tile={selected}
-                gameId={game.id}
-                teamId={myTeamId}
-                submittable={submittable}
-                closedReason={closedReason}
-                readOnly={Boolean(viewTeamId)}
-                evidence={evidence}
-                onRefresh={onRefresh}
-                onClose={() => setSelectedId(null)}
-              />
-            ) : (
-              <section className="bingo-tile-panel bingo-hint">
-                <h2>{isFinished ? 'Final card' : 'Pick any tile'}</h2>
-                <p className="muted">
-                  {isFinished
-                    ? 'Press a tile to see what was submitted for it.'
-                    : 'Every tile is open. Press one to read its task and submit your screenshots — '
-                      + 'work on as many as you like, in any order.'}
-                </p>
-                <p className="muted">
-                  Each completed tile is worth one point. The game ends when a team fills the
-                  whole card{game.ends_at ? ', or when the timer runs out' : ''}.
-                </p>
-              </section>
-            )}
+            <PhoneSheet open={Boolean(selected)} label="Tile" onClose={() => setSelectedId(null)}>
+              {selected ? (
+                <BingoTilePanel
+                  tile={selected}
+                  gameId={game.id}
+                  teamId={myTeamId}
+                  submittable={submittable}
+                  closedReason={closedReason}
+                  readOnly={Boolean(viewTeamId)}
+                  evidence={evidence}
+                  onRefresh={onRefresh}
+                  onClose={() => setSelectedId(null)}
+                />
+              ) : (
+                <section className="bingo-tile-panel bingo-hint">
+                  <h2>{isFinished ? 'Final card' : 'Pick any tile'}</h2>
+                  <p className="muted">
+                    {isFinished
+                      ? 'Press a tile to see what was submitted for it.'
+                      : 'Every tile is open. Press one to read its task and submit your screenshots — '
+                        + 'work on as many as you like, in any order.'}
+                  </p>
+                  <p className="muted">
+                    Each completed tile is worth one point. The game ends when a team fills the
+                    whole card{game.ends_at ? ', or when the timer runs out' : ''}.
+                  </p>
+                </section>
+              )}
+            </PhoneSheet>
           </div>
         </div>
       </section>

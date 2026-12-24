@@ -12,6 +12,8 @@ import RegionMap from './RegionMap.jsx';
 import RegionPanel from './RegionPanel.jsx';
 import RegionTilePanel from './RegionTilePanel.jsx';
 import RegionStandings from './RegionStandings.jsx';
+import PhoneSheet from '../PhoneSheet.jsx';
+import { ordinal } from '../../lib/history.js';
 import './regions.css';
 
 /**
@@ -160,7 +162,8 @@ export default function RegionsGame({
           <div className="board-col">
             <div className="tabs board-tabs territory-tabs">
               <button className="on" aria-current="true">
-                World map{myTeam ? ` · ${pts(myRow?.points ?? 0)}` : ''}
+                World map{myTeam ? ` · ${myRow?.points ?? 0} pts` : ''}
+                {myRow?.points > 0 && <span className="narrow-only"> · {ordinal(myRow.place)}</span>}
               </button>
               {isActive && <RegionsTimer endsAt={game.ends_at} />}
             </div>
@@ -172,65 +175,73 @@ export default function RegionsGame({
           </div>
 
           <div className="side-col">
-            {tile && region ? (
-              <>
-                <RegionTilePanel
-                  key={tile.id}
-                  tile={tile}
-                  regionName={region.name}
-                  gameId={game.id}
-                  teamId={myTeamId}
-                  submittable={submittable && region.opened}
-                  closedReason={closedReason}
-                  evidence={evidence}
-                  onOpen={actions.openTile}
+            {/* A region stepped into is on the map itself, with its tasks; only a
+                task, or a region the team could open, needs the sheet. */}
+            <PhoneSheet
+              open={Boolean(tile || (region && !focus))}
+              label={tile ? 'Task' : 'Region'}
+              onClose={() => (tile ? setTileId(null) : setSelected(null))}
+            >
+              {tile && region ? (
+                <>
+                  <RegionTilePanel
+                    key={tile.id}
+                    tile={tile}
+                    regionName={region.name}
+                    gameId={game.id}
+                    teamId={myTeamId}
+                    submittable={submittable && region.opened}
+                    closedReason={closedReason}
+                    evidence={evidence}
+                    onOpen={actions.openTile}
+                    onRefresh={onRefresh}
+                    onBack={() => setTileId(null)}
+                  />
+                  {tileTools?.(tile)}
+                </>
+              ) : region ? (
+                <RegionPanel
+                  key={region.key}
+                  game={game}
+                  view={view}
+                  region={region}
+                  presence={presence.get(region.key) ?? []}
+                  myTeamId={myTeamId}
+                  finished={finished}
+                  onPick={actions.pick}
                   onRefresh={onRefresh}
-                  onBack={() => setTileId(null)}
+                  onClose={() => setSelected(null)}
                 />
-                {tileTools?.(tile)}
-              </>
-            ) : region ? (
-              <RegionPanel
-                key={region.key}
-                game={game}
-                view={view}
-                region={region}
-                presence={presence.get(region.key) ?? []}
-                myTeamId={myTeamId}
-                finished={finished}
-                onPick={actions.pick}
-                onRefresh={onRefresh}
-                onClose={() => setSelected(null)}
-              />
-            ) : (
-              <section className="bingo-tile-panel bingo-hint">
-                <h2>{finished ? 'The final map' : 'Region Bingo'}</h2>
-                {opened.length > 0 && (
-                  <>
-                    <p className="muted">Your regions</p>
-                    <ul className="regions-mine">
-                      {opened.map((r) => (
-                        <li key={r.key}>
-                          <button type="button" className="territory-link-chip" onClick={() => select(r.key)}>
-                            {r.name}
-                            <span className="muted"> · {r.points ?? 0}/{r.total}{(r.points ?? 0) >= r.need ? ' ✓' : ''}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <p className="muted">
-                  Press a region on the map. Opened regions show their tasks; each is worth points.
-                  Reach {view.threshold}% of a region&rsquo;s points to earn a pick, and spend it on any
-                  region you have not opened yet. Old regions stay open.
-                </p>
-                <p className="muted">
-                  Score = every point your team has completed.
-                  {game.ends_at ? ' The most points when the timer runs out wins.' : ''}
-                </p>
-              </section>
-            )}
+              ) : (
+                <section className="bingo-tile-panel bingo-hint">
+                  <h2>{finished ? 'The final map' : 'Region Bingo'}</h2>
+                  {opened.length > 0 && (
+                    <>
+                      <p className="muted">Your regions</p>
+                      <ul className="regions-mine">
+                        {opened.map((r) => (
+                          <li key={r.key}>
+                            <button type="button" className="territory-link-chip" onClick={() => select(r.key)}>
+                              {r.name}
+                              <span className="muted"> · {r.points ?? 0}/{r.total}{(r.points ?? 0) >= r.need ? ' ✓' : ''}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <p className="muted">
+                    Press a region on the map. Opened regions show their tasks; each is worth points.
+                    Reach {view.threshold}% of a region&rsquo;s points to earn a pick, and spend it on any
+                    region you have not opened yet. Old regions stay open.
+                  </p>
+                  <p className="muted">
+                    Score = every point your team has completed.
+                    {game.ends_at ? ' The most points when the timer runs out wins.' : ''}
+                  </p>
+                </section>
+              )}
+            </PhoneSheet>
           </div>
         </div>
       </section>
