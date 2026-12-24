@@ -124,8 +124,6 @@ at `drop function`, so it reported six functions as present that had not existed
 for weeks. **The ledger is not the database.** `to_regprocedure` returns null
 instead of raising, which is what lets the migration name all six in one run.
 
-`scripts/rollback-moderator-sweep.sql` puts every guard back.
-
 An earlier draft of this document estimated ~3,000 lines of regenerated SQL.
 That was before the `fire_tile` precedent turned up; the migration is 290 lines.
 
@@ -257,10 +255,17 @@ as it was.
 
 ### Undoing it
 
-`scripts/rollback-moderator-sweep.sql` puts every guard back. One wrinkle: it
-leaves `supabase_migrations.schema_migrations` alone, so `supabase db push`
-goes on considering the sweep applied and will skip it. Delete the row for
-`20261025130000` as well if the sweep should be able to go on again afterwards.
+`scripts/moderators-off.sql` switches every moderator off at once, and
+`scripts/moderators-on.sql` puts them back as they were. For one moderator, use
+the Accounts screen.
 
-`scripts/rollback-moderator-role.sql` then undoes the foundation, if even that
-should go.
+Everything a moderator may do comes from their rows in `moderator_modes`, so the
+script moves the rows aside and changes no function. It replaced two scripts on
+2026-12-24. The first patched the 44 guards of the sweep back one by one; it had
+stopped working, and would have missed some 35 functions written since. The
+second dropped `may_manage_game()` and the other gates, which every organiser
+function now calls for admins too, so it would have broken the whole console.
+
+`scripts/moderators-off-smoke-test.sql` runs both scripts in CI. It also fails if
+a function other than the gates starts reading `moderator_modes` itself, which
+is the one thing that would let a moderator past the switch.
