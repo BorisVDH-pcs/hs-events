@@ -654,7 +654,9 @@ h3 {
 
 .board-grid {
   display: grid;
-  grid-template-columns: 1.4rem repeat(10, 1fr);
+  /* minmax(0, …): a bare 1fr is never narrower than the picture in it, and a
+     64px icon is wider than a phone's square. */
+  grid-template-columns: 1.4rem repeat(10, minmax(0, 1fr));
   /* Rounded tiles need air between them or the corners read as damage rather
      than shape. 2px was set for square cells. */
   gap: 4px;
@@ -2957,7 +2959,7 @@ button.cell.picked:not(.hit):not(.miss) { background: rgba(242, 193, 78, .14); }
  * viewport that shows eight columns — so instead of scrolling the board we
  * claw back every pixel of surrounding chrome (page padding, card padding,
  * the row-number gutter, the cell gap) and spend it all on the cells.
- * `overflow-x` stays as a safety net for anything narrower than an iPhone SE.
+ * The squares shrink with the screen (26px at 320 wide) and never scroll.
  *
  * Scoped to `.board` on purpose: AdminOverview renders a bare `.board-grid`
  * with no scrolling parent, and a floor there would push the whole page
@@ -2977,12 +2979,10 @@ button.cell.picked:not(.hit):not(.miss) { background: rgba(242, 193, 78, .14); }
   .slot-head { gap: .2rem .5rem; }
   .slot button { padding-inline: .5rem; font-size: .875rem; }
 
-  .board { overflow-x: auto; overflow-y: hidden; padding: .5rem; border-radius: var(--r-xl); }
+  .board { overflow: hidden; padding: .5rem; border-radius: var(--r-xl); }
   .board .board-grid {
-    grid-template-columns: 1rem repeat(10, minmax(30px, 1fr));
+    grid-template-columns: 1rem repeat(10, minmax(0, 1fr));
     gap: 2px;
-    width: max-content;
-    min-width: 100%;
   }
   /* Small squares need a smaller corner, or the rounding eats the tile art. */
   .board .cell { border-radius: var(--r-xs); }
@@ -5762,13 +5762,17 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 .podium {
   list-style: none;
   margin: var(--s-2) 0 0; padding: 0 var(--s-2);
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: end; gap: var(--s-2);
   border-bottom: 1px solid var(--hairline);
 }
 .podium-spot {
   --medal: var(--label-3); --medal-rgb: 120, 120, 128;
-  display: grid; justify-items: center; gap: 2px;
+  /* minmax(0, …) and the container: a step is as wide as its column, and the
+     figure on it is sized to fit, however many digits it has. */
+  container-type: inline-size;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  justify-items: center; gap: 2px;
   min-width: 0;
   text-align: center;
   animation: podium-rise .55s var(--ease-out) both;
@@ -5791,11 +5795,15 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 .podium-spot.mine .podium-name .name { color: var(--gold-lit); }
 .podium-figure {
   font-family: var(--display);
-  font-size: var(--t-title3); font-weight: 700; line-height: var(--lh-tight);
+  /* --chars is how many characters the figure has (ChallengeLadder); .62em is
+     a little more than the widest digit. */
+  --fit: calc(100cqi / (var(--chars, 1) * .62));
+  font-size: min(var(--t-title3), var(--fit)); font-weight: 700; line-height: var(--lh-tight);
   letter-spacing: var(--tr-title); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--text);
 }
-.podium-spot.slot-0 .podium-figure { font-size: var(--t-title1); color: var(--gold-lit); }
+.podium-spot.slot-0 .podium-figure { font-size: min(var(--t-title1), var(--fit)); color: var(--gold-lit); }
 .podium-sub {
   max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

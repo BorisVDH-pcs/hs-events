@@ -160,7 +160,7 @@ function PodiumSpot({ slot, row }) {
         <span className="name">{s.name}</span>
         {mine && <span className="you-tag">You</span>}
       </span>
-      <span className="podium-figure">{shown}</span>
+      <span className="podium-figure" style={{ '--chars': String(shown).length }}>{shown}</span>
       {aside && <span className="podium-sub">{aside}</span>}
       <span className="podium-base" aria-label={`Place ${s.place}`}>{s.place}</span>
     </li>
