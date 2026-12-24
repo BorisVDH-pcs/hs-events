@@ -1253,58 +1253,63 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
                   >
                     {g.is_featured ? 'Unfeature' : 'Feature'}
                   </button>
-                  <button
-                    className="danger"
-                    disabled={busy}
-                    onClick={async () => {
-                      // Deleting cascades to tiles, locked-in tiles and the event feed, so
-                      // make the caller name the game rather than trusting a click.
-                      // The dialog holds its confirm button disabled until the
-                      // name matches, so there is no mismatch to report anymore.
-                      //
-                      // A challenge has no tiles, and something a board does
-                      // not: a competition on Wise Old Man, which goes too when
-                      // its code is on record (20261221130000) and stays
-                      // behind when it is not. Asked for first, so the dialog
-                      // can say which -- and if that question fails, nothing
-                      // is deleted.
-                      const challenge = isChallengeGame(g);
-                      let wom = null;
-                      if (challenge) {
-                        wom = await run(() => adminChallengeWom(g.id), null, { refresh: [] });
-                        if (!worked(wom)) return;
-                      }
-                      if (!(await confirm(
-                        challenge
-                          ? `Delete "${g.name}" and everything in it — every entry, figure and `
-                            + 'screenshot, and the feed.'
-                          : `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
-                            + 'every submission and claim, the roster and the feed.',
-                        {
-                          title: challenge ? 'Delete this event?' : 'Delete this game?',
-                          confirmLabel: 'Delete it',
-                          danger: true,
-                          requireText: g.name,
-                          details: challenge ? <ChallengeDeleteWarning wom={wom} /> : null,
+                  {/* An admin's job, whoever runs the mode: it cannot be
+                      undone (20261224230000). The database refuses anybody
+                      else; this only keeps the button from promising it. */}
+                  {isAdmin && (
+                    <button
+                      className="danger"
+                      disabled={busy}
+                      onClick={async () => {
+                        // Deleting cascades to tiles, locked-in tiles and the event feed, so
+                        // make the caller name the game rather than trusting a click.
+                        // The dialog holds its confirm button disabled until the
+                        // name matches, so there is no mismatch to report anymore.
+                        //
+                        // A challenge has no tiles, and something a board does
+                        // not: a competition on Wise Old Man, which goes too when
+                        // its code is on record (20261221130000) and stays
+                        // behind when it is not. Asked for first, so the dialog
+                        // can say which -- and if that question fails, nothing
+                        // is deleted.
+                        const challenge = isChallengeGame(g);
+                        let wom = null;
+                        if (challenge) {
+                          wom = await run(() => adminChallengeWom(g.id), null, { refresh: [] });
+                          if (!worked(wom)) return;
                         }
-                      ))) return;
-                      // WOM answers after this returns, so its answer is the
-                      // WomDeletions card's to show, not this notice's.
-                      const asked = womLeftByDelete(wom)?.kind === 'code' ? wom.competition_id : null;
-                      const deleted = await run(
-                        () => adminDeleteGame(g.id),
-                        asked
-                          ? `Event deleted. Wise Old Man has been asked to delete competition ${asked}; `
-                            + 'its answer shows under Wise Old Man deletes.'
-                          : 'Game deleted.',
-                      );
-                      if (!worked(deleted)) return;
-                      if (asked) setWomDeletionsKey((k) => k + 1);
-                      if (gameId === g.id) { setGameId(null); setPane('games'); }
-                    }}
-                  >
-                    Delete
-                  </button>
+                        if (!(await confirm(
+                          challenge
+                            ? `Delete "${g.name}" and everything in it — every entry, figure and `
+                              + 'screenshot, and the feed.'
+                            : `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
+                              + 'every submission and claim, the roster and the feed.',
+                          {
+                            title: challenge ? 'Delete this event?' : 'Delete this game?',
+                            confirmLabel: 'Delete it',
+                            danger: true,
+                            requireText: g.name,
+                            details: challenge ? <ChallengeDeleteWarning wom={wom} /> : null,
+                          }
+                        ))) return;
+                        // WOM answers after this returns, so its answer is the
+                        // WomDeletions card's to show, not this notice's.
+                        const asked = womLeftByDelete(wom)?.kind === 'code' ? wom.competition_id : null;
+                        const deleted = await run(
+                          () => adminDeleteGame(g.id),
+                          asked
+                            ? `Event deleted. Wise Old Man has been asked to delete competition ${asked}; `
+                              + 'its answer shows under Wise Old Man deletes.'
+                            : 'Game deleted.',
+                        );
+                        if (!worked(deleted)) return;
+                        if (asked) setWomDeletionsKey((k) => k + 1);
+                        if (gameId === g.id) { setGameId(null); setPane('games'); }
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </li>
             );

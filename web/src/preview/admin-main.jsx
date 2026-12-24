@@ -140,10 +140,13 @@ previewWom.deletions.push({
   status_code: 403, outcome: 'refused', detail: 'Incorrect verification code', has_code: true,
 });
 
+// `?mod=challenge,bingo` is the console a moderator of those modes gets.
+const MOD_MODES = new URLSearchParams(window.location.search).get('mod')?.split(',') ?? null;
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <main className="app">
-      <Admin />
+      <Admin isAdmin={!MOD_MODES} modes={MOD_MODES ?? undefined} />
     </main>
   </StrictMode>
 );

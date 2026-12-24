@@ -45,7 +45,7 @@
 --   7. the clock: a team event that starts and ends itself, on standings it
 --      fetches first, summed per team over two things counted;
 --   8. an event that opens empty, and the repair when WOM never answers;
---      deleting it, which a challenge moderator may do and a player may not;
+--      deleting it, which only an admin may do;
 --   8b. deleting an event deleting its competition on WOM: the request, WOM
 --      refusing, trying again, WOM confirming, no answer, setting it aside;
 --   9. players reading the challenge tables directly.
@@ -843,18 +843,20 @@ begin
     v_log := v_log || pg_temp.smoke_refused('...nor asked for',
       format('select admin_challenge_wom_retry(%L)', v_e), '%already has a Wise Old Man competition%');
 
-    -- Deleting. A moderator has the organiser's tools for their own modes,
-    -- deleting a game among them (20261025130000, lost on 2026-10-26 and put
-    -- back by 20261221120000).
+    -- Deleting is an admin's job, even in a moderator's own mode
+    -- (20261224230000).
     perform pg_temp.smoke_as(v_ann);
     v_log := v_log || pg_temp.smoke_refused('a player cannot delete an event',
-      format('select admin_delete_game(%L)', v_e), '%not your game%');
+      format('select admin_delete_game(%L)', v_e), '%admins only%');
     perform pg_temp.smoke_as(v_bmod);
     v_log := v_log || pg_temp.smoke_refused('nor can a bingo moderator',
-      format('select admin_delete_game(%L)', v_e), '%not your game%');
-
-    v_step := 'the challenge moderator deletes it, entries and all';
+      format('select admin_delete_game(%L)', v_e), '%admins only%');
     perform pg_temp.smoke_as(v_mod);
+    v_log := v_log || pg_temp.smoke_refused('nor can the moderator who runs challenges',
+      format('select admin_delete_game(%L)', v_e), '%admins only%');
+
+    v_step := 'an admin deletes it, entries and all';
+    perform pg_temp.smoke_as(v_admin);
     perform admin_delete_game(v_e);
     select count(*) into n from games where id = v_e;
     select count(*) into n2 from challenge_entries where game_id = v_e;
@@ -882,7 +884,7 @@ begin
       'select admin_wom_deletions()', '%not a mode you run%');
 
     v_step := 'deleting Zulrah asks WOM to delete its competition, with the code -- queued, not sent';
-    perform pg_temp.smoke_as(v_mod);
+    perform pg_temp.smoke_as(v_admin);
     perform admin_delete_game(v_h);
     select request_id into rq from challenge_wom_deletions where competition_id = 990002;
     q := pg_temp.queued(rq);
@@ -894,12 +896,13 @@ begin
                coalesce(q ->> 'method', '?') || ' ' || coalesce(q ->> 'url', 'nothing queued')
                || ', event rows left: ' || n);
 
-    v_step := 'the organiser sees it waiting for WOM, without the code';
+    v_step := 'the challenge moderator sees it waiting for WOM, without the code';
+    perform pg_temp.smoke_as(v_mod);
     select x into j from jsonb_array_elements(admin_wom_deletions()) as x
      where (x ->> 'competition_id')::bigint = 990002;
     v_log := v_log || pg_temp.smoke_line(v_step,
                j is not null and j ->> 'outcome' is null and j ->> 'game_name' = 'Smoke Zulrah'
-               and j ->> 'requested_by' = 'Smoke Moderator' and (j ->> 'has_code')::boolean
+               and j ->> 'requested_by' = 'Smoke Organiser' and (j ->> 'has_code')::boolean
                and j::text not like '%444-555-666%',
                coalesce(j ->> 'game_name', 'not listed') || ', outcome ' || coalesce(j ->> 'outcome', 'waiting'));
 
@@ -947,7 +950,9 @@ begin
       format('select admin_wom_deletion_retry(%s)', rq2), '%already gone%');
 
     v_step := 'no answer at all is shown as such, and the code is kept';
+    perform pg_temp.smoke_as(v_admin);
     perform admin_delete_game(v_l);
+    perform pg_temp.smoke_as(v_mod);
     select request_id into rq from challenge_wom_deletions where competition_id = 990001;
     insert into net._http_response (id, timed_out, error_msg)
     values (rq, true, 'Timeout of 30000 ms reached');

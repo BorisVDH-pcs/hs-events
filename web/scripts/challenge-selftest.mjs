@@ -365,6 +365,9 @@ const adminSrc = readFileSync(new URL('../src/components/Admin.jsx', import.meta
 assert.match(adminSrc, /adminChallengeWom\(g\.id\), null, \{ refresh: \[\] \}/,
   'the Delete button reads the WOM details before it asks');
 assert.match(adminSrc, /<ChallengeDeleteWarning/, 'and shows them in the dialog');
+assert.match(adminSrc.slice(0, adminSrc.indexOf('adminChallengeWom(g.id), null')),
+  /\{isAdmin && \(\s*<button\s+className="danger"(?:(?!<\/button>)[\s\S])*$/,
+  'only an admin is shown it');
 assert.match(adminSrc, /<WomDeletions /, 'and WOM\'s answer has a card to show up in');
 
 // One delete request sent to WOM, as the card shows it.

@@ -73,7 +73,7 @@ mechanics. Decided 2026-10-25:
 | `admin_list_tile_submissions`, accept/refuse | admin only — a site-wide queue that writes to the shared library |
 | `admin_set_featured_game` | `may_manage_game` — a moderator may feature a game of their own mode |
 | `admin_set_game_hidden` | `may_manage_game` — a moderator may hide a game of their own mode (20261121140000) |
-| `admin_delete_game` | `may_manage_game` — they clean up their own games |
+| `admin_delete_game` | **admin only** since `20261224230000`; see below |
 | `admin_reset_game` | **admin only** — wiping progress is a deliberate admin act |
 | `admin_adjust_score`, `admin_delete_score_event`, `admin_revoke_evidence`, `admin_revoke_pet_jar` | `may_manage_*` — correcting the night is the job |
 | `admin_set_webhook`, `admin_list_webhooks`, `admin_delete_webhook` | `may_manage_game` — their event, their channel |
@@ -81,11 +81,13 @@ mechanics. Decided 2026-10-25:
 | `admin_reset_password`, `admin_delete_account`, `admin_list_password_resets`, `admin_list_account_deletions` | admin only, firmly — the reason the tier exists |
 | `admin_set_moderator_modes`, `admin_list_moderators` | admin only, by definition |
 
-Worth revisiting once it has been used: a moderator may **delete** a game but not
-**reset** one, and delete is the less reversible of the two. The reasoning is that
-a reset silently wipes a live event's progress while a delete is usually tidying
-up a finished or test game — but if that turns out backwards in practice, it is
-two guard lines to swap.
+**Deleting a game was a moderator's to do at first**, on the reasoning that a
+delete is usually tidying up a finished or test game. Changed on 2026-12-24:
+delete is less reversible than reset, which was always admin only; it now takes
+a challenge's Wise Old Man competition with it; and for a board game nothing
+records who did it. The console shows Delete to admins only. A moderator can
+hide a board game instead. A challenge has no Hidden switch, so clearing up a
+mistaken one means asking an admin.
 
 **And 11 functions that are not `admin_*` at all** consult `is_admin()` as an
 organiser escape hatch: `place_fleet`, `start_game`, `rename_team`,
@@ -249,8 +251,8 @@ work.
 
 Signed in as the moderator, expect: a console at all; Games listing the bingo
 game and not the battleships one; New game offering bingo alone and starting on
-it; no Suggestions and no Accounts tab; a Library that still works but has no
-"Delete from the catalogue". Signed in as an admin, expect everything exactly
+it; no Delete on a game; no Suggestions and no Accounts tab; a Library that
+still works but has no "Delete from the catalogue". Signed in as an admin, expect everything exactly
 as it was.
 
 ### Undoing it
