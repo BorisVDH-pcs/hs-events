@@ -5,13 +5,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRefreshGate, GAP_MS, JITTER_MS, STUCK_MS } from '../src/lib/refreshGate.js';
 
-/** Timers that run only when told to, in order, letting promises settle between. */
+/** Timers that run only when told to, in order, letting promises settle between.
+ *  Whole milliseconds, like Date.now: fractions would round a gap to just under itself. */
 function fakeClock() {
   let t = 0; let seq = 0;
   const timers = new Map();
   return {
     now: () => t,
-    setTimer: (fn, ms) => { timers.set(++seq, { fn, at: t + Math.max(0, ms) }); return seq; },
+    setTimer: (fn, ms) => { timers.set(++seq, { fn, at: t + Math.ceil(Math.max(0, ms)) }); return seq; },
     clearTimer: (id) => timers.delete(id),
     async to(end) {
       for (;;) {
