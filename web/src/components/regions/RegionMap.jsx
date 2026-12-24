@@ -128,7 +128,14 @@ export default function RegionMap({
       <div
         ref={wrapRef}
         className={`territory-map-view regions-map-view${focus ? ' zoomed' : ''}`}
-        style={focus ? { '--tint': REGION_TINT[focus] ?? '#f2c14e' } : undefined}
+        // Opened, the frame is at least the map's shape and as tall as its
+        // tasks need. A fixed aspect-ratio is not left to grow by itself:
+        // Safari keeps the ratio and cut the tasks off after the first.
+        style={focus ? {
+          '--tint': REGION_TINT[focus] ?? '#f2c14e',
+          aspectRatio: 'auto',
+          minHeight: (size.w * MAP.height) / MAP.width,
+        } : undefined}
         onPointerMove={(e) => {
           if (e.pointerType !== 'mouse') return;
           const key = keyFrom(e);

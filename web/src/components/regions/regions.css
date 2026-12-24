@@ -196,8 +196,7 @@ button.regions-chip:hover { border-color: var(--gold-deep); filter: none; }
 .regions-map-view.zoomed {
   display: flex;
   flex-direction: column;
-  /* clip, not hidden: a box that is not a scroll container may grow past
-     its aspect ratio to fit what is inside it. */
+  /* RegionMap sets the height: the map's shape, or more if the tasks need it. */
   overflow: clip;
 }
 .regions-map-view.zoomed::before {
@@ -215,7 +214,7 @@ button.regions-chip:hover { border-color: var(--gold-deep); filter: none; }
 
 .regions-zoom {
   position: relative; z-index: 2;
-  flex: 1;
+  flex: 1 0 auto;
   display: flex; flex-direction: column; gap: .9rem;
   padding: clamp(.75rem, 2.2vw, 1.35rem);
   pointer-events: none;   /* the dark world around the cards stays pressable */
