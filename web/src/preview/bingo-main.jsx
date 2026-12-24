@@ -151,7 +151,7 @@ function Harness() {
       {view === 'admin' ? (
         <section className="card">
           <h2>Cards</h2>
-          <BingoOverview game={v.game} teams={TEAMS} />
+          <BingoOverview game={v.game} teams={TEAMS} artwork={tilesFor('t-1')} />
         </section>
       ) : (
         <BingoGame

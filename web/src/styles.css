@@ -1644,16 +1644,25 @@ button.cell.pet-target:active { transform: scale(.93); transition-duration: .09s
   .feed-col .feed ul { flex: none; height: auto; max-height: 640px; }
 }
 .feed ul { list-style: none; padding: 0; margin: 0; }
+/* The time runs into the sentence like the first word of it, so a line that
+   wraps has the full width of the column. */
 .feed li {
-  display: flex; gap: .75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   padding: .45rem 0;
   border-bottom: 1px solid var(--hairline);
   font-size: .875rem;
 }
-.feed time { color: var(--label-3); font-variant-numeric: tabular-nums; flex: none; }
+.feed time { margin-right: .3rem; color: var(--label-3); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .feed li.mine span { color: var(--text); }
 .feed li.theirs span { color: var(--label-2); }
-.feed .tag { flex: none; font-size: .75rem; font-weight: 600; color: var(--label-3); }
+.feed li .tag {
+  margin-right: .3rem; padding: .05rem .4rem;
+  border-radius: var(--r-pill);
+  background: rgba(242, 193, 78, .14);
+  color: var(--gold-lit);
+  font-size: .6875rem; font-weight: 600; white-space: nowrap;
+}
 /* The day heading between lines; see dayLabel in EventFeed. */
 .feed li.feed-day {
   padding: .8rem 0 .3rem;
@@ -4514,9 +4523,10 @@ button.bingo-cell.clickable:active { transform: scale(.95); transition-duration:
   color: #b7f0c8;
 }
 .bingo-cell.done .tile-icon { opacity: .55; }
+/* In the corner, off the drawing and the name. */
 .bingo-cell.done .mark {
-  grid-area: 1 / 1;
-  font-size: 1.6em;
+  position: absolute; top: .3rem; right: .35rem;
+  font-size: 1rem; font-weight: 700;
   line-height: 1;
   color: var(--strike-lit);
   text-shadow: 0 1px 3px rgba(0, 0, 0, .8), 0 0 7px rgba(0, 0, 0, .55);
@@ -4545,6 +4555,7 @@ button.bingo-cell.clickable:active { transform: scale(.95); transition-duration:
   .board .bingo-grid { width: 100%; }
   .bingo-cell { padding: .1rem; }
   .bingo-cell .bingo-name { font-size: .5625rem; }
+  .bingo-cell.done .mark { top: .15rem; right: .2rem; font-size: .75rem; }
   .bingo-caption {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
     /* No padding below: a third line would show in it. */
@@ -4584,6 +4595,16 @@ button.bingo-cell.clickable:active { transform: scale(.95); transition-duration:
 }
 .phone-sheet .bingo-tile-panel { display: grid; gap: .7rem; align-content: start; }
 @keyframes phone-sheet-in { from { transform: translateY(100%); } }
+
+/* ---- the end of a bingo ---- */
+
+.card.bingo-result { width: min(34rem, 100%); margin-inline: auto; }
+.bingo-result h2 {
+  margin: 0 0 var(--s-3);
+  font-size: var(--t-title3); font-weight: 700; line-height: var(--lh-tight);
+  text-align: center;
+  color: var(--gold-lit);
+}
 
 /* ---- standings ---- */
 
@@ -5246,13 +5267,6 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 .territory-layout { grid-template-columns: minmax(220px, .9fr) minmax(0, 3.2fr) minmax(270px, 1fr); }
 @media (max-width: 1100px) {
   .territory-layout { grid-template-columns: 1fr; }
-}
-/* That leaves the feed column narrow, and place names are long ("Hosidius
-   Harvest took Wizards' Tower from Lumby Lads!"), so each line puts its time
-   and tag on top and gives the sentence the full width underneath. */
-@media (min-width: 1101px) {
-  .territory-layout .feed li:not(.feed-day) { flex-wrap: wrap; gap: .1rem .6rem; }
-  .territory-layout .feed li:not(.feed-day) > span:last-child { flex-basis: 100%; }
 }
 
 /* The map sits in an engraved gold frame, like a chart pinned to the wall of
@@ -8816,3 +8830,11 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .buyin-pay-sheet .pill.buyin-pill.st-sent { color: var(--gold); background: rgba(242, 193, 78, .16); }
 .buyin-row .pill.buyin-pill.st-unpaid,
 .buyin-pay-sheet .pill.buyin-pill.st-unpaid { color: var(--label-2); background: var(--fill); }
+
+/* ---- the guided tour on a phone ---- */
+
+/* Room to bring the last panels above the tour card, and off the notch. */
+@media (max-width: 620px) {
+  body:has(.guide-tour-card) { padding-bottom: 55vh; }
+  #app-header, [id$='-section'] { scroll-margin-top: calc(env(safe-area-inset-top) + .75rem); }
+}

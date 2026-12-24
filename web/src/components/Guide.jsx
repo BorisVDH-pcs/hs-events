@@ -113,10 +113,9 @@ const TOUR_STEPS = [
     title: '📰 Activity Feed',
     body: 'A live log of everything happening in the game — claims, shots, sinks, and '
       + 'more.<br><br>'
-      + 'Each line is tagged <strong>[GLOBAL]</strong> or <strong>[TEAM]</strong>. Global events '
-      + '(a shot, a sunk ship, the game ending) are visible to both teams. Team-tagged '
-      + 'events — like evidence being submitted, or an organiser taking a submission '
-      + 'back — are only ever shown to your own team. If a withdrawn submission takes '
+      + 'Most lines (a shot, a sunk ship, the game ending) are visible to both teams. Lines '
+      + 'marked <strong>Team only</strong> — like evidence being submitted, or an organiser '
+      + 'taking a submission back — are only ever shown to your own team. If a withdrawn submission takes '
       + 'a shot off the board, the other team is told that much and no more: never '
       + 'which square or which tile.',
   },
@@ -307,6 +306,179 @@ const TERRITORY_STEPS = [
   },
 ];
 
+/**
+ * Bingo (docs/bingo-rules.md). The card, the panel and the standings only exist
+ * once the game has started; before that a team sees the start time and the feed.
+ */
+const BINGO_STEPS = [
+  {
+    targetId: 'app-header',
+    title: '🎯 Bingo',
+    body: 'Every team plays the <strong>same card</strong>. Each tile is an OSRS task, and each '
+      + 'completed tile is worth <strong>one point</strong>.<br><br>'
+      + 'The card stays hidden until the organiser starts the game. From then on '
+      + '<strong>every tile is open</strong>, in any order, and <strong>anyone on the '
+      + 'team</strong> can upload proof.',
+  },
+  {
+    targetId: 'bingo-card-section',
+    phase: LIVE,
+    title: '🗂️ Your Card',
+    body: 'Press a tile to read its task.<br><br>'
+      + 'A <strong>green</strong> tile with a tick is done. A <strong>dashed gold</strong> edge '
+      + 'means your team has sent something in, but not enough yet.<br><br>'
+      + 'There is nothing to claim and no limit: work on as many tiles at once as you like.',
+  },
+  {
+    targetId: 'bingo-tile-section',
+    phase: LIVE,
+    title: '📸 Completing a Tile',
+    body: 'Press a tile, then upload, drop or <strong>paste</strong> (Ctrl+V) your screenshot. '
+      + 'Press the <strong>?</strong> next to the name for the full details.<br><br>'
+      + 'Some tiles need more than one screenshot; the counter shows how far you are. The '
+      + 'screenshot that meets the task <strong>completes the tile</strong>. There is no '
+      + 'separate button.',
+  },
+  {
+    targetId: 'bingo-standings-section',
+    phase: LIVE,
+    title: '🏁 Standings',
+    body: 'Every team, most tiles first.<br><br>'
+      + 'Press a team to see <strong>which</strong> tiles it has finished. Its screenshots and '
+      + 'its half-done tiles stay private, and so do yours.',
+  },
+  {
+    targetId: 'event-feed-section',
+    title: '📰 Activity Feed',
+    body: 'Every completed tile, for every team.<br><br>'
+      + 'Your own team\'s uploads show here too, marked <strong>Team only</strong>.',
+  },
+  {
+    targetId: 'app-header',
+    title: '🏆 Winning',
+    body: 'The game ends when a team <strong>fills the whole card</strong>, when the timer runs '
+      + 'out, or when the organiser ends it.<br><br>'
+      + 'The <strong>most completed tiles</strong> wins. On a tie, the team that got there '
+      + '<strong>first</strong> wins. Full rows and columns give no extra points.<br><br>'
+      + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
+      + 'reminder.',
+  },
+];
+
+/** Region Bingo (docs/region-bingo-rules.md). `{threshold}` is set per game. */
+const REGIONS_STEPS = [
+  {
+    targetId: 'app-header',
+    title: '🌍 Region Bingo',
+    body: 'Gielinor is split into <strong>11 regions</strong>, each with its own tasks. '
+      + 'Score points in a region to open the next one.<br><br>'
+      + 'Every team plays the same tasks with <strong>its own progress</strong>. No team can '
+      + 'take or block a region for another.',
+  },
+  {
+    targetId: 'regions-map-section',
+    title: '🗺️ The Map',
+    body: 'When the game starts, your <strong>captain</strong> picks your first region. '
+      + 'You can start on its tasks from that moment.<br><br>'
+      + 'Press a region you have opened to zoom in on its tasks. <strong>World map</strong> takes '
+      + 'you back. The tasks of a region you have not opened stay hidden.',
+  },
+  {
+    targetId: 'regions-side-section',
+    phase: LIVE,
+    title: '📸 Completing a Task',
+    body: 'Press a task in an open region, then upload, drop or <strong>paste</strong> (Ctrl+V) '
+      + 'your screenshot. Work on as many as you like, in any order.<br><br>'
+      + 'Harder tasks are worth <strong>more points</strong>. You get the points when the task is '
+      + 'complete; a half-done task scores nothing.',
+  },
+  {
+    targetId: 'regions-map-section',
+    title: '🔓 Opening Another Region',
+    body: 'Reach <strong>{threshold}%</strong> of a region\'s points and that region is complete. '
+      + 'Every completed region earns your team <strong>one pick</strong>.<br><br>'
+      + '<strong>Anyone on the team</strong> can spend it, on <strong>any region</strong>: it does '
+      + 'not have to be next door. You are asked to confirm first, and you can save a pick for '
+      + 'later.<br><br>'
+      + 'Regions you have opened stay open, and their unfinished tasks still count.',
+  },
+  {
+    targetId: 'regions-standings-section',
+    phase: LIVE,
+    title: '🏁 Standings',
+    body: 'Every team, most points first, with the regions it has opened. A tick marks a '
+      + 'complete one.<br><br>Press a region there to look at it on the map.',
+  },
+  {
+    targetId: 'event-feed-section',
+    title: '📰 Activity Feed',
+    body: 'Every region opened and every task completed, for every team. A task in a region you '
+      + 'have not opened is not named, so nothing is given away.<br><br>'
+      + 'Your own team\'s uploads show here too, marked <strong>Team only</strong>.',
+  },
+  {
+    targetId: 'app-header',
+    title: '🏆 Winning',
+    body: 'When the timer runs out or the organiser ends the game, the <strong>most points</strong> '
+      + 'wins. On a tie, the team that got there <strong>first</strong> wins.<br><br>'
+      + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
+      + 'reminder.',
+  },
+];
+
+/**
+ * Challenge (docs/challenge-mode.md). An event counts off the hiscores, on a
+ * number the player sends in, or shows both; the steps say what to look for
+ * rather than which it is, because the event's own card says that.
+ */
+const CHALLENGE_STEPS = [
+  {
+    targetId: 'app-header',
+    title: '⏱️ Challenges',
+    body: 'A short event, such as Boss or Skill of the Week. It has a start, an end and '
+      + '<strong>one ranking</strong>. There is no board.',
+  },
+  {
+    targetId: 'challenge-head-section',
+    phase: LIVE,
+    title: '📋 What Counts',
+    body: 'The card at the top names the boss, skill or activity, says what the event is '
+      + '<strong>ranked by</strong>, and shows the time left.<br><br>'
+      + '<strong>Hiscores:</strong> your progress is counted for you. You send nothing in.<br>'
+      + '<strong>Loot value:</strong> you send in the number yourself, with two screenshots.',
+  },
+  {
+    targetId: 'challenge-signup-section',
+    phase: ['setup', 'placement', 'active'],
+    title: '✍️ Signing Up',
+    body: 'Press <strong>Sign me up</strong>. If the event reads the hiscores, it needs your '
+      + '<strong>RuneScape name</strong>, exactly as it is in the game.<br><br>'
+      + 'You can still join after the start. The hiscores count from the start of the event, '
+      + 'not from when you joined.',
+  },
+  {
+    targetId: 'challenge-mine-section',
+    phase: LIVE,
+    title: '📸 Your Event',
+    body: 'Your own figures. The one with the <strong>gold edge</strong> decides the ranking.'
+      + '<br><br>'
+      + 'In a loot event, add a screenshot <strong>before you begin</strong> and one '
+      + '<strong>when you are done</strong>, and send in your loot value in millions. You can '
+      + 'update it until the event ends or an organiser has checked it.',
+  },
+  {
+    targetId: 'challenge-ladder-section',
+    phase: LIVE,
+    title: '🏆 The Ranking',
+    body: 'The <strong>highest figure</strong> when the event ends wins. In a team event, the '
+      + 'figures of everyone on the team are added together.<br><br>'
+      + 'Hiscores figures come from <strong>Wise Old Man</strong> and can run a little behind '
+      + 'the game.<br><br>'
+      + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
+      + 'reminder.',
+  },
+];
+
 const MODES = {
   battleships: { steps: TOUR_STEPS, subtitle: 'Battleships · Complete Guide', seenKey: SEEN_KEY },
   snakes: {
@@ -319,6 +491,17 @@ const MODES = {
     subtitle: 'Territory · Complete Guide',
     seenKey: `${SEEN_KEY}:territory`,
   },
+  bingo: { steps: BINGO_STEPS, subtitle: 'Bingo · Complete Guide', seenKey: `${SEEN_KEY}:bingo` },
+  regions: {
+    steps: REGIONS_STEPS,
+    subtitle: 'Region Bingo · Complete Guide',
+    seenKey: `${SEEN_KEY}:regions`,
+  },
+  challenge: {
+    steps: CHALLENGE_STEPS,
+    subtitle: 'Challenges · Complete Guide',
+    seenKey: `${SEEN_KEY}:challenge`,
+  },
 };
 
 /**
@@ -330,20 +513,34 @@ const MODES = {
  * a phase you are past cannot do. A section that can only fail is worse
  * company than one that is not there.
  */
-function buildSteps({ mode, maxActive, status, waiting }) {
+function buildSteps({ mode, maxActive, threshold, status, waiting }) {
   return (MODES[mode] ?? MODES.battleships).steps
     // The waiting room is the exception: nothing on it can be highlighted
     // anyway, and it is where a player has time to read the whole game.
     .filter((s) => waiting || !s.phase || [].concat(s.phase).includes(status))
-    .map((s) => ({ ...s, body: s.body.replaceAll('{maxActive}', String(maxActive)) }));
+    .map((s) => ({
+      ...s,
+      body: s.body
+        .replaceAll('{maxActive}', String(maxActive))
+        .replaceAll('{threshold}', String(threshold)),
+    }));
+}
+
+/**
+ * On a phone the tour card covers the lower half of the screen, so the part it
+ * talks about goes to the top; elsewhere it only has to be in view.
+ */
+function scrollToTarget(el) {
+  const phone = window.matchMedia('(max-width: 620px)').matches;
+  el?.scrollIntoView({ behavior: 'smooth', block: phone ? 'start' : 'nearest' });
 }
 
 const Guide = forwardRef(function Guide({
-  autoShow, onTabNeed, maxActive = 3, status, mode = 'battleships', waiting = false,
+  autoShow, onTabNeed, maxActive = 3, threshold = 50, status, mode = 'battleships', waiting = false,
 }, ref) {
   const steps = useMemo(
-    () => buildSteps({ mode, maxActive, status, waiting }),
-    [mode, maxActive, status, waiting]
+    () => buildSteps({ mode, maxActive, threshold, status, waiting }),
+    [mode, maxActive, threshold, status, waiting]
   );
   // The current tour step's target is not on the page (the waiting room).
   const [missing, setMissing] = useState(false);
@@ -402,11 +599,16 @@ const Guide = forwardRef(function Guide({
       ring.style.left = `${rect.left - pad}px`;
       ring.style.width = `${rect.width + pad * 2}px`;
       ring.style.height = `${rect.height + pad * 2}px`;
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Once per step, so the page can still be scrolled while reading.
+    function show() {
+      place();
+      scrollToTarget(document.getElementById(target.targetId));
     }
 
     // Double rAF: one for the tab switch to commit, one for layout to settle.
-    const raf = requestAnimationFrame(() => requestAnimationFrame(place));
+    const raf = requestAnimationFrame(() => requestAnimationFrame(show));
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => {
@@ -458,7 +660,7 @@ const Guide = forwardRef(function Guide({
       ring.style.left = `${rect.left - pad}px`;
       ring.style.width = `${rect.width + pad * 2}px`;
       ring.style.height = `${rect.height + pad * 2}px`;
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      scrollToTarget(el);
     }));
     spotlightTimer.current = setTimeout(() => resumeFromSpotlight(from), 8000);
   }
@@ -514,7 +716,13 @@ const Guide = forwardRef(function Guide({
               </div>
               <h3 dangerouslySetInnerHTML={{ __html: steps[step].title }} />
               <div className="guide-tour-body" dangerouslySetInnerHTML={{ __html: steps[step].body }} />
-              {missing && <p className="guide-tour-later">You will see this on screen once the game starts.</p>}
+              {missing && (
+                <p className="guide-tour-later">
+                  {LIVE.includes(status) && !waiting
+                    ? 'This part is not on your screen right now.'
+                    : 'You will see this on screen once the game starts.'}
+                </p>
+              )}
               <div className="guide-tour-progress">
                 {steps.map((_, i) => (
                   <span key={i} className={`guide-dot${i === step ? ' on' : ''}`} />
@@ -537,7 +745,7 @@ const Guide = forwardRef(function Guide({
               <p>You now know every part of the app. Jump into the game, or open the Quick
                 Reference any time you need a reminder about a specific feature.</p>
               <div className="guide-tour-actions">
-                <button className="ghost" onClick={endTour}>⚓ Start Playing</button>
+                <button className="ghost" onClick={endTour}>Start Playing</button>
                 <button onClick={() => setPhase('reference')}>Open Quick Reference</button>
               </div>
             </>

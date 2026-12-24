@@ -2392,7 +2392,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
                       lead="Every team’s card, with what it has completed and what it is part-way through."
                       more="Pick a team to see its card; a tile in progress shows its evidence count."
                     />
-                    <BingoOverview game={game} teams={gameTeams} />
+                    <BingoOverview game={game} teams={gameTeams} artwork={tiles} />
                   </section>
                 )}
                 {snakesMode && (
