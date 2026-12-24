@@ -575,6 +575,25 @@ export const adminChallengeWomLink = (gameId, competitionId, code = '') =>
 export const adminChallengeWomRetry = (gameId) =>
   rpc('admin_challenge_wom_retry', { p_game_id: gameId });
 
+/**
+ * Deleting a challenge asks Wise Old Man to delete its competition too
+ * (20261221130000). These are the console's view of those requests: what was
+ * asked, and what WOM answered. The list never carries a verification code;
+ * `adminWomDeletionCode` fetches one, for a delete WOM refused.
+ */
+export const adminWomDeletions = () => rpc('admin_wom_deletions');
+
+export const adminWomDeletionCode = (requestId) =>
+  rpc('admin_wom_deletion_code', { p_request_id: requestId });
+
+/** Send a refused or unanswered delete again, with the code on record. */
+export const adminWomDeletionRetry = (requestId) =>
+  rpc('admin_wom_deletion_retry', { p_request_id: requestId });
+
+/** Stop asking: the row leaves the list and its code is dropped. */
+export const adminWomDeletionSetAside = (requestId) =>
+  rpc('admin_wom_deletion_set_aside', { p_request_id: requestId });
+
 /** Correct a number. Records who corrected it; the old one is not kept. */
 export const adminChallengeSetFigure = (entryId, amount) =>
   rpc('admin_challenge_set_figure', { p_entry_id: entryId, p_amount: amount });

@@ -6,7 +6,7 @@ import {
   challengeEventText, figureLabel, figureToStored, isKnownMetric, metricIcon,
   metricInitials, metricLabel, metricsLabel, rankedLabel, searchMetrics,
   setupMetrics, storedToInput,
-  womCompetitionUrl, womLabel,
+  womCompetitionUrl, womDeletionState, womDeletionsPoll, womLabel, womLeftByDelete,
 } from '../src/lib/challenge.js';
 import { ICONS } from '../src/lib/icons.js';
 import { PER_MILLION } from '../src/lib/millions.js';
@@ -345,5 +345,56 @@ assert.ok(searchMetrics('raid tombs').length === 2,
 assert.equal(searchMetrics('').length, WOM_METRICS.length,
   'an empty search is the whole list');
 assert.equal(searchMetrics('qqq').length, 0, 'a miss is a miss');
+
+// What the delete dialog says happens on Wise Old Man. A competition we hold
+// the code for is deleted with the event (20261221130000); the rest stay.
+assert.equal(womLeftByDelete(null), null, 'no WOM details: nothing to warn about');
+assert.equal(womLeftByDelete({ competition_id: null, pending: false, tried: false }), null,
+  'never asked WOM for anything: nothing to warn about');
+assert.deepEqual(womLeftByDelete({ competition_id: 85123, has_code: true }),
+  { kind: 'code', id: 85123 }, 'a competition with its code');
+assert.deepEqual(womLeftByDelete({ competition_id: 85123, has_code: false }),
+  { kind: 'no-code', id: 85123 }, 'a competition linked by hand without its code');
+assert.equal(womLeftByDelete({ competition_id: null, pending: true, tried: false }).kind, 'waiting',
+  'a create request still out');
+assert.equal(womLeftByDelete({ competition_id: null, pending: false, tried: true }).kind, 'lost',
+  'a create request whose answer was lost');
+
+// The Delete button asks before it deletes a challenge, and shows the warning.
+const adminSrc = readFileSync(new URL('../src/components/Admin.jsx', import.meta.url), 'utf8');
+assert.match(adminSrc, /adminChallengeWom\(g\.id\), null, \{ refresh: \[\] \}/,
+  'the Delete button reads the WOM details before it asks');
+assert.match(adminSrc, /<ChallengeDeleteWarning/, 'and shows them in the dialog');
+assert.match(adminSrc, /<WomDeletions /, 'and WOM\'s answer has a card to show up in');
+
+// One delete request sent to WOM, as the card shows it.
+const t0 = Date.parse('2026-12-21T12:00:00Z');
+const asked = (ago, extra = {}) => ({
+  requested_at: new Date(t0 - ago).toISOString(), outcome: null, has_code: true, ...extra,
+});
+assert.equal(womDeletionState(asked(1000), t0).label, 'Waiting', 'no answer yet: waiting');
+assert.equal(womDeletionState(asked(1000), t0).poll, 4000, 'read again soon while an answer is due');
+assert.equal(womDeletionState(asked(10 * 60000), t0).poll, 60000,
+  'then once a minute, not every few seconds for six hours');
+assert.equal(womDeletionState(asked(1000), t0).open, false, 'nothing to do while waiting');
+for (const outcome of ['deleted', 'already_gone']) {
+  const s = womDeletionState(asked(0, { outcome, has_code: false }), t0);
+  assert.equal(s.tone, 'active', `${outcome} is done`);
+  assert.equal(s.open || s.retry || s.reveal, false, `${outcome} offers nothing more`);
+  assert.equal(s.poll, null, `${outcome} is not read again`);
+}
+for (const outcome of ['refused', 'no_answer']) {
+  const s = womDeletionState(asked(0, { outcome }), t0);
+  assert.equal(s.tone, 'refused', `${outcome} is red: the competition may still be there`);
+  assert.equal(s.open && s.retry && s.reveal, true, `${outcome} can be tried again, with its code`);
+  const gone = womDeletionState(asked(0, { outcome, has_code: false }), t0);
+  assert.equal(gone.retry || gone.reveal, false, `${outcome} without a code cannot be sent again`);
+  assert.equal(gone.open, true, 'but it can still be set aside');
+}
+assert.equal(womDeletionsPoll([], t0), null, 'an empty list is not read again');
+assert.equal(womDeletionsPoll([asked(0, { outcome: 'refused' })], t0), null,
+  'nor is one with nothing outstanding');
+assert.equal(womDeletionsPoll([asked(10 * 60000), asked(1000)], t0), 4000,
+  'the soonest wait wins');
 
 console.log(`challenge selftest: ok (${WOM_METRICS.length} metrics, ${withArt.length} with art)`);

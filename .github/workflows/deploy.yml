@@ -88,9 +88,37 @@ jobs:
         with:
           path: web/dist
 
+  # The database first. db-push.yml starts on the same push, and since it runs
+  # the database test before migrating, it finishes a couple of minutes after
+  # the build. Publishing before it put a console live that called functions
+  # the database did not have yet. The rule is in scripts/wait-for-migrations.sh.
+  # It runs beside the build, and only holds the deploy while a migration run
+  # on main is still going.
+  migrations:
+    name: Wait for database migrations
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read     # the "Push database migrations" runs
+      contents: read    # what this push changed
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/wait-for-migrations.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Wait until the live database has this commit's migrations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: bash scripts/wait-for-migrations.sh
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, migrations]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

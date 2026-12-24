@@ -9,12 +9,24 @@ on:
 
 # A bad migration mutates production data, so only ever run migrations
 # forward (never `supabase db reset`), and never let two pushes race.
+#
+# deploy.yml waits for this workflow before it publishes the website
+# (scripts/wait-for-migrations.sh), and finds it by its file name: renaming
+# this file stops every deploy until the script is told the new one.
 concurrency:
   group: supabase-db-push
   cancel-in-progress: false
 
 jobs:
+  # The same test every pull request gets (db-test.yml): every migration on a
+  # throwaway database, the function linter and the smoke tests. Run here too
+  # because commits also reach main without a pull request, and the push below
+  # must not start unless this passed.
+  test:
+    uses: ./.github/workflows/db-test.yml
+
   push:
+    needs: test
     runs-on: ubuntu-latest
     # Configure this environment under Settings -> Environments with a
     # required reviewer if you want a human approval gate before migrations

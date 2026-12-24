@@ -99,6 +99,9 @@ the reader's own board.
   ring in `20260912000000_reveal_ring_around_sunk_ships.sql`.
 - Player calls: `place_fleet`, `claim_tile`, `add_evidence`, `fire_tile`,
   `submit_pet_jar`, `spend_pet_jar`.
+- `scripts/battleships-smoke-test.sql` plays a match through the real
+  functions as throwaway accounts and rolls everything back, including the
+  three guards `0016` lost.
 - Both secrets are Row Level Security, with the `tiles_for_me` view as the only
   way in. See [architecture.md](architecture.md), and `handover.md` for the
   traps met along the way.

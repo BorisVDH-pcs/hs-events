@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  supabase, snakesStandings,
+  snakesStandings,
   adminSnakesPunish, adminSnakesMove, adminSnakesGiveRollback,
   adminSnakesCompleteTile, adminSnakesUncompleteTile,
 } from '../../lib/supabase.js';
 import { LAST_TILE, teamInitials, tileWord } from '../../lib/snakes.js';
+import { useLiveGame } from '../../hooks/useLiveGame.js';
+import LiveWarning from '../LiveWarning.jsx';
 import SnakesBoard from './SnakesBoard.jsx';
 import TeamDot from './TeamDot.jsx';
 
@@ -18,7 +20,8 @@ import TeamDot from './TeamDot.jsx';
  * stands asks first: the players see it happen.
  *
  * The standings re-read on every game event, which every one of these
- * controls -- and every roll, on any team's screen -- writes.
+ * controls -- and every roll, on any team's screen -- writes. When the live
+ * channel drops they keep moving on a slow poll, and the card says so.
  */
 export default function SnakesAdminTrack({ game, tiles, jumps, busy, run, confirm }) {
   const [standings, setStandings] = useState([]);
@@ -36,17 +39,7 @@ export default function SnakesAdminTrack({ game, tiles, jumps, busy, run, confir
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`admin-snakes:${game.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${game.id}` },
-        () => load()
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [game.id, load]);
+  const live = useLiveGame(game.id, load);
 
   const running = game.status === 'active';
   const over = game.status === 'finished';
@@ -74,6 +67,7 @@ export default function SnakesAdminTrack({ game, tiles, jumps, busy, run, confir
     <>
       <section className="card">
         <h2>The race</h2>
+        <LiveWarning live={live} what="the board and the standings" />
         <p className="muted">
           Every team’s marker on one board, furthest along first in the table.
           {!running && !over && ' Everyone starts at Start once you press Start game.'}

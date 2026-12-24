@@ -9,7 +9,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import Admin from '../components/Admin.jsx';
 import { challengeFixtures, previewGames, rpcFixtures } from './stub-supabase.js';
-import { previewChallenge } from './stub-admin.js';
+import { previewChallenge, previewWom } from './stub-admin.js';
 import { seedBuyins } from './buyin-fixtures.js';
 import '../styles.css';
 import '../seasons.css';
@@ -126,6 +126,19 @@ challengeFixtures.wom = {
   fetched_at: new Date(Date.now() - 4 * 60000).toISOString(),
   has_code: true,
 };
+
+// Deleting that event asks WOM to delete competition 85123 too. `?wom=refused`
+// has WOM refuse it, so the Try again / Show code / Set aside row can be
+// reached from a delete; the seeded row below is one already refused.
+previewWom.competitionOf[previewChallenge.gameId] = 85123;
+previewWom.answer = new URLSearchParams(window.location.search).get('wom') === 'refused'
+  ? 'refused' : 'deleted';
+previewWom.deletions.push({
+  request_id: 990, competition_id: 84410, game_name: 'Boss of the Week — Vorkath',
+  requested_at: new Date(Date.now() - 3 * 3600000).toISOString(), requested_by: 'Hexis',
+  attempts: 1, answered_at: new Date(Date.now() - 3 * 3600000 + 2000).toISOString(),
+  status_code: 403, outcome: 'refused', detail: 'Incorrect verification code', has_code: true,
+});
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

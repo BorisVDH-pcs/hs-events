@@ -3148,6 +3148,9 @@ button.cell.picked:not(.hit):not(.miss) { background: rgba(242, 193, 78, .14); }
   font-size: .9375rem;
 }
 
+.confirm-details { margin-top: .8rem; font-size: .9375rem; color: var(--label-2); }
+p.challenge-delete-wom { margin: 0; }
+
 .confirm-typed {
   display: block;
   margin: .9rem 0 0;
@@ -5939,6 +5942,17 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
   padding: .25rem .45rem; border-radius: 6px; background: var(--fill-2);
 }
 .challenge-wom-dots { font-size: 1rem; letter-spacing: .2em; color: var(--label-3); }
+
+/* What deleting an event asked of Wise Old Man (WomDeletions.jsx). One row a
+   request; the pill sits at the end of its first line, as on the Track card. */
+.wom-deletion-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.wom-deletion + .wom-deletion { border-top: 1px solid var(--hairline); padding-top: .9rem; }
+.wom-deletion-head { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+.wom-deletion-head .pill { margin-left: auto; }
+.wom-deletion-say { margin: .35rem 0 0; }
+.wom-deletion-meta { margin: .2rem 0 0; font-size: .8125rem; }
+.wom-deletion .challenge-wom-secret,
+.wom-deletion .row { margin-top: .6rem; }
 
 .challenge-wom-fields { display: grid; gap: .6rem; max-width: 24rem; }
 .challenge-wom-actions { margin: 0; }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase, territoryStandings } from '../../lib/supabase.js';
+import { territoryStandings } from '../../lib/supabase.js';
 import { teamInitials } from '../../lib/snakes.js';
+import { useLiveGame } from '../../hooks/useLiveGame.js';
+import LiveWarning from '../LiveWarning.jsx';
 import TerritoryStandings from './TerritoryStandings.jsx';
 
 /**
@@ -8,7 +10,8 @@ import TerritoryStandings from './TerritoryStandings.jsx';
  * server scores them -- the order that decides the winner when the timer runs
  * out. The map itself is one click away under Team screens ("View as").
  *
- * Re-reads on every game event, which every capture, steal and revoke writes.
+ * Re-reads on every game event, which every capture, steal and revoke writes,
+ * and keeps moving -- and says so -- when the live channel drops.
  */
 export default function TerritoryAdminTrack({ game }) {
   const [rows, setRows] = useState([]);
@@ -25,17 +28,7 @@ export default function TerritoryAdminTrack({ game }) {
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`admin-territory:${game.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${game.id}` },
-        () => load()
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [game.id, load]);
+  const live = useLiveGame(game.id, load);
 
   const initials = teamInitials(rows);
   const teams = rows.map((r) => ({
@@ -44,6 +37,7 @@ export default function TerritoryAdminTrack({ game }) {
 
   return (
     <section className="card">
+      <LiveWarning live={live} />
       {/* TerritoryStandings carries its own "Standings" heading. */}
       {rows.length > 0 && <TerritoryStandings rows={rows} teams={teams} />}
       {loadError && <p className="error">{loadError}</p>}

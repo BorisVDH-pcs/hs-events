@@ -1,0 +1,84 @@
+name: Test database
+
+# Builds a throwaway Supabase from nothing, applies every migration in
+# supabase/migrations to it, lints every database function, checks who can
+# call and read what (scripts/permissions-check.sql) and plays the
+# scripts/*-smoke-test.sql games through the real functions. Nothing here
+# touches the live project: there are no secrets in this workflow at all.
+#
+# It runs on every pull request, and db-push.yml calls it before it pushes
+# anything, so a migration that does not apply, or that breaks a rule a smoke
+# test checks, never reaches the live database - including one committed
+# straight to main.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Migrations, lint and smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A newer push to the same pull request makes the older run pointless.
+    # Called from db-push.yml, github.event_name is the caller's "push", so
+    # nothing is cancelled there; that workflow queues its own runs anyway.
+    concurrency:
+      group: db-test-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          # Pinned like db-push.yml, db-backup.yml and functions-deploy.yml,
+          # so the test runs on the same CLI that pushes to the live project.
+          version: 2.122.0
+
+      # In a scratch folder outside the checkout, so the repository never
+      # gains a supabase/config.toml: db-push.yml links the live project
+      # without one and should keep doing so. Postgres is the CLI's default
+      # major version (17 on 2.122.0).
+      #
+      # Only the database, sign-in (auth) and storage run: the migrations
+      # write to auth.users and storage.buckets, and nothing else is needed.
+      # pg_net is part of the database image, so the Discord relay's triggers
+      # work too; the smoke tests roll back, so nothing is ever sent.
+      #
+      # `supabase start` ends by printing keys, including an sb_secret_ one.
+      # They are the CLI's fixed local-development keys, the same on every
+      # machine, and open nothing but this runner's own database.
+      - name: Start a throwaway Supabase with every migration applied
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/db"
+          cd "$RUNNER_TEMP/db"
+          supabase init < /dev/null
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          echo "Applying $(ls supabase/migrations/*.sql | wc -l) migrations"
+          supabase start -x studio,imgproxy,logflare,vector,edge-runtime,mailpit,postgres-meta,supavisor,realtime,postgrest,kong
+
+      # Postgres does not check a function's body when the function is
+      # created, so one that reads a dropped column or a misspelt table goes
+      # in without complaint and fails only when a player calls it. The linter
+      # (plpgsql_check) reads every body now. Errors fail the run; warnings,
+      # of which there are a dozen harmless ones, do not.
+      - name: Lint every database function
+        working-directory: ${{ runner.temp }}/db
+        run: supabase db lint --local --level error --fail-on error --schema public
+
+      # Who can call and read what, after every migration: no organiser
+      # function or full-rights function open to signed-out visitors, row-level
+      # security on every table, no view that reads past it, no public storage
+      # bucket. The rules, and the incidents behind them, are at the top of the
+      # script. On a failure the error lists each problem and its fix.
+      - name: Check permissions
+        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X -q -v ON_ERROR_STOP=1 -f scripts/permissions-check.sql
+
+      - name: Run the smoke tests
+        run: scripts/run-smoke-tests.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres

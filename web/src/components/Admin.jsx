@@ -38,6 +38,8 @@ import ChallengeNewGame from './challenge/ChallengeNewGame.jsx';
 import ChallengeEntries from './challenge/ChallengeEntries.jsx';
 import ChallengeLadder from './challenge/ChallengeLadder.jsx';
 import ChallengeWom from './challenge/ChallengeWom.jsx';
+import ChallengeDeleteWarning from './challenge/ChallengeDeleteWarning.jsx';
+import WomDeletions from './challenge/WomDeletions.jsx';
 import ChallengeCounts from './challenge/ChallengeCounts.jsx';
 import BoardBuilder from './BoardBuilder.jsx';
 import AdminOverview from './AdminOverview.jsx';
@@ -51,10 +53,13 @@ import PlayerAccountsDialog from './PlayerAccountsDialog.jsx';
 import CardHead from './CardHead.jsx';
 import BuyInReview, { BuyInSettings } from './BuyInAdmin.jsx';
 import { buyinTotals, gp } from '../lib/buyin.js';
+import { womLeftByDelete } from '../lib/challenge.js';
 import { Pick, PickChip, PickSet } from './Pick.jsx';
 import DateTimeField from './DateTimeField.jsx';
 import TileSuggestionReview from './TileSuggestionReview.jsx';
 import { useConfirm } from './ConfirmDialog.jsx';
+import LiveWarning from './LiveWarning.jsx';
+import { useLiveGame } from '../hooks/useLiveGame.js';
 import { statusLabel } from '../lib/status.js';
 
 // What to do next, in the order the checklist below lists it. The `setup` line
@@ -340,6 +345,9 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  // Bumped after a delete that asked WOM to delete a competition, so the
+  // WomDeletions card reads its list again at once.
+  const [womDeletionsKey, setWomDeletionsKey] = useState(0);
   const [confirm, confirmDialog] = useConfirm();
   const errorRef = useRef(null);
 
@@ -595,19 +603,12 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
   }, [loadSuggestions]);
 
   // Team renames can originate from a captain's screen. They emit an event so
-  // the organiser's labels update without a manual refresh.
-  useEffect(() => {
-    if (!gameId) return;
-    const channel = supabase
-      .channel(`admin-game:${gameId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` },
-        () => { loadGames(); loadGameDetail(gameId); }
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [gameId, loadGames, loadGameDetail]);
+  // the organiser's labels update without a manual refresh. Through the same
+  // shared channel the tracking screens use, so a dropped socket still catches
+  // up on reconnect and the console keeps moving on a slow poll meanwhile.
+  // Coming back to the tab is handled by the effect below, which re-reads more
+  // than this does.
+  useLiveGame(gameId, () => { loadGames(); loadGameDetail(gameId); }, { recheckOnFocus: false });
 
   // The subscription above only hears game_events. Roster changes and tile
   // edits write none, so a second organiser working in another browser leaves
@@ -1260,17 +1261,45 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
                       // make the caller name the game rather than trusting a click.
                       // The dialog holds its confirm button disabled until the
                       // name matches, so there is no mismatch to report anymore.
+                      //
+                      // A challenge has no tiles, and something a board does
+                      // not: a competition on Wise Old Man, which goes too when
+                      // its code is on record (20261221130000) and stays
+                      // behind when it is not. Asked for first, so the dialog
+                      // can say which -- and if that question fails, nothing
+                      // is deleted.
+                      const challenge = isChallengeGame(g);
+                      let wom = null;
+                      if (challenge) {
+                        wom = await run(() => adminChallengeWom(g.id), null, { refresh: [] });
+                        if (!worked(wom)) return;
+                      }
                       if (!(await confirm(
-                        `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
-                        + 'every submission and claim, the roster and the feed.',
+                        challenge
+                          ? `Delete "${g.name}" and everything in it — every entry, figure and `
+                            + 'screenshot, and the feed.'
+                          : `Delete "${g.name}" and everything in it — the ${g.grid_size * g.grid_size} tiles, `
+                            + 'every submission and claim, the roster and the feed.',
                         {
-                          title: 'Delete this game?',
+                          title: challenge ? 'Delete this event?' : 'Delete this game?',
                           confirmLabel: 'Delete it',
                           danger: true,
                           requireText: g.name,
+                          details: challenge ? <ChallengeDeleteWarning wom={wom} /> : null,
                         }
                       ))) return;
-                      await run(() => adminDeleteGame(g.id), 'Game deleted.');
+                      // WOM answers after this returns, so its answer is the
+                      // WomDeletions card's to show, not this notice's.
+                      const asked = womLeftByDelete(wom)?.kind === 'code' ? wom.competition_id : null;
+                      const deleted = await run(
+                        () => adminDeleteGame(g.id),
+                        asked
+                          ? `Event deleted. Wise Old Man has been asked to delete competition ${asked}; `
+                            + 'its answer shows under Wise Old Man deletes.'
+                          : 'Game deleted.',
+                      );
+                      if (!worked(deleted)) return;
+                      if (asked) setWomDeletionsKey((k) => k + 1);
                       if (gameId === g.id) { setGameId(null); setPane('games'); }
                     }}
                   >
@@ -1282,6 +1311,10 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES } = {
           })}
         </ul>
       </section>
+
+      {(isAdmin || modes.includes('challenge')) && (
+        <WomDeletions refreshKey={womDeletionsKey} confirm={confirm} />
+      )}
       </>}
 
       {activePane === 'suggestions' && (
@@ -2484,8 +2517,9 @@ function TeamScreens({ game, teams, onViewAs }) {
  * Team screens.
  *
  * Re-reads on every game event, which every completed tile, opened region and
- * revoke writes. The same shape as TerritoryAdminTrack; it lives here only
- * because the regions folder belongs to the players' side.
+ * revoke writes, and keeps moving -- and says so -- when the live channel
+ * drops. The same shape as TerritoryAdminTrack; it lives here only because the
+ * regions folder belongs to the players' side.
  */
 function RegionsAdminTrack({ game }) {
   const [rows, setRows] = useState(null);
@@ -2502,20 +2536,11 @@ function RegionsAdminTrack({ game }) {
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`admin-regions:${game.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${game.id}` },
-        () => load()
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [game.id, load]);
+  const live = useLiveGame(game.id, load);
 
   return (
     <section className="card">
+      <LiveWarning live={live} />
       {rows && (
         <RegionStandings
           rows={rows}

@@ -87,7 +87,7 @@ begin
       perform admin_new_game('Smoke', 'bingo', array['A'], 3::smallint, null);
       v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was allowed');
     exception when others then
-      v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%admins only%', sqlerrm);
+      v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%not a mode you run%', sqlerrm);
     end;
 
     perform pg_temp.smoke_as(v_admin);
