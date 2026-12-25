@@ -2,7 +2,8 @@
 // not: asking only for what changed (lib/boardDelta.js), noticing a new version
 // (lib/version.js), fetching a part of the site when it is needed
 // (lib/lazyPart.js), what of an error is told (lib/errorReport.js), and the age
-// of the backup (lib/backup.js).
+// of the backup (lib/backup.js). And that the public copy of a screenshot made
+// for Discord is asked to go after 30 days (lib/imgbb.js).
 
 import assert from 'node:assert/strict';
 import { NO_COPY, applyBoard } from '../src/lib/boardDelta.js';
@@ -10,6 +11,7 @@ import { newerVersion } from '../src/lib/version.js';
 import { loadPart } from '../src/lib/lazyPart.js';
 import { clean, errorReport } from '../src/lib/errorReport.js';
 import { backupState, backupText } from '../src/lib/backup.js';
+import { uploadToImgbb } from '../src/lib/imgbb.js';
 
 // ---- only what changed ----
 {
@@ -111,6 +113,25 @@ import { backupState, backupText } from '../src/lib/backup.js';
   });
   assert.deepEqual(await backupState(get), { on: false, at: ago(5), failing: true });
   await assert.rejects(backupState(async () => ({ ok: false })), /GitHub/);
+}
+
+// ---- the public copy for Discord ----
+{
+  const real = globalThis.fetch;
+  let asked = null;
+  globalThis.fetch = async (url, init) => {
+    asked = { url: new URL(url), init };
+    return { ok: true, json: async () => ({ data: { url: 'https://i.ibb.co/x/y.png' } }) };
+  };
+  try {
+    assert.equal(await uploadToImgbb(new Blob(['x']), 'a key&'), 'https://i.ibb.co/x/y.png');
+    assert.equal(asked.url.searchParams.get('expiration'), '2592000', '30 days, in seconds');
+    assert.equal(asked.url.searchParams.get('key'), 'a key&');
+    assert.ok(asked.init.body.get('image'));
+    asked = null;
+    assert.equal(await uploadToImgbb(new Blob(['x'])), null, 'without a key nothing is sent');
+    assert.equal(asked, null);
+  } finally { globalThis.fetch = real; }
 }
 
 console.log('upkeep selftest: ok');

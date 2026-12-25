@@ -116,7 +116,9 @@ npm install --prefix web
 
 Copy `.env.example` to `web/.env` and fill in `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_ANON_KEY`. The rest is optional: without `VITE_IMGBB_API_KEY`
-everything still works, the Discord posts just carry no picture. Then:
+everything still works, the Discord posts just carry no picture. With it, a
+public copy of each screenshot goes to imgbb, which deletes it after 30 days.
+Then:
 
 ```bash
 npm run dev --prefix web
