@@ -44,6 +44,7 @@ import { refreshPush, switchPushOff } from './lib/push.js';
 const Admin = part(() => import('./components/Admin.jsx'));
 const Guide = part(() => import('./components/Guide.jsx'));
 const MyAccount = part(() => import('./components/MyAccount.jsx'));
+const Players = part(() => import('./components/players/Players.jsx'));
 const TileSuggestions = part(() => import('./components/TileSuggestions.jsx'));
 
 const GAME_PARTS = {
@@ -179,6 +180,9 @@ export default function App() {
   // screen on their phone and their PC. One screen, every time, and the game
   // is a press away from it.
   const [home, setHome] = useState(true);
+  // The players, in the place of Home: { id } is one player's page, { id: null }
+  // the list of them, null is Home itself. Only read while `home` is true.
+  const [players, setPlayers] = useState(null);
 
   // The chosen game, mirrored so the roster refresh can read it without taking
   // it as a dependency -- which would rebuild the refresh on every switch.
@@ -248,7 +252,7 @@ export default function App() {
     // Signed out, or swapped for another player on a shared phone: drop the
     // previous roster rather than briefly offering it to whoever is next.
     if (!uid) {
-      setMyGames([]); setGameId(null); setViewAs(null); setPlaying(false); setHome(true);
+      setMyGames([]); setGameId(null); setViewAs(null); setPlaying(false); setHome(true); setPlayers(null);
       setHistory(undefined);
       return;
     }
@@ -596,10 +600,10 @@ export default function App() {
     // Picking the game already loaded still has to leave Home -- that is the
     // commonest press on the screen, somebody going back into the event they
     // were already in.
-    if (nextId === gameId) { setHome(false); window.scrollTo({ top: 0 }); return; }
+    if (nextId === gameId) { setHome(false); setPlayers(null); window.scrollTo({ top: 0 }); return; }
     resetBoardState();
     setGameId(nextId);
-    setHome(false);
+    setHome(false); setPlayers(null);
     window.scrollTo({ top: 0 });
   }
 
@@ -615,6 +619,7 @@ export default function App() {
     resetBoardState();
     setViewAs(null);
     setHome(true);
+    setPlayers(null);
     window.scrollTo({ top: 0 });
     // Home is drawn from `myGames`, and the screen being left is exactly where
     // that list goes stale. Signing up for a challenge is ChallengeGame's own
@@ -627,6 +632,15 @@ export default function App() {
     // Deliberately not throttled. A press of Home is somebody asking for this
     // screen, and the sign-up it has to show them may be half a second old.
     loadGames();
+  }
+
+  /** A player's page, or with null the list of all of them. */
+  function openPlayers(id = null) {
+    resetBoardState();
+    setViewAs(null);
+    setHome(true);
+    setPlayers({ id });
+    window.scrollTo({ top: 0 });
   }
 
   // Into a team's screen from the console, and back out. The same per-board
@@ -652,7 +666,7 @@ export default function App() {
       gameId: next.gameId, teamId: next.teamId, teamName: next.teamName,
       myTeamId: next.myTeamId ?? null, role: 'member', acting: false, spectate: true,
     });
-    setHome(false);
+    setHome(false); setPlayers(null);
     window.scrollTo({ top: 0 });
   }
 
@@ -742,7 +756,7 @@ export default function App() {
   const openTile = tiles.find((t) => t.id === openTileId && t.revealed) ?? null;
   const playMine = () => { resetBoardState(); setPlaying((v) => !v); window.scrollTo({ top: 0 }); };
   const openConsole = () => {
-    resetBoardState(); setPlaying(false); setViewAs(null); setHome(false); window.scrollTo({ top: 0 });
+    resetBoardState(); setPlaying(false); setViewAs(null); setHome(false); setPlayers(null); window.scrollTo({ top: 0 });
   };
   // The next person to sign in on this device must not get this one's
   // notifications. Two seconds at most: signing out works without a connection.
@@ -782,7 +796,7 @@ export default function App() {
 
             The subtitle still follows the game on screen; the console is every
             game, and Home is none of them. */}
-        {home ? (
+        {home && !players ? (
           <Wordmark mode={null} />
         ) : (
           <button type="button" className="home-link" onClick={goHome} aria-label="Home">
@@ -840,6 +854,9 @@ export default function App() {
           {!consoleScreen && !home && (
             <button className="ghost player-wide player-home" onClick={goHome}>Home</button>
           )}
+          {!consoleScreen && !players && (
+            <button className="ghost player-wide player-home" onClick={() => openPlayers()}>Players</button>
+          )}
           {!consoleScreen && playingOwn && !home && (
             <button className="ghost player-wide player-home" onClick={playMine}>Back to the console</button>
           )}
@@ -851,7 +868,8 @@ export default function App() {
             label="Your menu"
             title={displayName || 'Signed in'}
             items={[
-              !home && { key: 'home', label: 'Home', onSelect: goHome },
+              (!home || players) && { key: 'home', label: 'Home', onSelect: goHome },
+              { key: 'players', label: 'Players', onSelect: () => openPlayers() },
               showBoard && { key: 'guide', label: 'How to Play', onSelect: openGuide },
               consoleScreen && canPlay && { key: 'play', label: 'Play my game', onSelect: playMine },
               // A team's screen has its own way back, on its banner.
@@ -897,7 +915,9 @@ export default function App() {
       <div className="app-split">
       {!consoleScreen && (
         <SideNav
-          atHome={home}
+          atHome={home && !players}
+          atPlayers={home && Boolean(players)}
+          onPlayers={() => openPlayers()}
           gameName={inGame?.name ?? null}
           gameMode={inGame?.mode ?? null}
           onHome={goHome}
@@ -912,8 +932,16 @@ export default function App() {
       )}
       <div className="app-body">
 
-      {home && (
+      {home && players && (
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Players id={players.id} meId={uid} onOpen={openPlayers} onHome={goHome} />
+        </Suspense>
+      )}
+
+      {home && !players && (
         <Home
+          meId={uid}
+          onOpenPlayer={openPlayers}
           games={myGames}
           history={history}
           onPick={switchGame}

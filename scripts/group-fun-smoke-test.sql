@@ -309,6 +309,15 @@ begin
     select count(*) into n from jsonb_array_elements(j) x where x ->> 'key' = 'team_hero';
     v_log := v_log || pg_temp.smoke_line('every team has a hero', n = 2, n || ' heroes');
 
+    v_step := 'the same event in the player stats';
+    select x ->> 'player_id' into t from jsonb_array_elements(j) x where x ->> 'key' = 'most_helped';
+    j := player_stats(t::uuid);
+    select x into ev.payload from jsonb_array_elements(j -> 'players') x where x ->> 'id' = t;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+      (ev.payload ->> 'tiles')::int = 4 and (ev.payload ->> 'wins')::int = 0
+      and (j #>> '{player,awards,most_helped}')::int = 1
+      and j #>> '{player,events,0,team}' = 'Blue', (j -> 'player')::text);
+
     v_step := 'a tile the organiser takes back leaves the awards';
     perform pg_temp.smoke_as(v_admin);
     perform admin_revoke_evidence((select e.id from tile_evidence e join tile_claims tc on tc.id = e.claim_id

@@ -850,6 +850,9 @@ export const tileMark = async (tileId, on) => {
 /** End-of-game awards. Empty until the game is over. */
 export const gameAwards = (gameId) => rpc('game_awards', { p_game_id: gameId });
 
+/** Everybody's totals over the finished events, and one player's own events (lib/playerStats.js). */
+export const playerStats = (profileId = null) => rpc('player_stats', { p_profile_id: profileId });
+
 /** Deals the sign-ups evenly over the teams; `again` takes them off their teams first. */
 export const adminDealSignups = (gameId, again = false) =>
   rpc('admin_deal_signups', { p_game_id: gameId, p_again: again });

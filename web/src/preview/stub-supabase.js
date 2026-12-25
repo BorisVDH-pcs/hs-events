@@ -397,6 +397,10 @@ export const tileMark = (tileId, on) => {
 };
 export const gameAwards = () => Promise.resolve(groupFunFixtures.awards);
 
+// Player stats (players-fixtures.js fills it in). Nobody by default.
+export const playerStatsFixture = { read: () => ({ players: [], player: null }) };
+export const playerStats = async (id = null) => playerStatsFixture.read(id);
+
 // The bingo screens' own calls. They do nothing here: the harness shows what
 // the screens look like, and has no game for them to change.
 export const settleBingo = () => Promise.resolve(false);

@@ -11,6 +11,7 @@ import Icon, { SectionTitle } from './Icon.jsx';
 // It draws a finished board of every kind of game, so it comes by itself,
 // after the events this page is for.
 const GameHistory = part(() => import('./GameHistory.jsx'));
+const HomeRecord = part(() => import('./players/HomeRecord.jsx'));
 
 /**
  * Where a player lands, and the one screen reachable from everywhere else.
@@ -44,7 +45,7 @@ const GameHistory = part(() => import('./GameHistory.jsx'));
  */
 export default function Home({
   games, history, onPick, onSpectate, displayName, onOpenAccounts,
-  accountsOpen = false, onRefresh = null,
+  accountsOpen = false, onRefresh = null, meId = null, onOpenPlayer = null,
 }) {
   const { mine, open } = groupGames(games);
   const { current, finished } = splitFinished(mine);
@@ -206,6 +207,12 @@ export default function Home({
             ))}
           </ul>
         </>
+      )}
+
+      {/* ---- Your record, and the Hall of fame ---- */}
+
+      {meId && onOpenPlayer && (
+        <Suspense fallback={null}><HomeRecord meId={meId} refreshKey={history} onOpen={onOpenPlayer} /></Suspense>
       )}
 
       {/* ---- Game history ----
