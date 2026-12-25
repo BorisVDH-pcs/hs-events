@@ -9,6 +9,7 @@
  * what a player sees first and will go quietly wrong if the shape of a row
  * changes. Nothing in here fetches, so nothing in here needs the client.
  */
+import { closesAt } from './challenge.js';
 
 /**
  * Split the picker's flat list into the two things Home shows separately.
@@ -50,7 +51,8 @@ export function groupGames(games, now = Date.now()) {
  */
 export function isOver(game, now = Date.now()) {
   if (game?.status === 'finished') return true;
-  const end = game?.endsAt ? Date.parse(game.endsAt) : NaN;
+  // A loot event is not over until the last numbers are in.
+  const end = Date.parse(closesAt(game?.endsAt, game?.mode === 'challenge' ? game.rankedBy : null) ?? '');
   return !Number.isNaN(end) && end <= now;
 }
 
@@ -194,7 +196,9 @@ export function clockLine(game, date, now = Date.now()) {
   if (game?.status === 'active') {
     const left = timeLeft(game.endsAt, now);
     if (left) return `ends in ${left}`;
-    return isOver(game, now) ? 'time is up' : null;
+    if (isOver(game, now)) return 'time is up';
+    const closing = game.mode === 'challenge' && timeLeft(closesAt(game.endsAt, game.rankedBy), now);
+    return closing ? `${closing} to send your final number` : null;
   }
   const at = game?.startsAt ? Date.parse(game.startsAt) : NaN;
   if (Number.isNaN(at)) return null;

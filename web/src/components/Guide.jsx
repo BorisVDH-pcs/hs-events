@@ -307,7 +307,7 @@ const CHALLENGE_STEPS = [
     targetId: 'challenge-mine-section',
     phase: LIVE,
     title: '📸 Your Event',
-    body: "The figure with the <strong>gold edge</strong> decides the ranking.<br><br>In a loot event, add a screenshot <strong>before you begin</strong> and one <strong>when you are done</strong>, and fill in your loot. You can change it until the event ends or an organiser has checked it.",
+    body: "The figure with the <strong>gold edge</strong> decides the ranking.<br><br>In a loot event, add a screenshot <strong>before you begin</strong> and one <strong>when you are done</strong>, and fill in your loot. You can send it until <strong>15 minutes after the end</strong>, or until an organiser has checked it.",
   },
   {
     targetId: 'challenge-ladder-section',

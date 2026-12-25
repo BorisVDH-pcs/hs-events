@@ -187,13 +187,31 @@ Three things the clock does differently from the button:
   competition, because `challenge_wom_add` returns null where there is no
   competition to add to and an event that opened empty would otherwise score
   nothing all week.
-- **Ending takes two passes.** `challenge_end` will not settle a ranking on
-  standings older than fifteen minutes, and `pg_net` is fire-and-forget, so
-  queueing the fetch and reading its reply are different transactions. The first
-  tick after the end time reconciles what has landed and asks for fresh figures;
-  the next one, ten seconds later on an open page and a minute later without
-  one, settles it. An event finishes shortly after
+- **Ending takes two passes.** A ranking is settled on figures *asked for after
+  the end time*, a good answer for every metric (`challenge_final_figures`,
+  `20261225170000`), and `pg_net` is fire-and-forget, so queueing the fetch and
+  reading its reply are different transactions. The first tick after the end
+  time asks; the next one, ten seconds later on an open page and a minute later
+  without one, settles it. It used to accept anything under fifteen minutes
+  old, which the ten-minute fetch always was, so the last minutes were not
+  counted. When Wise Old Man has given no full answer half an hour after the
+  first ask, the event settles on the last figures it did give and the result
+  says so (`old_figures`).
+- **WOM is asked to read everybody again once**, about five minutes before the
+  end (`challenge_wom_update_all`), because WOM only knows what it last read.
+  Nothing waits for it. An event finishes shortly after
   its end time rather than on it, which is what the right winner costs.
+
+**A loot event takes the last number for 15 minutes after the end.** The
+finishing screenshot shows the loot at the end, so it cannot be in before it.
+`challenge_closes_at` is the deadline for the number and the finish picture
+(not the start picture, and not a new sign-up); the clock settles the event
+then, and the button can still end it sooner. Events ranked on the hiscores
+have no such wait.
+
+**Nobody wins on nothing**, and **a correction after the end moves the winner**
+(`challenge_resettle`): a second `challenge_ended` with `corrected` in it, only
+when the winner is somebody else.
 
 Both buttons stay. Start event is now "go early", End event now is "call it
 early", and an organiser can move the start time while the event is waiting.

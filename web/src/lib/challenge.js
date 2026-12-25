@@ -451,6 +451,24 @@ export const WOM_PULSE_MS = 60000;
 export const CLOCK_TICK_MS = 10000;
 
 /**
+ * How long after the end a loot event still takes the final number and the
+ * finishing screenshot: challenge_hand_in_time() (20261225170000), which is
+ * what decides. The screenshot is of the loot AT the end, so it cannot be in
+ * before it.
+ */
+export const HAND_IN_MS = 15 * 60000;
+
+/**
+ * When an event takes nothing more, as an ISO time. The end time, plus the
+ * hand-in time where the players' own number decides the ranking.
+ */
+export function closesAt(endsAt, rankedBy) {
+  const end = endsAt ? Date.parse(endsAt) : NaN;
+  if (Number.isNaN(end)) return null;
+  return new Date(end + (rankedBy === 'declared' ? HAND_IN_MS : 0)).toISOString();
+}
+
+/**
  * Where a competition lives on wiseoldman.net.
  *
  * Their own routes, from the app this talks to: `/competitions/[id]` is the
@@ -575,9 +593,11 @@ export function challengeEventText(e, who) {
       const score = p.ranked_by === 'wom'
         ? `${womLabel(p.score)}${p.label ? ` ${metricLabel(p.label)}` : ''}`
         : figureLabel(p.score, p.unit);
-      const winner = p.winner_name ?? 'Nobody';
-      const how = p.reason === 'time_up' ? 'Time is up' : 'The organiser called it';
-      return `${how} — ${winner} wins with ${score}.`;
+      const how = p.corrected ? 'Result corrected'
+        : p.reason === 'time_up' ? 'Time is up' : 'The organiser called it';
+      if (!p.winner_name) return `${how} — nobody scored.`;
+      return `${how} — ${p.winner_name} wins with ${score}.${p.old_figures
+        ? ' Wise Old Man did not answer, so the last minutes may be missing.' : ''}`;
     }
 
     default:

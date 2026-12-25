@@ -35,7 +35,9 @@ const GAME_ID = 'c1';
  * went years without anybody looking at it -- it was the one state you could
  * not reach here, so it was the one state that was never designed.
  */
-const OPEN = new URLSearchParams(window.location.search).get('phase') === 'open';
+const PHASE = new URLSearchParams(window.location.search).get('phase');
+const OPEN = PHASE === 'open';
+const HANDING_IN = PHASE === 'handin';
 
 /*
  * Which ranking to draw: `?ladder=solo` for a solo event with you fifth -- the
@@ -164,7 +166,8 @@ const GAME = OPEN ? {
   id: GAME_ID,
   name: 'BOTW — Zulrah',
   status: 'active',
-  ends_at: new Date(Date.now() + 3 * 86400000).toISOString(),
+  // `?phase=handin`: over, and the last numbers may still come in.
+  ends_at: new Date(Date.now() + (HANDING_IN ? -4 * 60000 : 3 * 86400000)).toISOString(),
 };
 
 /*

@@ -399,6 +399,10 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
   assert.equal(clockLine(running(after(1560)), date, now), 'ends in 1d 2h');
   assert.equal(clockLine(running(null), date, now), null, 'no end time, nothing to say');
   assert.equal(clockLine(running(after(-5)), date, now), 'time is up');
+  const loot = { status: 'active', mode: 'challenge', rankedBy: 'declared' };
+  assert.equal(clockLine({ ...loot, endsAt: after(-5) }, date, now), '10m to send your final number');
+  assert.equal(clockLine({ ...loot, endsAt: after(-16) }, date, now), 'time is up');
+  assert.equal(clockLine({ ...loot, rankedBy: 'wom', endsAt: after(-5) }, date, now), 'time is up');
   assert.equal(clockLine({ status: 'setup', startsAt: after(180) }, date, now), 'starts in 3h · Fri');
   assert.equal(clockLine({ status: 'setup', startsAt: after(-3) }, date, now), 'starting soon');
   assert.equal(clockLine({ status: 'setup', startsAt: null }, date, now), null);

@@ -260,7 +260,8 @@ begin
     v_step := 'past the end, bingo and challenge finish, whatever else goes wrong';
     perform pg_temp.smoke_as(null);
     update games set ends_at = now() - interval '3 minutes' where id = ch2;  -- no figures yet: it waits
-    update games set ends_at = now() - interval '2 minutes' where id = ch;
+    -- A loot event: its players have a quarter of an hour to hand in.
+    update games set ends_at = now() - interval '16 minutes' where id = ch;
     update games set ends_at = now() - interval '1 minute'  where id = g1;
     create function pg_temp.smoke_break() returns trigger language plpgsql as
       $f$ begin raise exception 'broken on purpose'; end $f$;
