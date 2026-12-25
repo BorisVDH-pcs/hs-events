@@ -6,6 +6,7 @@
  *            shown  the figure, already worded
  *            aside  optional: a quiet line under it
  *            mine   it is the player's own
+ *            open   optional: what pressing the step does
  *   empty  what an empty step says. "Open" while there is still time to take it.
  */
 export default function Podium({ rows, empty = 'Open' }) {
@@ -36,7 +37,7 @@ function PodiumSpot({ slot, row, empty }) {
       </li>
     );
   }
-  const { s, mine, shown, aside } = row;
+  const { s, mine, shown, aside, open } = row;
   return (
     <li className={`podium-spot slot-${slot} medal-${Math.min(s.place, 3)}${mine ? ' mine' : ''}`}>
       {s.place === 1 && (
@@ -45,7 +46,9 @@ function PodiumSpot({ slot, row, empty }) {
         </svg>
       )}
       <span className="podium-name">
-        <span className="name">{s.name}</span>
+        {open
+          ? <button type="button" className="name" onClick={open}>{s.name}</button>
+          : <span className="name">{s.name}</span>}
         {mine && <span className="you-tag">You</span>}
       </span>
       <span className="podium-figure" style={{ '--chars': String(shown).length }}>{shown}</span>

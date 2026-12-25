@@ -7,7 +7,7 @@ import { ordinal } from '../../lib/history.js';
 import { modeLabel } from '../../lib/site.js';
 import GameArt from '../GameArt.jsx';
 import { SectionTitle } from '../Icon.jsx';
-import { Bar, Face, Medal, PlayerRows, RankTabs, ToEarn, Totals } from './parts.jsx';
+import { Bar, Face, Medal, RankTabs, Ranking, ToEarn, Totals } from './parts.jsx';
 
 /**
  * The players: everybody who finished an event (`id` null), or one of them.
@@ -67,10 +67,10 @@ export default function Players({ id, meId, onOpen }) {
           <div className="home-section-head">
             <h3><SectionTitle icon="standings">Hall of fame</SectionTitle></h3>
           </div>
-          <p className="muted ps-intro">Every finished event counts. Press a player to see their page.</p>
+          <p className="muted ps-intro">Press a player to see their page.</p>
           <RankTabs by={by} onChange={setBy} />
           {stats.players.length > 0
-            ? <PlayerRows rows={ranked(stats.players, by)} by={by} meId={meId} onOpen={onOpen} />
+            ? <Ranking rows={ranked(stats.players, by)} by={by} meId={meId} onOpen={onOpen} />
             : <p className="muted">Nobody has finished an event yet.</p>}
         </>
       )}

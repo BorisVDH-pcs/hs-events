@@ -64,26 +64,37 @@
   border: 1px solid var(--hairline); border-radius: 50%; background: var(--fill-2);
   font-size: var(--t-subhead); font-weight: 700;
 }
-.home .tabs.home-tabs + .ps-rows { margin-top: var(--s-2); }
+/* Names wrap here, and the whole step is the button. */
+.players .podium { margin-top: var(--s-3); }
+.players .podium-spot { position: relative; }
+.players .podium-name { flex-wrap: wrap; }
+.players .podium-name .name { overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.players button.name { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; }
+/* A filter or transform on it would shrink the pressable step to the name. */
+.players button.name:not(:disabled):is(:hover, :active) { filter: none; transform: none; }
+.players button.name::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: var(--r-md) var(--r-md) 0 0; }
+.players button.name:focus-visible { outline: none; }
+.players button.name:focus-visible::after { outline: 2px solid var(--gold); }
+.players .podium-sub { white-space: normal; text-wrap: balance; }
+.players .podium-spot:not(.empty):hover .podium-base { filter: brightness(1.2); }
+
+.players .tabs.home-tabs + .ps-rows, .players .podium + .ps-rows { margin-top: var(--s-2); }
 .ps-rows { padding: var(--s-1) 0; overflow: hidden; }
 .ps-rows li + li { border-top: 1px solid var(--hairline); }
 .ps-rows button {
-  display: grid; grid-template-columns: 1.6rem auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center;
-  width: 100%; padding: var(--s-3) var(--s-4); border-radius: 0; background: none;
+  display: grid; grid-template-columns: 1.7rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: center;
+  width: 100%; padding: .6rem var(--s-4); border-radius: 0; background: none;
   color: var(--text); font: inherit; text-align: left;
 }
 .ps-rows button:hover { background: var(--fill-3); }
 .ps-rows button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.ps-rank { color: var(--label-2); font-weight: 700; }
-.ps-rank.first { color: var(--gold); }
+.ps-rank { color: var(--label-2); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .ps-row-words strong { display: block; overflow-wrap: anywhere; }
 .ps-row-words > span { color: var(--label-2); font-size: var(--t-footnote); }
+.ps-rows .mine { background: rgba(242, 193, 78, .09); }
 .ps-rows .mine strong { color: var(--gold-lit); }
 .ps-row-n { font-size: 1.2rem; font-weight: 700; }
-.ps-you {
-  margin-left: var(--s-2); padding: .1rem .45rem; border-radius: var(--r-pill); background: var(--fill);
-  color: var(--gold-lit); font-size: var(--t-caption); font-weight: 600; vertical-align: 1px;
-}
+.ps-rows .you-tag { margin-left: var(--s-2); vertical-align: 2px; }
 
 /* ---- the pages ---- */
 .ps-back { display: flex; gap: var(--s-2); margin-bottom: var(--s-2); }

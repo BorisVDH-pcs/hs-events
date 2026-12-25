@@ -1,4 +1,5 @@
 import { RANKINGS } from '../../lib/playerStats.js';
+import Podium from '../Podium.jsx';
 import TileIcon from '../TileIcon.jsx';
 import './players.css';
 
@@ -54,28 +55,50 @@ export function RankTabs({ by, onChange }) {
 
 const counted = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** Every row opens that player's page. */
-export function PlayerRows({ rows, by, meId, onOpen }) {
+/** What the ranking is not by, so no figure is there twice. */
+const others = (p, by) => [
+  by !== 'events' && counted(p.events, 'event'),
+  by !== 'wins' && `${p.wins} won`,
+  by !== 'tiles' && counted(p.tiles, 'tile'),
+].filter(Boolean).join(' · ');
+
+/**
+ * The first three on the podium and the rest in a list; pressing any of them
+ * opens that player's page. Nobody stands on the podium with nothing.
+ */
+export function Ranking({ rows, by, meId, onOpen }) {
+  const top = rows.slice(0, 3).filter((p) => p[by] > 0);
+  const rest = rows.slice(top.length);
   return (
-    <ul className="ps-card ps-rows">
-      {rows.map((p) => (
-        <li key={p.id}>
-          <button type="button" className={p.id === meId ? 'mine' : ''} onClick={() => onOpen(p.id)}>
-            <span className={`ps-rank${p.rank === 1 ? ' first' : ''}`}>{p.rank}</span>
-            <Face name={p.name} />
-            <span className="ps-row-words">
-              <strong>{p.name}{p.id === meId && <span className="ps-you">You</span>}</strong>
-              <span>
-                {by !== 'events' && counted(p.events, 'event')}
-                {by === 'tiles' && ' · '}
-                {by !== 'wins' && `${p.wins} won`}
-                {by !== 'tiles' && ` · ${counted(p.tiles, 'tile')}`}
-              </span>
-            </span>
-            <span className="ps-row-n">{p[by].toLocaleString('en-GB')}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      {top.length > 0 && (
+        <Podium
+          empty="–"
+          rows={top.map((p) => ({
+            s: { place: p.rank, name: p.name },
+            shown: p[by].toLocaleString('en-GB'),
+            aside: others(p, by),
+            mine: p.id === meId,
+            open: () => onOpen(p.id),
+          }))}
+        />
+      )}
+      {rest.length > 0 && (
+        <ul className="ps-card ps-rows">
+          {rest.map((p) => (
+            <li key={p.id}>
+              <button type="button" className={p.id === meId ? 'mine' : ''} onClick={() => onOpen(p.id)}>
+                <span className="ps-rank">{p.rank}</span>
+                <span className="ps-row-words">
+                  <strong>{p.name}{p.id === meId && <span className="you-tag">You</span>}</strong>
+                  <span>{others(p, by)}</span>
+                </span>
+                <span className="ps-row-n">{p[by].toLocaleString('en-GB')}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
