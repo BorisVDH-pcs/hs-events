@@ -388,7 +388,19 @@ export async function evidenceSources(gameId) {
 }
 
 /**
- * The same, for the pieces of evidence one tile's panel shows, by id. Any
+ * Which of a game's screenshots are the same file handed in more than once:
+ * [{ row_id, picture }], the same `picture` for the ones that match. Null when
+ * the database has no such function yet; then nothing is marked.
+ */
+export async function samePictures(gameId) {
+  const { data, error } = await supabase.rpc('admin_same_pictures', { p_game_id: gameId });
+  if (isMissingFunction(error)) return null;
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/**
+ * evidenceSources for the pieces of evidence one tile's panel shows, by id. Any
  * signed-in player may ask; the database answers only for their own team's
  * evidence, or a game they run, and says nothing of any other row. Null when
  * the database has no such function yet: then the panel shows what it always
@@ -470,14 +482,6 @@ export async function challengeDeclare(gameId, amount) {
   return rpc('challenge_declare', { p_game_id: gameId, p_amount: amount });
 }
 
-/** A screenshot behind that number. `phase` is 'start' or 'finish'. */
-export async function challengeAddEvidence(gameId, phase, url, note = null) {
-  assertWritable();
-  return rpc('challenge_add_evidence', {
-    p_game_id: gameId, p_phase: phase, p_url: url, p_note: note,
-  });
-}
-
 /** This player's own entry, or null if they are not in it. */
 export const challengeMine = (gameId) => rpc('challenge_mine', { p_game_id: gameId });
 
@@ -495,8 +499,8 @@ export const challengeFetch = (gameId) => rpc('challenge_fetch', { p_game_id: ga
 /**
  * Read whatever WOM has sent back and write it onto the entries. Answers with
  * how many replies it handled, so a screen can tell "nothing yet" from
- * "nothing to do". Idempotent, and any client may call it — there is no
- * scheduler, which is the arrangement bingo's timer already uses.
+ * "nothing to do". Idempotent, and any client may call it. With no page
+ * open the database's own clock does it, less often (event_clock).
  */
 export const challengeReconcile = (gameId) =>
   rpc('challenge_reconcile', { p_game_id: gameId });
@@ -614,10 +618,9 @@ export const adminChallengeSetTeam = (entryId, teamId) =>
 export const challengeStart = (gameId) => rpc('challenge_start', { p_game_id: gameId });
 
 /**
- * One look at the clock. There is no scheduler -- the same arrangement bingo's
- * timer and `womPulse` already live with -- so whoever has the page open is
- * what makes a scheduled event start and finish. Any signed-in player may call
- * it, because it reads the times on the event rather than who is asking, and
+ * One look at the clock. The database looks every minute by itself
+ * (event_clock, 20261225130000); an open page asks as well, so a scheduled
+ * event starts and finishes within seconds. Any signed-in player may call it, because it reads the times on the event rather than who is asking, and
  * does nothing the clock has not already earned.
  *
  * Answers with what it did, or null for nothing: 'started', 'competition' (an

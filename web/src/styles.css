@@ -1478,6 +1478,16 @@ button.cell.pet-target:active { transform: scale(.93); transition-duration: .09s
   font-size: .78rem; font-weight: 500; color: var(--label-2);
   white-space: nowrap; cursor: help;
 }
+/* One file handed in more than once. A question for the organiser, so it is
+   filled where the two beside it are outlined, and not red: it may be honest. */
+.evidence-same {
+  justify-self: start;
+  padding: .1rem .45rem; border-radius: var(--r-pill);
+  background: var(--gold-dim); color: var(--on-gold);
+  font-size: .78rem; font-weight: 600;
+}
+.evidence-review .evidence-same { cursor: help; }
+.evidence-same-filter[aria-pressed="true"] { background: var(--gold-dim); color: var(--on-gold); }
 .evidence-review .evidence-sent-detail { overflow-wrap: anywhere; }
 /* What the plugin said dropped ("Bones ×1 from Woman"). Plain text at the
    body's colour, not gold: it is what the picture is for when the drop is not

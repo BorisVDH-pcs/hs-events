@@ -50,6 +50,18 @@
 --      refusing, trying again, WOM confirming, no answer, setting it aside;
 --   9. players reading the challenge tables directly.
 
+-- Puts an empty stand-in for a picture where p_path says it is, as an upload
+-- would, and answers the path: a screenshot without its file is refused
+-- (20261225130100).
+create function pg_temp.smoke_file(p_path text) returns text
+language plpgsql security definer as $$
+begin
+  insert into storage.objects (bucket_id, name) values ('evidence', p_path)
+  on conflict do nothing;
+  return p_path;
+end;
+$$;
+
 create function pg_temp.smoke_as(p_id uuid) returns void
 language plpgsql as $$
 begin
@@ -431,7 +443,7 @@ begin
 
     v_step := 'Ann files her start shot under her own entry';
     perform pg_temp.smoke_as(v_ann);
-    perform challenge_add_shot(v_l, 'start', 'challenge/' || v_l || '/' || e_ann || '/start-1.png');
+    perform challenge_add_shot(v_l, 'start', pg_temp.smoke_file('challenge/' || v_l || '/' || e_ann || '/start-1.png'));
     select count(*) into n from challenge_evidence where entry_id = e_ann and phase = 'start';
     v_log := v_log || pg_temp.smoke_line(v_step, n = 1, n || ' shot');
 
@@ -447,7 +459,7 @@ begin
 
     v_step := 'a shot taken again is kept beside the first, up to five';
     for i in 2 .. 5 loop
-      perform challenge_add_shot(v_l, 'start', 'challenge/' || v_l || '/' || e_ann || '/start-' || i || '.png');
+      perform challenge_add_shot(v_l, 'start', pg_temp.smoke_file('challenge/' || v_l || '/' || e_ann || '/start-' || i || '.png'));
     end loop;
     select count(*) into n from challenge_evidence where entry_id = e_ann and phase = 'start';
     v_log := v_log || pg_temp.smoke_line(v_step, n = 5, n || ' start shots');
@@ -461,7 +473,7 @@ begin
     begin
       execute 'set local role authenticated';
       insert into storage.objects (bucket_id, name)
-      values ('evidence', 'challenge/' || v_l || '/' || e_ann || '/start-1.png');
+      values ('evidence', 'challenge/' || v_l || '/' || e_ann || '/by-hand.png');
       execute 'reset role';
       v_log := v_log || pg_temp.smoke_line(v_step, true, null);
     exception when others then
@@ -485,7 +497,7 @@ begin
     perform pg_temp.smoke_as(v_ben);
     s2 := pg_temp.peek('authenticated', format(
             'select count(*) from storage.objects where name like %L', 'challenge/' || v_l || '/%'));
-    v_log := v_log || pg_temp.smoke_line(v_step, s = '1 rows' and s2 = '0 rows',
+    v_log := v_log || pg_temp.smoke_line(v_step, s = '6 rows' and s2 = '0 rows',
                'Ann sees ' || s || ', Ben sees ' || s2);
 
     -- ========================================================

@@ -19,6 +19,18 @@
 -- And pg_cron calling send_due_reminders() is only checked as a job that is
 -- there, not as a job that runs.
 
+-- Puts an empty stand-in for a picture where p_path says it is, as an upload
+-- would, and answers the path: a screenshot without its file is refused
+-- (20261225130100).
+create function pg_temp.smoke_file(p_path text) returns text
+language plpgsql security definer as $$
+begin
+  insert into storage.objects (bucket_id, name) values ('evidence', p_path)
+  on conflict do nothing;
+  return p_path;
+end;
+$$;
+
 create function pg_temp.smoke_as(p_id uuid) returns void
 language plpgsql as $$
 begin
@@ -240,7 +252,7 @@ begin
     v_step := 'Red completes the top row';
     for i in 1 .. 3 loop
       c := bingo_open_tile(t1[i]);
-      perform add_evidence(c, g1 || '/' || red || '/' || c || '/smoke.png', null, null, null);
+      perform add_evidence(c, pg_temp.smoke_file(g1 || '/' || red || '/' || c || '/smoke.png'), null, null, null);
       update tile_claims set fired_at = now() + make_interval(mins => i) where id = c;
     end loop;
     v_log := v_log || pg_temp.smoke_line('a finished tile drops its mark',
@@ -261,7 +273,7 @@ begin
     foreach c in array array[t1[1], t1[2], t1[6], t1[7]] loop
       n := n + 1;
       c := bingo_open_tile(c);
-      perform add_evidence(c, g1 || '/' || blue || '/' || c || '/smoke.png', null, null, null);
+      perform add_evidence(c, pg_temp.smoke_file(g1 || '/' || blue || '/' || c || '/smoke.png'), null, null, null);
       update tile_claims set fired_at = now() + make_interval(mins => 10 + n) where id = c;
     end loop;
 

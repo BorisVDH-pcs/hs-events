@@ -6,8 +6,9 @@ const SPREAD_MS = 3000;
 /**
  * Asks the server to record the result when a game's timer runs out.
  *
- * There is no scheduler, so every open page does this; the first one settles
- * it and the rest are no-ops. Submissions are refused from the deadline
+ * The database looks every minute by itself (event_clock, 20261225130000), so an
+ * event nobody has open still ends. An open page asks sooner, so the result is
+ * there within seconds. The first to ask settles it and the rest are no-ops. Submissions are refused from the deadline
  * itself, so nothing depends on which page is first or how soon.
  *
  * Each page therefore waits a random moment of its own. All of them asking on

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadPetJar } from '../lib/petJar.js';
+import { NoAnswer } from '../lib/sendOnce.js';
 import { fromPosition, coordLabel } from '../lib/board.js';
 import TileIcon from './TileIcon.jsx';
 
@@ -23,6 +24,7 @@ export default function PetJar({
   const [staged, setStaged] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [again, setAgain] = useState(false);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
   const zoneRef = useRef(null);
@@ -34,6 +36,7 @@ export default function PetJar({
       return;
     }
     setError(null);
+    setAgain(false);
     setStaged(image);
   }
 
@@ -67,6 +70,7 @@ export default function PetJar({
       onRefresh?.();
     } catch (err) {
       setError(err.message);
+      setAgain(err instanceof NoAnswer);
     } finally {
       setBusy(false);
     }
@@ -102,7 +106,7 @@ export default function PetJar({
               Remove
             </button>
             <button onClick={submit} disabled={busy}>
-              {busy ? 'Submitting…' : 'Submit'}
+              {busy ? 'Submitting…' : again ? 'Try again' : 'Submit'}
             </button>
           </div>
         </div>

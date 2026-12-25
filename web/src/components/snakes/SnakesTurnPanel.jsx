@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { snakesOpenTile, snakesRoll, snakesSpendRollback } from '../../lib/supabase.js';
 import { tradePet } from '../../lib/evidence.js';
+import { ANSWER_MS, within } from '../../lib/sendOnce.js';
 import { canRoll, currentTile, rollbackSize, snakesEventText, LAST_TILE } from '../../lib/snakes.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
 import { useConfirm } from '../ConfirmDialog.jsx';
@@ -260,7 +261,7 @@ const PetTrade = forwardRef(function PetTrade({ game, team, tile, confirm, onClo
     setBusy(true);
     setError(null);
     try {
-      const claimId = tile.claim_id ?? await snakesOpenTile(game.id);
+      const claimId = tile.claim_id ?? await within(ANSWER_MS, snakesOpenTile(game.id));
       if (!claimId) throw new Error('Could not open this tile.');
       await tradePet({ gameId: game.id, teamId: team.id, claimId, file });
       await onDone?.();

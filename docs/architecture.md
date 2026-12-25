@@ -192,8 +192,9 @@ using (profile_id = auth.uid() or is_admin() or is_moderator())
 
 The owner, and organisers. **Not the clan** — people hide their alts, and a
 settings screen should not publish them. A player's *primary* name stays as
-public as it ever was, because `profiles.rsn` is mirrored from it and
-`profiles_read` answers that to everybody.
+visible as it ever was, because `profiles.rsn` is mirrored from it and
+`profiles_read` answers that to every signed-in player. Signed out, the table
+is closed, and nobody writes to it directly (`20261225130200`).
 
 For a year the organiser half of that policy had nowhere to happen. The only
 function over the table was `my_accounts()`, filtered to `auth.uid()`, so the
@@ -344,10 +345,37 @@ off until an organiser turns it on.
   screenshot revoked after the end moves them. Empty until the game is over.
 - **Dealing teams** (`admin_deal_signups`) evens out team sizes at random. It
   knows nothing about how strong a player is.
-- **Reminders** are the first thing here that runs on a schedule: pg_cron calls
+- **Reminders** were the first thing here to run on a schedule: pg_cron calls
   `send_due_reminders()` every five minutes. `game_reminders` records each one
   sent, so none goes out twice. Without pg_cron the migration still applies and
   `admin_set_reminders` refuses with the reason.
+
+## The clock
+
+pg_cron runs `event_clock()` every minute (job `hs-event-clock`,
+`20261225130000`). It starts and finishes challenges whose time has come, keeps
+their Wise Old Man figures moving, and finishes bingo, Territory and Region
+Bingo at their end time. It holds no rules: it calls `challenge_tick` and the
+`*_settle` functions, which open pages call as well and which do each thing
+once. Each event has its own exception block, so one that fails is a warning in
+the log and the rest go on. Without pg_cron the pages still do it.
+
+## Handing in a screenshot
+
+The file goes to storage first, then a function registers it. Since
+`20261225130100`:
+
+- **It may be sent again.** The page keeps one file name per picture for every
+  try (`web/src/lib/sendOnce.js`), and `add_evidence`, `submit_pet_jar`,
+  `snakes_trade_pet`, `challenge_add_shot` and `buyin_send` answer a name they
+  already have without counting it again. A new way to hand something in needs
+  the same.
+- **The file has to be there.** A trigger on the five tables refuses a row whose
+  file is not in storage. A test that registers a screenshot has to put a row in
+  `storage.objects` first (`smoke_file` in the smoke tests).
+- **The same file twice is marked** on the organiser's evidence screen
+  (`admin_same_pictures`), by the MD5 storage keeps. It is not refused: one
+  picture can show two drops.
 
 ## Dropped from the spreadsheet version
 

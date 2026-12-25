@@ -48,6 +48,11 @@ export function validateUsername(username) {
 export function friendlyAuthError(message) {
   if (/invalid login credentials/i.test(message)) return 'Wrong username or password.';
   if (/user already registered/i.test(message)) return 'That username is taken.';
+  // The database's own check on names (20261225130200). Supabase passes on that
+  // it refused, not why; the form has checked the spelling, so the name is in use.
+  if (/database error saving new user/i.test(message)) {
+    return 'That username is taken. Try another one.';
+  }
   if (/password should be at least/i.test(message)) {
     return 'Password must be at least 8 characters.';
   }

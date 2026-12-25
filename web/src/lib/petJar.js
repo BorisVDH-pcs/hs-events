@@ -4,13 +4,13 @@
 // against a claimed tile, it's the resource that earns the preview currency
 // (see supabase/migrations/0039_pet_jar.sql). Same two-step order as evidence:
 // storage first, then submit_pet_jar() registers the row, because the RPC
-// checks the path belongs to the team and a row for a file that isn't there
-// yet would be a lie the database cannot catch.
+// checks the path belongs to the team and refuses a row whose file isn't there.
 
 import { supabase } from './supabase.js';
 import { downscale, extFor } from './evidence.js';
 import { uploadToImgbb } from './imgbb.js';
 import { assertWritable } from './viewOnly.js';
+import { registerOnce, storeOnce } from './sendOnce.js';
 
 export const BUCKET = 'pet-jar';
 
@@ -37,26 +37,19 @@ export async function uploadPetJar({ gameId, teamId, file }) {
     throw new Error(`${file.name || 'That file'} is not an image.`);
   }
 
-  const blob = await downscale(file);
-  if (!blob) throw new Error('Could not read that image.');
-
-  const ext = extFor(blob.type);
-  const path = `${gameId}/${teamId}/${crypto.randomUUID()}.${ext}`;
-
-  const { error: upErr } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, blob, { contentType: blob.type, upsert: false });
-  if (upErr) throw new Error(upErr.message);
-
-  // Best-effort: a public mirror for the Discord message to embed. Never
-  // blocks the submission — see lib/imgbb.js.
-  const publicUrl = await uploadToImgbb(blob);
-
-  const { data, error } = await supabase.rpc('submit_pet_jar', {
+  // The mirror is a public copy for the Discord message to embed. Best effort:
+  // it never blocks the submission — see lib/imgbb.js. Safe to try again after
+  // a lost connection — see lib/sendOnce.js.
+  const { path, link } = await storeOnce(file, {
+    folder: `${gameId}/${teamId}`,
+    bucket: supabase.storage.from(BUCKET),
+    prepare: downscale,
+    extFor,
+    mirror: uploadToImgbb,
+  });
+  return registerOnce(file, supabase.rpc('submit_pet_jar', {
     p_game_id: gameId,
     p_storage_path: path,
-    p_public_url: publicUrl,
-  });
-  if (error) throw new Error(error.message);
-  return data;
+    p_public_url: link,
+  }));
 }

@@ -95,8 +95,24 @@ const STAND_INS = `
   create publication supabase_realtime;
 `;
 
+// A screenshot is refused unless its file is in storage (20261225130100). Most
+// tests here name a path and are about something else, so the file is put there
+// as the row goes in. Named to run before the check itself. A test about the
+// files passes `pictures: 'real'`.
+const PICTURES = `
+  create function picture_stand_in() returns trigger language plpgsql security definer as $$
+  begin
+    insert into storage.objects (bucket_id, name)
+    select 'evidence', new.storage_path
+     where not exists (select 1 from storage.objects where bucket_id = 'evidence' and name = new.storage_path);
+    return new;
+  end $$;
+  create trigger a_picture_stand_in before insert on tile_evidence
+    for each row execute function picture_stand_in();
+`;
+
 /** @returns {Promise<PGlite>} a database with every migration applied. */
-export async function replay({ quiet = true } = {}) {
+export async function replay({ quiet = true, pictures = 'assumed' } = {}) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STAND_INS);
   const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
@@ -112,6 +128,7 @@ export async function replay({ quiet = true } = {}) {
     }
     if (!quiet) console.log('applied', file);
   }
+  if (pictures === 'assumed') await db.exec(PICTURES);
   return Object.assign(db, { migrationCount: files.length });
 }
 

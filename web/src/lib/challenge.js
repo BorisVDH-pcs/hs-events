@@ -438,8 +438,8 @@ export const WOM_PULSE_MS = 60000;
  * How often an open page looks at the clock once one of an event's two times
  * has passed and the transition it owes has not happened yet.
  *
- * Ten seconds, which is the delay a scheduled start or finish actually costs:
- * there is no scheduler, so the clock turns only while somebody is looking.
+ * Ten seconds, which is the delay a scheduled start or finish costs somebody
+ * who is watching; the database's own clock looks once a minute.
  * Ending takes two of these on purpose -- the first writes down whatever Wise
  * Old Man has sent and asks for fresh figures, the second settles the ranking on
  * them -- so a few seconds of "finishing" is the price of the right winner.

@@ -24,10 +24,10 @@ import { usePlayerView } from '../../lib/playerView.js';
  * the thing you act on at the right -- so a player moving between the two
  * modes does not have to relearn where anything is.
  *
- * THE TIMER. Nothing on the server ends a game at `ends_at` by itself (there
- * is no scheduler), but nothing needs to: submissions are refused from that
- * moment, which fixes the result. This page then asks the server to record it
- * (bingo_settle) when its countdown reaches zero -- see useSettleAtEnd.
+ * THE TIMER. Submissions are refused from `ends_at`, which fixes the result.
+ * The database records it within a minute by itself (event_clock); this page
+ * asks it to straight away (bingo_settle) when its countdown reaches zero --
+ * see useSettleAtEnd.
  */
 export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh }) {
   const { showBoard } = usePlayerView();
