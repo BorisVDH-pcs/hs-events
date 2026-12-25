@@ -22,8 +22,8 @@ import { modeLabel } from '../lib/site.js';
  * question about which one moves you.
  */
 export default function SideNav({
-  onHome, onGame, onAccounts, onConsole,
-  atHome, gameName, gameMode, isOrganiser,
+  onHome, onGame, onPlayers, onAccounts, onConsole,
+  atHome, atPlayers = false, gameName, gameMode, isOrganiser,
 }) {
   return (
     <nav className="side-nav" aria-label="Sections">
@@ -43,8 +43,8 @@ export default function SideNav({
       {gameName && (
         <button
           type="button"
-          className={!atHome ? 'on' : ''}
-          aria-current={!atHome ? 'page' : undefined}
+          className={!atHome && !atPlayers ? 'on' : ''}
+          aria-current={!atHome && !atPlayers ? 'page' : undefined}
           onClick={onGame}
         >
           <span className="side-nav-icon" aria-hidden="true">🎮</span>
@@ -55,6 +55,18 @@ export default function SideNav({
             <span className="side-nav-name">{gameName}</span>
             <span className="side-nav-sub">{modeLabel(gameMode ?? null)}</span>
           </span>
+        </button>
+      )}
+
+      {onPlayers && (
+        <button
+          type="button"
+          className={atPlayers ? 'on' : ''}
+          aria-current={atPlayers ? 'page' : undefined}
+          onClick={onPlayers}
+        >
+          <span className="side-nav-icon" aria-hidden="true">🏆</span>
+          <span className="side-nav-text">Players</span>
         </button>
       )}
 

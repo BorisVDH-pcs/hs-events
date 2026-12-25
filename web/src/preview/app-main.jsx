@@ -22,6 +22,7 @@ import { preview, previewGames, previewSignups } from './stub-supabase.js';
 import { previewBoardGames, tableFixtures } from './stub-admin.js';
 import { seedBuyins } from './buyin-fixtures.js';
 import { seedRunningGames } from './play-fixtures.js';
+import { seedPlayers } from './players-fixtures.js';
 import '../styles.css';
 import '../admin.css';
 import '../player.css';
@@ -77,6 +78,9 @@ if (new URLSearchParams(window.location.search).get('buyin')) {
  */
 const PLAY = new URLSearchParams(window.location.search).get('play') === '1';
 if (PLAY) seedRunningGames();
+
+// Made-up players for the record, the Hall of fame and the player pages.
+seedPlayers(SESSION.user);
 
 function Harness() {
   const [signedIn, setSignedIn] = useState(true);
