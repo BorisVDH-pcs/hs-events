@@ -8,15 +8,20 @@
 // upload fails, evidence/pet-jar submission proceeds exactly as it did before
 // this existed, just without an image riding along in Discord.
 
-const KEY = import.meta.env.VITE_IMGBB_API_KEY;
+// Anyone with its address can open this copy, and clearing an event's files
+// does not reach it. So imgbb deletes it by itself after 30 days; the evidence
+// in our own storage stays. An old Discord message may lose its picture then.
+export const KEEP_SECONDS = 30 * 24 * 60 * 60;
+
+const KEY = import.meta.env?.VITE_IMGBB_API_KEY;
 
 // Longer than imgbb ever needs, and short enough that its bad day costs the
 // player a pause rather than the submission.
 const LIMIT_MS = 12_000;
 
 /** Upload a blob to imgbb; returns its public URL, or null if unavailable. */
-export async function uploadToImgbb(blob) {
-  if (!KEY || !blob) return null;
+export async function uploadToImgbb(blob, key = KEY) {
+  if (!key || !blob) return null;
 
   const giveUp = new AbortController();
   const timer = setTimeout(() => giveUp.abort(), LIMIT_MS);
@@ -24,7 +29,8 @@ export async function uploadToImgbb(blob) {
     const form = new FormData();
     form.append('image', blob);
 
-    const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(KEY)}`, {
+    const query = new URLSearchParams({ expiration: KEEP_SECONDS, key });
+    const res = await fetch(`https://api.imgbb.com/1/upload?${query}`, {
       method: 'POST',
       body: form,
       signal: giveUp.signal,
