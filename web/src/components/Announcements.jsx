@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listAnnouncements } from '../lib/supabase.js';
 import { subscribeToGameEvents } from '../lib/gameEvents.js';
 import { bannersFor } from '../lib/groupFun.js';
+import { livePollMs } from '../lib/liveWatch.js';
 
 const DISMISSED_KEY = 'hs-announcements-dismissed';
 
@@ -22,8 +23,10 @@ function readDismissed() {
  *
  * The row itself arrives over the game's own channel (lib/gameEvents.js) and
  * is drawn as it lands, so sixty open pages do not all ask the server for it.
- * The list is read once on opening and again when the page comes back into
- * view, which is also when one that was taken down goes away.
+ * The list is read once on opening, again when the page comes back into view,
+ * and every half minute or so: in a very busy minute the channel can drop rows
+ * without saying so (lib/liveWatch.js). That is also when one that was taken
+ * down goes away.
  *
  *   games  [{ id, name, endedAt }]
  */
@@ -46,7 +49,9 @@ export default function Announcements({ games, showName = false }) {
     }));
     const onLook = () => { if (!document.hidden) load(); };
     document.addEventListener('visibilitychange', onLook);
+    const poll = key ? setInterval(onLook, livePollMs()) : null;
     return () => {
+      clearInterval(poll);
       stops.forEach((stop) => stop());
       document.removeEventListener('visibilitychange', onLook);
     };

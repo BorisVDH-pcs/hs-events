@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { subscribeToGameEvents } from '../lib/gameEvents.js';
 import { createRefreshGate } from '../lib/refreshGate.js';
+import { livePollMs } from '../lib/liveWatch.js';
 import { REVEAL_DELAY_MS } from '../lib/fireEffect.js';
 
 const BLANK = {
@@ -231,17 +232,24 @@ export function useGame(gameId, session, viewAs = null) {
     };
   }, [gameId, load]);
 
-  // A slow poll for as long as the socket is down, so a board that cannot hear
-  // events still moves. Only while disconnected: with the channel up every
-  // change already arrives, and polling on top of it would be the 120-second
-  // Apps Script loop this replaced. AdminOverview polls unconditionally for a
-  // different reason — uploads write no game_event, so its evidence counts
-  // have nothing to listen to.
+  // A poll under the socket: every 15 seconds while it is down, and every 30 to
+  // 40 while it is up.
+  //
+  // The second one is for a fault the socket cannot report. Realtime has a cap
+  // on messages a second, averaged over about a minute, and above it the rows
+  // are dropped while the channel goes on saying SUBSCRIBED -- see
+  // lib/liveWatch.js. A busy last hour with the whole clan watching is exactly
+  // when that happens. It costs the server two loads a second for sixty pages.
+  // Not for a finished game, and not while nobody is looking: coming back to
+  // the tab reloads anyway.
+  const finished = state.game?.status === 'finished';
   useEffect(() => {
-    if (!gameId || live === 'live') return undefined;
-    const id = setInterval(load, 15000);
+    if (!gameId || (live === 'live' && finished)) return undefined;
+    const id = live === 'live'
+      ? setInterval(() => { if (!document.hidden) load(); }, livePollMs())
+      : setInterval(load, 15000);
     return () => clearInterval(id);
-  }, [gameId, live, load]);
+  }, [gameId, live, load, finished]);
 
   return { ...state, live, refresh: load };
 }

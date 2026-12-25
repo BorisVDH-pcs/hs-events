@@ -4,6 +4,7 @@ import { coordLabel, fromPosition } from '../../lib/board.js';
 import { countLabel } from '../../lib/bingo.js';
 import { adminProgress } from '../AdminOverview.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
+import { useLiveGame } from '../../hooks/useLiveGame.js';
 import BingoCard from './BingoCard.jsx';
 import BingoStandings from './BingoStandings.jsx';
 
@@ -55,16 +56,13 @@ export default function BingoOverview({ game, teams, artwork }) {
 
   useEffect(() => { load(); }, [load]);
 
+  // Through the shared channel and its gate (lib/liveWatch.js), so a burst of
+  // completions costs this page one reload rather than one for every row.
+  useLiveGame(gameId, load);
   useEffect(() => {
-    const ch = supabase
-      .channel(`admin-bingo-${gameId}`)
-      .on('postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` },
-        () => load())
-      .subscribe();
     const id = setInterval(load, 20000);
-    return () => { supabase.removeChannel(ch); clearInterval(id); };
-  }, [gameId, load]);
+    return () => clearInterval(id);
+  }, [load]);
 
   // The team on screen: the one picked, else the leader. A deleted team falls
   // back the same way rather than leaving an empty card.

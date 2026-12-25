@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRefreshGate, GAP_MS, JITTER_MS, STUCK_MS } from '../src/lib/refreshGate.js';
+import { createRefreshGate, GAP_MS, JITTER_MS, MAX_GAP_MS, SLOW, STUCK_MS } from '../src/lib/refreshGate.js';
 
 /** Timers that run only when told to, in order, letting promises settle between.
  *  Whole milliseconds, like Date.now: fractions would round a gap to just under itself. */
@@ -81,15 +81,22 @@ function page(clock, { random = Math.random, answer = () => undefined } = {}) {
 // ---- A slow, failing or lost answer ----
 {
   const c = fakeClock();
-  const slow = () => new Promise((r) => { c.setTimer(r, 5000); });
+  const slow = () => new Promise((r) => { c.setTimer(r, 3000); });
   const p = page(c, { random: () => 0, answer: slow });
   p.gate.request();
   await c.to(1000);
   p.gate.request();
-  await c.to(4999);
-  assert.equal(p.loads.length, 1, 'loads do not pile up on a slow server');
+  await c.to(3000 * SLOW - 1);
+  assert.equal(p.loads.length, 1, 'loads do not pile up on a slow server, and it gets room to catch up');
   await c.to(60_000);
-  assert.deepEqual(p.loads, [0, 5000], 'the waiting row is answered once the first load is back');
+  assert.deepEqual(p.loads, [0, 3000 * SLOW], 'the waiting row still gets its load');
+}
+{
+  const c = fakeClock(); const took = [3000, 100, 100];
+  const p = page(c, { random: () => 0, answer: (n) => new Promise((r) => { c.setTimer(r, took[n - 1]); }) });
+  p.gate.request(); await c.to(1000); p.gate.request(); await c.to(9200); p.gate.request();
+  await c.to(60_000);
+  assert.deepEqual(p.loads, [0, 9000, 9000 + GAP_MS], 'one quick answer and the pace is back to normal');
 }
 {
   const c = fakeClock();
@@ -101,7 +108,7 @@ function page(clock, { random = Math.random, answer = () => undefined } = {}) {
   const c = fakeClock();
   const p = page(c, { random: () => 0, answer: () => new Promise(() => {}) });
   p.gate.request(); await c.to(1000); p.gate.request(); await c.to(60_000);
-  assert.deepEqual(p.loads, [0, STUCK_MS], 'a reply that never comes does not freeze the board');
+  assert.deepEqual(p.loads, [0, MAX_GAP_MS], 'a reply that never comes does not freeze the board');
 }
 
 // ---- Leaving the game ----
