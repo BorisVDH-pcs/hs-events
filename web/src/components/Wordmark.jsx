@@ -4,7 +4,7 @@ import { modeTitle } from '../lib/site.js';
 /**
  * The clan logo, with the gold CSS wordmark as its fallback.
  *
- * `public/logo.png` is derived from the master at the repo root by
+ * `public/logo.webp` is derived from the master at the repo root by
  * `tools/make_logo.py` — cropped, keyed to transparency and scaled down from
  * 2.6 MB, which is not a thing to send a player on a phone. The CSS fallback
  * stays because a logo that fails to load should cost nothing: the header
@@ -26,7 +26,7 @@ export default function Wordmark({ mode = null }) {
       {/* BASE_URL, not a leading slash — the site is served from
           /hs-events/ in production. Same rule as TileIcon. */}
       <img
-        src={`${import.meta.env.BASE_URL}logo.png`}
+        src={`${import.meta.env.BASE_URL}logo.webp`}
         alt="High Society"
         onError={() => setFailed(true)}
         draggable="false"

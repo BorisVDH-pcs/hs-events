@@ -68,6 +68,9 @@ open. Bingo, Territory and Region Bingo finish at their end time the same way.
   an event that counts the hiscores finds you only if what is on the list is
   what is in game. If a name has never been found, the site says so in red while
   there is still time to fix it, rather than scoring you zero for a week.
+- **Notifications**, in your own menu, tells this phone or computer when the host
+  announces something, when your event starts and when time is almost up. On an
+  iPhone, add the site to your Home Screen first and open it from there.
 - **Sending evidence** is a drag, a paste or a file. Screenshots are kept
   privately and only an organiser, and your own team, can see them.
 - **Suggest a tile** is in the header. You fill in the same form the board
@@ -84,11 +87,14 @@ The console is the same whichever kind of event you are running.
   placed fleets for battleships, a full card and a player on every team for
   bingo, tasks on every place for territory — and the Start button waits until
   the list is clear.
-- **Run** shows the live boards, the evidence log and, for a challenge, the
+- **Run** shows the live boards, the evidence log, where hosts can mark what they
+  have checked, and, for a challenge, the
   ladder with the figures behind it.
 - **Suggestions** is the queue of tiles players have proposed.
 - **Accounts** creates players, resets a password, and hands out moderator
   rights.
+- **Health** shows how old the last backup is, how full the storage is, with a
+  way to clear the screenshots of an old event, and the errors players ran into.
 
 On a laptop every page is in one list down the side. On a phone the groups are a
 bar at the bottom and the open group's pages a row at the top.
@@ -134,7 +140,8 @@ games through the real functions as throwaway accounts and then rolls
 everything back. They end in an error on purpose — that error text is the
 pass/fail report, and nothing is saved. Every mode has one, and sign-ups and
 tile suggestions have their own, and `reliability-smoke-test.sql` covers the
-clock, a screenshot sent twice, names and password resets.
+clock, a screenshot sent twice, names and password resets, and
+`console-smoke-test.sql` what a page is sent, storage, errors and notifications.
 
 **CI runs the database side for you.** On every pull request, and again before
 any migration is pushed to the live project, `.github/workflows/db-test.yml`

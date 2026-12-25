@@ -400,6 +400,22 @@ export async function samePictures(gameId) {
 }
 
 /**
+ * Which rows of the review screen a host has marked as checked:
+ * [{ row_id, checked_by_name, checked_at }]. Null when the database has no such
+ * function yet.
+ */
+export async function evidenceChecks(gameId) {
+  const { data, error } = await supabase.rpc('admin_evidence_checks', { p_game_id: gameId });
+  if (isMissingFunction(error)) return null;
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** Puts the mark on rows, or takes it off. */
+export const adminCheckEvidence = (gameId, rowIds, on) =>
+  rpc('admin_check_evidence', { p_game_id: gameId, p_row_ids: rowIds, p_on: on });
+
+/**
  * evidenceSources for the pieces of evidence one tile's panel shows, by id. Any
  * signed-in player may ask; the database answers only for their own team's
  * evidence, or a game they run, and says nothing of any other row. Null when

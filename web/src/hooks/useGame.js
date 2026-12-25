@@ -4,6 +4,7 @@ import { subscribeToGameEvents } from '../lib/gameEvents.js';
 import { createRefreshGate } from '../lib/refreshGate.js';
 import { livePollMs } from '../lib/liveWatch.js';
 import { REVEAL_DELAY_MS } from '../lib/fireEffect.js';
+import { NO_COPY, applyBoard } from '../lib/boardDelta.js';
 
 const BLANK = {
   loading: true,
@@ -24,6 +25,34 @@ const BLANK = {
   territory: null,  // territory_state: who holds what, captures, attacks, bonuses
   regions: null,    // regions_state: my team's regions, picks and tile points
 };
+
+/** What the screens read, from one board as the server sends it. */
+function boardState(board) {
+  const teams = board.teams ?? [];
+  const memberships = board.memberships ?? [];
+  const myTeamId =
+    teams.find((t) => memberships.some((m) => m.team_id === t.id))?.id ?? null;
+  return {
+    loading: false,
+    error: null,
+    game: board.game ?? null,
+    teams,
+    myTeamId,
+    // Captains may place their own fleet — place_fleet() has always allowed it.
+    myRole: memberships.find((m) => m.team_id === myTeamId)?.role ?? null,
+    tiles: board.tiles ?? [],
+    myShipCells: board.myShipCells ?? [],
+    myFleet: board.myFleet ?? [],
+    enemyShots: board.enemyShots ?? [],
+    events: board.events ?? [],
+    scores: board.scores ?? [],
+    evidence: board.evidence ?? [],
+    standings: board.standings ?? [],
+    jumps: board.jumps ?? [],
+    territory: board.territory ?? null,
+    regions: board.regions ?? null,
+  };
+}
 
 /**
  * Loads everything the board needs for one game and keeps it live.
@@ -68,9 +97,15 @@ export function useGame(gameId, session, viewAs = null) {
   const shownTeam = useRef(viewTeamId);
   shownTeam.current = viewTeamId;
 
+  // The board as last received, with its fingerprints (lib/boardDelta.js), and
+  // whose board it is: another game, team, role or player starts from nothing.
+  const copy = useRef({ of: null, copy: NO_COPY });
+
   const load = useCallback(async () => {
     if (!supabase || !gameId || !uid) return;
     const seq = ++loadSeq.current;
+    const of = [gameId, uid, viewTeamId, viewRole].join(' ');
+    const base = copy.current.of === of ? copy.current.copy : NO_COPY;
     try {
       // One request for the whole board, where this used to make ten: three to
       // work out which team the player is on, five for the board, then evidence
@@ -85,41 +120,24 @@ export function useGame(gameId, session, viewAs = null) {
       // admin_board_for_team answers the same object for a team an organiser
       // names, with that team as the only membership -- so everything below
       // reads it exactly as it reads a player's own board.
-      const { data, error } = viewTeamId
-        ? await supabase.rpc('admin_board_for_team', {
-          p_game_id: gameId, p_team_id: viewTeamId, p_role: viewRole,
-        })
-        : await supabase.rpc('board_for_me', { p_game_id: gameId });
-      if (error) throw new Error(error.message);
-      const board = data ?? {};
-
-      const teams = board.teams ?? [];
-      const memberships = board.memberships ?? [];
-      const myTeamId =
-        teams.find((t) => memberships.some((m) => m.team_id === t.id))?.id ?? null;
-      // Captains may place their own fleet — place_fleet() has always allowed it.
-      const myRole = memberships.find((m) => m.team_id === myTeamId)?.role ?? null;
-
-      if (seq !== loadSeq.current || gameId !== shownId.current || viewTeamId !== shownTeam.current) return;
-      setState({
-        loading: false,
-        error: null,
-        game: board.game ?? null,
-        teams,
-        myTeamId,
-        myRole,
-        tiles: board.tiles ?? [],
-        myShipCells: board.myShipCells ?? [],
-        myFleet: board.myFleet ?? [],
-        enemyShots: board.enemyShots ?? [],
-        events: board.events ?? [],
-        scores: board.scores ?? [],
-        evidence: board.evidence ?? [],
-        standings: board.standings ?? [],
-        jumps: board.jumps ?? [],
-        territory: board.territory ?? null,
-        regions: board.regions ?? null,
+      //
+      // board_if_new calls whichever of the two applies, and leaves out what
+      // this page already has. Most polls come back all but empty.
+      const { data, error } = await supabase.rpc('board_if_new', {
+        p_game_id: gameId,
+        p_have: base.have,
+        ...(viewTeamId ? { p_team_id: viewTeamId, p_role: viewRole } : {}),
       });
+      if (error) throw new Error(error.message);
+      if (seq !== loadSeq.current || gameId !== shownId.current || viewTeamId !== shownTeam.current) return;
+      const next = applyBoard(base, data);
+      copy.current = { of, copy: next };
+      // Nothing new, and it is on screen already: no need to draw it again.
+      if (next === base) {
+        setState((s) => (s.loading || s.error ? boardState(next.board) : s));
+        return;
+      }
+      setState(boardState(next.board));
     } catch (err) {
       if (seq !== loadSeq.current || gameId !== shownId.current || viewTeamId !== shownTeam.current) return;
       setState((s) => ({ ...s, loading: false, error: err.message }));

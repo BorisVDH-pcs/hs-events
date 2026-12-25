@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { reportError } from '../lib/reportError.js';
 
 /**
  * The last thing between a thrown render and a white page.
@@ -36,6 +37,7 @@ export default class ErrorBoundary extends Component {
     // Kept: the stack is in the console for anyone who opens it, and the
     // fallback below deliberately shows only the message.
     console.error('[HS Battleships] render failed', error, info?.componentStack);
+    reportError(error, 'the whole page');
   }
 
   render() {
@@ -53,7 +55,7 @@ export default class ErrorBoundary extends Component {
           </p>
           <button onClick={() => window.location.reload()}>Reload the page</button>
           <p className="muted">
-            If it keeps happening, send this line to an organiser:
+            The organisers can see that this happened. If it keeps happening, send them this line:
           </p>
           <code className="boundary-detail">{String(error?.message ?? error)}</code>
         </section>

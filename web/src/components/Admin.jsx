@@ -48,6 +48,7 @@ import AdminNav from './AdminNav.jsx';
 import AdminTeams from './AdminTeams.jsx';
 import MoreMenu from './MoreMenu.jsx';
 import EvidenceReview from './EvidenceReview.jsx';
+import Health from './Health.jsx';
 import PetJarReview from './PetJarReview.jsx';
 import AnnounceCard from './AnnounceCard.jsx';
 import UnplacedPlayers from './UnplacedPlayers.jsx';
@@ -958,11 +959,11 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
   // deleting the open game cannot leave the console pointing at a blank pane.
   // Accounts is the third exception, alongside Games itself: resetting a
   // password has nothing to do with which game is open.
-  const GAME_INDEPENDENT_PANES = ['games', 'suggestions', 'accounts'];
+  const GAME_INDEPENDENT_PANES = ['games', 'suggestions', 'accounts', 'health'];
   // Both of these reach past one game: the suggestion queue is site-wide and
   // Accounts is every player. A moderator gets neither, and a pane remembered
   // from an admin session on the same browser falls back to Games.
-  const ADMIN_ONLY_PANES = ['suggestions', 'accounts'];
+  const ADMIN_ONLY_PANES = ['suggestions', 'accounts', 'health'];
   const allowedPane = isAdmin || !ADMIN_ONLY_PANES.includes(pane) ? pane : 'games';
   const activePane = !game && !GAME_INDEPENDENT_PANES.includes(allowedPane) ? 'games' : allowedPane;
 
@@ -1081,6 +1082,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
         { key: 'games', label: 'All events' },
         { key: 'suggestions', label: 'Suggestions', badge: waitingSuggestions },
         { key: 'accounts', label: 'Accounts' },
+        { key: 'health', label: 'Health' },
       ].filter((p) => isAdmin || !ADMIN_ONLY_PANES.includes(p.key))
         .map((p) => ({ ...p, on: activePane === p.key, go: () => visit(p.key) })),
     },
@@ -1349,6 +1351,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
           })}
         />
       )}
+
+      {activePane === 'health' && <Health confirm={confirm} />}
 
       {activePane === 'accounts' && (
         <Accounts

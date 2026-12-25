@@ -1,0 +1,64 @@
+name: Practise restoring the backup
+
+# Takes the newest nightly backup and puts it into a throwaway Supabase on the
+# runner, the way it would go into a new project (docs/restore.md). It proves
+# that the backup can be used, which its size and its age do not.
+#
+# The live project is not involved: this workflow has no credentials for it.
+# The backup holds account data and this repository's logs are public, so
+# nothing of it is printed, not even in an error, and nothing is kept: the
+# runner is thrown away afterwards.
+#
+# Run it by hand, from the Actions tab.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  practise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0   # as in db-backup.yml, which made the copy
+
+      - name: Fetch the newest backup
+        env:
+          DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git clone --quiet --depth 1 git@github.com:BorisVDH-pcs/hs-events-db-backups.git "$RUNNER_TEMP/backup"
+          rm ~/.ssh/id_ed25519
+          grep '^Snapshot:' "$RUNNER_TEMP/backup/MANIFEST.txt"
+
+      # The same empty project, with every migration, that db-test.yml uses.
+      - name: Start an empty Supabase with every migration applied
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/db"
+          cd "$RUNNER_TEMP/db"
+          supabase init < /dev/null
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          supabase start -x studio,imgproxy,logflare,vector,edge-runtime,mailpit,postgres-meta,supavisor,realtime,postgrest,kong
+
+      # The clock must not start or end a restored event, and the relay must
+      # not post in anybody's Discord, while this is only practice.
+      - name: Stop the clock
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X -q -v ON_ERROR_STOP=1 \
+            -c "select cron.alter_job(jobid, active := false) from cron.job"
+
+      - name: Restore
+        env:
+          HIDE_DETAILS: 1
+        run: scripts/restore-backup.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres "$RUNNER_TEMP/backup"

@@ -28,7 +28,7 @@ import { evidenceSource, withSources } from '../lib/evidenceSource.js';
 // none at all (a tile nobody locked in has nothing to submit to), undefined
 // for the usual one.
 export default function EvidencePanel({ title, coord, meta, items, onClose, empty }) {
-  const [urls, setUrls] = useState({});
+  const [urls, setUrls] = useState(null);   // null until they are here
   const [error, setError] = useState(null);
   const [sources, setSources] = useState(null);
   const [sourceNote, setSourceNote] = useState(null);
@@ -39,7 +39,7 @@ export default function EvidencePanel({ title, coord, meta, items, onClose, empt
   useEffect(() => {
     let cancelled = false;
     const list = paths ? paths.split('\n') : [];
-    if (!list.length) { setUrls({}); return; }
+    if (!list.length) { setUrls({}); return undefined; }
     signedUrls(list)
       .then((map) => { if (!cancelled) { setUrls(map); setError(null); } })
       .catch((e) => { if (!cancelled) setError(e.message); });
@@ -100,8 +100,8 @@ export default function EvidencePanel({ title, coord, meta, items, onClose, empt
                     evidence is usually four shots from the same person minutes
                     apart, so the uploader does not tell them apart, and it is
                     read out anyway from the meta line beside the picture. */}
-                <a href={urls[e.storage_path]} target="_blank" rel="noreferrer">
-                  {urls[e.storage_path]
+                <a href={urls?.[e.storage_path]} target="_blank" rel="noreferrer">
+                  {urls?.[e.storage_path]
                     ? (
                       <img
                         src={urls[e.storage_path]}
@@ -109,7 +109,8 @@ export default function EvidencePanel({ title, coord, meta, items, onClose, empt
                         loading="lazy"
                       />
                     )
-                    : <span className="evidence-pending" />}
+                    // Answered, and without this one: an admin cleared the files.
+                    : <span className="evidence-pending">{urls && !error ? 'No longer kept' : null}</span>}
                 </a>
                 <div className="meta">
                   {sent && (

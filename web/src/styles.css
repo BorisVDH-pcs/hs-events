@@ -353,7 +353,7 @@ h1, h2, h3 { font-family: var(--display); }
     drop-shadow(0 0 9px rgba(255, 197, 66, .45))
     drop-shadow(0 0 24px rgba(255, 146, 26, .28));
 }
-/* The fallback when logo.png fails: no artwork to sit beside, so the words
+/* The fallback when logo.webp fails: no artwork to sit beside, so the words
    carry the mark on their own and take the same treatment. */
 .top h1:not(.wordmark),
 .login h1:not(.wordmark) {
@@ -1503,7 +1503,19 @@ button.cell.pet-target:active { transform: scale(.93); transition-duration: .09s
 .evidence-review .evidence-sent-drop {
   font-weight: 600; letter-spacing: -.008em; overflow-wrap: anywhere;
 }
-.evidence-review .evidence-revoke { flex: 0 0 auto; align-self: center; }
+.evidence-review .evidence-revoke, .evidence-check { flex: 0 0 auto; align-self: center; }
+/* What a host has looked at: a note between hosts, so quieter than the gold
+   tags, which are about the picture. */
+.evidence-check[aria-pressed="true"], .evidence-done { color: var(--strike); }
+.evidence-check { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evidence-done { justify-self: start; font-size: .78rem; font-weight: 600; }
+.evidence-groups .evidence-check-all { margin: 0 .55rem .55rem; }
+.evidence-review .evidence-pending { display: grid; place-items: center; text-align: center; font-size: .72rem; color: var(--label-2); }
+@media (max-width: 520px) {
+  .evidence-groups .evidence-review li { flex-wrap: wrap; }
+  .evidence-groups .evidence-review .meta { flex-basis: calc(100% - 84px - .8rem); }
+  .evidence-groups .evidence-review .evidence-check, .evidence-groups .evidence-review .evidence-revoke { flex: 1 1 0; min-height: 44px; }
+}
 
 /* A drop two tiles want, waiting for the team to choose (WaitingDrops.jsx).
    Edged in gold because someone has to act on it within the hour. Solid, not
@@ -6123,7 +6135,7 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 .rsn-ok { color: var(--strike); }
 
 .account-tabs {
-  display: grid; grid-template-columns: 1fr 1fr;
+  display: grid; grid-auto-flow: column; grid-auto-columns: auto;
   margin: .4rem 0 1rem; border-bottom: 1px solid var(--line);
 }
 .account-tabs button {
@@ -8778,3 +8790,34 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
   body:has(.guide-tour-card) { padding-bottom: 55vh; }
   #app-header, [id$='-section'] { scroll-margin-top: calc(env(safe-area-inset-top) + .75rem); }
 }
+
+/* ---- a newer version of the site is out (NewVersion.jsx) ---- */
+.new-version {
+  position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); z-index: 45;
+  transform: translateX(-50%); width: max-content; max-width: calc(100% - 1.5rem);
+  display: flex; gap: .3rem; align-items: center; padding: .35rem;
+  border: 1px solid var(--gold-dim); border-radius: var(--r-pill);
+  background: var(--panel-solid); box-shadow: 0 8px 24px rgb(0 0 0 / .5);
+}
+.new-version button { min-height: 44px; border-radius: var(--r-pill); white-space: nowrap; }
+/* Clear of the row of pages at the bottom of a phone. */
+@media (max-width: 1099px) { .new-version { bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); } }
+
+/* ---- Clan > Health (Health.jsx) ---- */
+.storage-meter { margin: 0 0 1rem; }
+.storage-meter p { margin: .4rem 0 0; }
+.storage-bar { height: 10px; border-radius: var(--r-pill); background: var(--fill-2); overflow: hidden; }
+.storage-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
+.storage-bar.full span { background: var(--hit); }
+.health-list { list-style: none; margin: 0 0 .8rem; padding: 0; }
+.health-list li {
+  display: flex; gap: .8rem; align-items: center; justify-content: space-between;
+  padding: .55rem 0; border-bottom: 1px solid var(--hairline);
+}
+.health-list li:last-child { border-bottom: none; }
+.health-what { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
+.health-what > strong, .health-what > .muted, .health-what summary > .muted { display: block; }
+.health-what summary { cursor: pointer; }
+.health-what pre { max-height: 14rem; overflow: auto; font-size: .75rem; white-space: pre-wrap; }
+.health-list button { flex: none; min-height: 44px; }
+.push-settings { min-height: 9rem; }

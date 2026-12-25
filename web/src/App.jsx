@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Guide from './components/Guide.jsx';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import part from './components/part.jsx';
 import Announcements from './components/Announcements.jsx';
 import Awards from './components/Awards.jsx';
 import NextMove from './components/NextMove.jsx';
@@ -11,38 +11,25 @@ import { useGame } from './hooks/useGame.js';
 import { subscribeToGameEvents } from './lib/gameEvents.js';
 import { coordLabel, fromPosition } from './lib/board.js';
 import Login from './components/Login.jsx';
-import EnemyGrid from './components/EnemyGrid.jsx';
-import MyFleet from './components/MyFleet.jsx';
-import ActiveTiles from './components/ActiveTiles.jsx';
 import FireEffect from './components/FireEffect.jsx';
 import EventFeed from './components/EventFeed.jsx';
-import CaptainPlacement from './components/CaptainPlacement.jsx';
 import StartTimeBadge from './components/StartTimeBadge.jsx';
 import MoreMenu from './components/MoreMenu.jsx';
 import EventSwitcher from './components/EventSwitcher.jsx';
 import Icon from './components/Icon.jsx';
 import PlayerBar from './components/PlayerBar.jsx';
 import TeamNameEditor from './components/TeamNameEditor.jsx';
-import MyAccount from './components/MyAccount.jsx';
 import Wordmark from './components/Wordmark.jsx';
 import { REPO_URL, modeLabel, pageTitle } from './lib/site.js';
 import { PlayerViewContext, viewForTarget } from './lib/playerView.js';
 import EvidencePanel from './components/EvidencePanel.jsx';
 import BoardLegend from './components/BoardLegend.jsx';
-import PetJar from './components/PetJar.jsx';
-import StatsPanel from './components/StatsPanel.jsx';
 import NoTeamWaiting from './components/NoTeamWaiting.jsx';
-import TileSuggestions from './components/TileSuggestions.jsx';
 import { useConfirm } from './components/ConfirmDialog.jsx';
 import Home from './components/Home.jsx';
 import SideNav from './components/SideNav.jsx';
-import BingoGame from './components/bingo/BingoGame.jsx';
-import SnakesGame from './components/snakes/SnakesGame.jsx';
-import TerritoryLive from './components/territory/TerritoryLive.jsx';
-import RegionsLive from './components/regions/RegionsLive.jsx';
 import WaitingDrops from './components/WaitingDrops.jsx';
 import BuyIn from './components/BuyIn.jsx';
-import ChallengeGame from './components/challenge/ChallengeGame.jsx';
 import { listGameHistory, listMyGames } from './lib/games.js';
 import { announceEntry } from './lib/entries.js';
 import { readMuted, writeMuted } from './lib/sound.js';
@@ -50,10 +37,34 @@ import { REVEAL_DELAY_MS, SHOT_RESULT_DURATION_MS } from './lib/fireEffect.js';
 import { tileProgressText } from './lib/tileProgress.js';
 import { ACTING_ENABLED, setViewOnly, setEvidenceHidden } from './lib/viewOnly.js';
 import useUnseenEvents from './hooks/useUnseenEvents.js';
+import { refreshPush, switchPushOff } from './lib/push.js';
 
-// The organiser's console is a large part of the site and few accounts have
-// one, so players do not download it.
-const Admin = lazy(() => import('./components/Admin.jsx'));
+// Fetched when first needed (components/part.jsx): a player of one event does not
+// download the other five kinds of game, nor the organiser's console.
+const Admin = part(() => import('./components/Admin.jsx'));
+const Guide = part(() => import('./components/Guide.jsx'));
+const MyAccount = part(() => import('./components/MyAccount.jsx'));
+const TileSuggestions = part(() => import('./components/TileSuggestions.jsx'));
+
+const GAME_PARTS = {
+  bingo: () => import('./components/bingo/BingoGame.jsx'),
+  snakes: () => import('./components/snakes/SnakesGame.jsx'),
+  territory: () => import('./components/territory/TerritoryLive.jsx'),
+  regions: () => import('./components/regions/RegionsLive.jsx'),
+  challenge: () => import('./components/challenge/ChallengeGame.jsx'),
+  battleships: () => import('./components/battleshipsParts.js'),
+};
+const BingoGame = part(GAME_PARTS.bingo);
+const SnakesGame = part(GAME_PARTS.snakes);
+const TerritoryLive = part(GAME_PARTS.territory);
+const RegionsLive = part(GAME_PARTS.regions);
+const ChallengeGame = part(GAME_PARTS.challenge);
+const EnemyGrid = part(GAME_PARTS.battleships, 'EnemyGrid');
+const MyFleet = part(GAME_PARTS.battleships, 'MyFleet');
+const ActiveTiles = part(GAME_PARTS.battleships, 'ActiveTiles');
+const CaptainPlacement = part(GAME_PARTS.battleships, 'CaptainPlacement');
+const PetJar = part(GAME_PARTS.battleships, 'PetJar');
+const StatsPanel = part(GAME_PARTS.battleships, 'StatsPanel');
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -369,6 +380,15 @@ export default function App() {
   const inGame = game.game
     ? { name: game.game.name, mode: game.game.mode }
     : picked ? { name: picked.gameName, mode: picked.mode } : null;
+
+  // The game's own screens, fetched while its board is still being read rather
+  // than after it. A failure is the screen's to report, when it is opened.
+  const partMode = inGame?.mode;
+  useEffect(() => { GAME_PARTS[partMode]?.().catch(() => {}); }, [partMode]);
+
+  // Notifications on this device keep working when the browser changes its
+  // address for it (lib/push.js). Does nothing where they are off.
+  useEffect(() => { if (uid) refreshPush(uid); }, [uid]);
 
   // A cannon fire is not a private event — every `shot_fired` row is
   // world-readable (see 0039's `events_read` policy), so anyone with the
@@ -724,6 +744,12 @@ export default function App() {
   const openConsole = () => {
     resetBoardState(); setPlaying(false); setViewAs(null); setHome(false); window.scrollTo({ top: 0 });
   };
+  // The next person to sign in on this device must not get this one's
+  // notifications. Two seconds at most: signing out works without a connection.
+  const signOut = async () => {
+    await Promise.race([switchPushOff().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
+    await supabase.auth.signOut();
+  };
   const toggleSound = () => { const next = !muted; setMuted(next); writeMuted(next); };
 
   // The phone's pages. Standings and a feed exist once a game has started.
@@ -839,8 +865,9 @@ export default function App() {
                 onSelect: () => setSuggesting((on) => !on),
               },
               { key: 'accounts', label: 'My accounts', onSelect: () => setAccountsOpen(true) },
+              { key: 'push', label: 'Notifications', onSelect: () => setAccountsOpen('push') },
               { key: 'sound', label: muted ? 'Turn sound on' : 'Turn sound off', onSelect: toggleSound },
-              { key: 'out', label: 'Sign out', onSelect: () => supabase.auth.signOut() },
+              { key: 'out', label: 'Sign out', onSelect: signOut },
             ]}
           >
             <Icon name="account" size={20} />
@@ -850,7 +877,13 @@ export default function App() {
       </header>
 
       {accountsOpen && (
-        <MyAccount profileId={uid} onClose={() => setAccountsOpen(false)} />
+        <Suspense fallback={null}>
+          <MyAccount
+            profileId={uid}
+            page={accountsOpen === 'push' ? 'push' : undefined}
+            onClose={() => setAccountsOpen(false)}
+          />
+        </Suspense>
       )}
 
       {/* Above everything, on Home and in a game alike. Not over the console:
@@ -896,6 +929,7 @@ export default function App() {
       )}
 
       {showBoard && (
+        <Suspense fallback={null}>
         <Guide
           ref={guideRef}
           // Re-mounted per mode, so a game switch never shows the other's steps.
@@ -915,6 +949,7 @@ export default function App() {
           threshold={game.game?.region_threshold ?? 50}
           status={game.game?.status}
         />
+        </Suspense>
       )}
 
       {/* An admin has no team, so the player view would show them an empty
@@ -935,7 +970,9 @@ export default function App() {
           anyone else. */}
       <FireEffect shot={shot} muted={muted} />
 
-      {!home && !isOrganiser && suggesting && <TileSuggestions onClose={() => setSuggesting(false)} />}
+      {!home && !isOrganiser && suggesting && (
+        <Suspense fallback={<p className="muted">Loading…</p>}><TileSuggestions onClose={() => setSuggesting(false)} /></Suspense>
+      )}
 
       {/* Hidden, not unmounted, while suggesting: the game hooks above keep
           running either way, and the board should be exactly where it was —
@@ -990,6 +1027,7 @@ export default function App() {
         <WaitingDrops gameId={game.game.id} events={events} onHandedIn={game.refresh} />
       )}
 
+      <Suspense fallback={<p>Loading game…</p>}>
       {game.game && !waitingScreen && isBingo && (
         <BingoGame
           game={game.game}
@@ -1284,6 +1322,7 @@ export default function App() {
           )}
         </>
       )}
+      </Suspense>
       {game.game && !waitingScreen && (
         <footer className="player-credits">
           <span>
