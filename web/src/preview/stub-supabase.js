@@ -239,6 +239,10 @@ export const evidenceSources = () => new Promise((resolve, reject) => setTimeout
   else resolve(DEMO_SOURCES);
 }, 80));
 
+/** admin_same_pictures: two of the demo rows are the same file. */
+export const samePictures = () => Promise.resolve(
+  DEMO.slice(1, 3).map((r) => ({ row_id: r.id, picture: 'demo' })));
+
 /**
  * A tile's panel, for the evidence harness (main.jsx): one drop Dink handed in,
  * like the Woman's Bones of 2026-11-21, whose screenshot did not show them, and
@@ -660,7 +664,6 @@ export const withdrawTileSubmission = noop;
  * loaded, exactly as every other write here does, so the App smoke test still
  * tests what it says it tests.
  */
-let shotSeq = 0;
 
 export const adminChallengeEntries = () => Promise.resolve(challengeFixtures.entries);
 
@@ -680,16 +683,6 @@ export const adminChallengeWom = (_gameId, reveal = false) => Promise.resolve(
 export const challengeDeclare = (_gameId, value) => {
   if (!challengeFixtures.entry) return noop();
   challengeFixtures.entry = { ...challengeFixtures.entry, declared: value };
-  return Promise.resolve(null);
-};
-
-export const challengeAddEvidence = (_gameId, phase, url, note) => {
-  const entry = challengeFixtures.entry;
-  if (!entry) return noop();
-  challengeFixtures.entry = {
-    ...entry,
-    evidence: [...(entry.evidence ?? []), { id: `shot-${++shotSeq}`, phase, url, note }],
-  };
   return Promise.resolve(null);
 };
 

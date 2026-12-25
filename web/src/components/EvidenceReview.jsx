@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { supabase, adminRevokeEvidence, evidenceSources } from '../lib/supabase.js';
+import { supabase, adminRevokeEvidence, evidenceSources, samePictures } from '../lib/supabase.js';
 import { signedUrls } from '../lib/evidence.js';
 import { evidenceSource, withSources } from '../lib/evidenceSource.js';
+import { samePictureText, withSamePictures } from '../lib/samePictures.js';
 import { coordLabel, fromPosition } from '../lib/board.js';
 import { millionsLabel } from '../lib/millions.js';
 import { placeAtPosition } from '../lib/territory.js';
@@ -259,6 +260,8 @@ export default function EvidenceReview({ gameId, mode }) {
   const [team, setTeam] = useState('');
   const [player, setPlayer] = useState('');
   const [query, setQuery] = useState('');
+  // Only screenshots whose file was handed in more than once.
+  const [sameOnly, setSameOnly] = useState(false);
   const [page, setPage] = useState(0);
   // Which team-and-tile groups are open, by key.
   const [open, setOpen] = useState(() => new Set());
@@ -297,15 +300,18 @@ export default function EvidenceReview({ gameId, mode }) {
       // has the plugin's functions; an error is caught here so that it costs
       // the labels, not the screen.
       evidenceSources(gameId).catch((e) => ({ failed: e.message })),
+      // Which rows share one file. A failure costs the marks, nothing else.
+      samePictures(gameId).catch(() => null),
     ])
-      .then(([ev, pets, sources]) => {
+      .then(([ev, pets, sources, same]) => {
         if (cancelled) return;
         if (ev.error) { setError(ev.error.message); return; }
         // A pet list that fails to load costs the pets, not the screen.
         const petRows = pets.error ? [] : (pets.data ?? []).map(petRow);
         const failed = sources?.failed;
         setSourceNote(failed ? `Could not tell which evidence a plugin sent: ${failed}` : null);
-        setRows(withSources([...(ev.data ?? []), ...petRows], failed ? null : sources).sort(newestFirst));
+        const listed = withSources([...(ev.data ?? []), ...petRows], failed ? null : sources);
+        setRows(withSamePictures(listed, same).sort(newestFirst));
         setError(null);
       })
       .catch((e) => { if (!cancelled) setError(e.message); })
@@ -322,17 +328,22 @@ export default function EvidenceReview({ gameId, mode }) {
     [rows]
   );
 
+  const sameCount = useMemo(() => rows.filter((r) => r.same).length, [rows]);
+  // Revoking the last one takes the filter's button away; let go of it too.
+  const onlySame = sameOnly && sameCount > 0;
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
       if (team && r.team_name !== team) return false;
       if (player && r.uploaded_by_name !== player) return false;
+      if (onlySame && !r.same) return false;
       if (!q) return true;
       // The coordinate is searched as well as the name, because a dispute
       // arrives as "what did they send for H7", not as a tile's wording.
       return `${r.tile_name ?? ''} ${squareLabel(r.tile_position, mode)}`.toLowerCase().includes(q);
     });
-  }, [rows, team, player, query, mode]);
+  }, [rows, team, player, query, mode, onlySame]);
 
   /**
    * One group per team per tile, newest activity first. A tile that needs ten
@@ -363,7 +374,7 @@ export default function EvidenceReview({ gameId, mode }) {
 
   // A filter narrowing the list under a page you had scrolled to would leave
   // you on an empty page 4 of 1.
-  useEffect(() => { setPage(0); }, [team, player, query]);
+  useEffect(() => { setPage(0); }, [team, player, query, onlySame]);
 
   const pageCount = Math.max(1, Math.ceil(groups.length / PAGE));
   const shown = groups.slice(page * PAGE, page * PAGE + PAGE);
@@ -469,12 +480,17 @@ export default function EvidenceReview({ gameId, mode }) {
   if (loading) return <p className="muted">Loading evidence…</p>;
   if (!rows.length) return <p className="muted">No evidence submitted yet.</p>;
 
-  const filtering = Boolean(team || player || query.trim());
+  const filtering = Boolean(team || player || query.trim() || onlySame);
   const groupWord = `${groups.length} team tile${groups.length === 1 ? '' : 's'}`;
 
   const thumb = (r, alt) => (urls[r.storage_path]
     ? <img src={urls[r.storage_path]} alt={alt} loading="lazy" />
     : <span className="evidence-pending" />);
+
+  const sameTag = (r) => {
+    const s = samePictureText(r, (o) => squareLabel(o.tile_position, mode));
+    return s && <span className="evidence-same" title={s.title}>{s.label}</span>;
+  };
 
   const item = (r) => {
     if (r.pet) {
@@ -485,6 +501,7 @@ export default function EvidenceReview({ gameId, mode }) {
           </a>
           <div className="meta">
             <span className="evidence-filed">🐾 Pet traded for a rollback</span>
+            {sameTag(r)}
             <span className="muted">{r.uploaded_by_name} · {new Date(r.created_at).toLocaleString()}</span>
             <span className="muted">
               Never counts towards the tile. To undo it, take the rollback back on the race table.
@@ -507,10 +524,11 @@ export default function EvidenceReview({ gameId, mode }) {
               actually shows. A mis-pick is only visible as the two
               disagreeing, so this is the whole reason the screen can settle
               one. */}
-          {(filed || sent) && (
+          {(filed || sent || r.same) && (
             <div className="evidence-tags">
               {filed && <span className="evidence-filed">{filed}</span>}
               {sent && <span className="evidence-sent" title={sent.title}>{sent.label}</span>}
+              {sameTag(r)}
             </div>
           )}
           {/* What the plugin said dropped: the one line that says what a
@@ -556,10 +574,19 @@ export default function EvidenceReview({ gameId, mode }) {
           <option value="">Everyone</option>
           {players.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
+        {sameCount > 0 && (
+          <button
+            className="ghost evidence-same-filter"
+            aria-pressed={onlySame}
+            onClick={() => setSameOnly((v) => !v)}
+          >
+            Same picture ({sameCount})
+          </button>
+        )}
         {filtering && (
           <button
             className="ghost"
-            onClick={() => { setTeam(''); setPlayer(''); setQuery(''); }}
+            onClick={() => { setTeam(''); setPlayer(''); setQuery(''); setSameOnly(false); }}
           >
             Clear
           </button>
@@ -605,6 +632,9 @@ export default function EvidenceReview({ gameId, mode }) {
                         {' · latest '}{new Date(g.items[0].created_at).toLocaleString()}
                         {statusText(g.status)}
                       </span>
+                      {!expanded && g.items.some((r) => r.same) && (
+                        <span className="evidence-same">Same picture used twice</span>
+                      )}
                     </span>
                     <span className="evidence-group-toggle" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
                   </button>

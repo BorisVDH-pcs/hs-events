@@ -43,6 +43,18 @@
 --   row 7, cols 1-3   Frigate          row 10, cols 6-8   Frigate
 --   row 9, cols 1-2   Cutter           row 8,  cols 9-10  Cutter
 
+-- Puts an empty stand-in for a picture where p_path says it is, as an upload
+-- would, and answers the path: a screenshot without its file is refused
+-- (20261225130100).
+create function pg_temp.smoke_file(p_path text) returns text
+language plpgsql security definer as $$
+begin
+  insert into storage.objects (bucket_id, name) values ('evidence', p_path)
+  on conflict do nothing;
+  return p_path;
+end;
+$$;
+
 create function pg_temp.smoke_as(p_id uuid) returns void
 language plpgsql as $$
 begin
@@ -96,7 +108,7 @@ $$;
 create function pg_temp.upload(p_game uuid, p_team uuid, p_claim uuid, p_n int default 1)
 returns jsonb language plpgsql as $$
 begin
-  return add_evidence(p_claim, p_game || '/' || p_team || '/' || p_claim || '/smoke-' || p_n || '.png',
+  return add_evidence(p_claim, pg_temp.smoke_file(p_game || '/' || p_team || '/' || p_claim || '/smoke-' || p_n || '.png'),
                       null, null, null);
 end;
 $$;

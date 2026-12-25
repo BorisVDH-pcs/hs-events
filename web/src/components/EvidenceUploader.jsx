@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { uploadEvidence } from '../lib/evidence.js';
+import { ANSWER_MS, NoAnswer, mayHaveLanded, within } from '../lib/sendOnce.js';
 import { MAX_VALUE, MIN_VALUE, millionsToTenths } from '../lib/millions.js';
 import {
   completedEachSetGroupNames,
@@ -109,6 +110,8 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
   const [staged, setStaged] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // The last try got no answer, so the button offers another.
+  const [again, setAgain] = useState(false);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
   const [confirm, confirmDialog] = useConfirm();
@@ -135,6 +138,7 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
       return;
     }
     setError(null);
+    setAgain(false);
     // Each file starts unassigned rather than defaulting to the first drop.
     // A wrong default that scores is worse than a picker that waits.
     setStaged((s) => [...s, ...images.map((file) => ({ file, optionId: null, amount: '' }))]);
@@ -189,11 +193,15 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
 
     setBusy(true);
     setError(null);
+    setAgain(false);
+    // What the database has said yes to. Taken off the list as soon as this
+    // stops, for whatever reason, so another try sends only the rest.
+    const landed = new Set();
     try {
       // Sequentially: parallel uploads racing the same locked-in tile is a good way
       // sail past the required count and confuse the person doing it.
       let last = null;
-      const id = claimId ?? await ensureClaimId?.();
+      const id = claimId ?? await within(ANSWER_MS, ensureClaimId?.());
       if (!id) throw new Error('Could not open this tile for evidence.');
       for (const item of staged) {
         last = await uploadEvidence({
@@ -201,6 +209,7 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
           optionId: item.optionId,
           amount: isValue ? millionsToTenths(item.amount) : null,
         });
+        landed.add(item);
         // The database fires as soon as this submission completes the rule.
         // Anything after it belongs to a claim that is now closed and would
         // fail with "already fired" after the useful work had succeeded.
@@ -208,14 +217,20 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
       }
       setStaged([]);
       // add_evidence() fires the shot itself once the requirement is met, and
-      // says so. `completed` is what the caller falls back on if it did not.
+      // says so. Its word and not our own sum: after a try that did land
+      // without an answer, ours counts that screenshot twice.
       await onUploaded?.({
-        completed: willComplete || Boolean(last?.completed),
+        completed: Boolean(last?.completed),
         fired: Boolean(last?.fired),
         result: last?.result ?? null,
       });
     } catch (err) {
       setError(err.message);
+      setAgain(err instanceof NoAnswer);
+      if (landed.size) {
+        setStaged((s) => s.filter((item) => !landed.has(item)));
+        Promise.resolve(onUploaded?.({ completed: false, fired: false, result: null })).catch(() => {});
+      }
     } finally {
       setBusy(false);
     }
@@ -239,7 +254,7 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
           aria-invalid={bad || undefined}
           title={bad ? 'A number in millions — 0.5, 1, 12.5' : undefined}
           value={item.amount}
-          disabled={busy}
+          disabled={busy || mayHaveLanded(item.file)}
           onChange={(e) => {
             const amount = e.target.value;
             setStaged((s) => s.map((x, j) => (j === i ? { ...x, amount } : x)));
@@ -293,7 +308,7 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
     return (
       <select
         value={item.optionId ?? ''}
-        disabled={busy}
+        disabled={busy || mayHaveLanded(item.file)}
         onChange={(e) => {
           const optionId = e.target.value || null;
           setStaged((s) => s.map((x, j) => (j === i ? { ...x, optionId } : x)));
@@ -373,13 +388,17 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
             </span>
           )}
           <div className="row">
-            <button className="ghost" onClick={() => setStaged([])} disabled={busy}>
+            <button
+              className="ghost"
+              onClick={() => { setStaged([]); setError(null); setAgain(false); }}
+              disabled={busy}
+            >
               Remove
             </button>
             <button onClick={submit} disabled={busy || !allAssigned}>
               {busy
                 ? (willComplete ? verbs.busy : 'Submitting…')
-                : (willComplete ? verbs.confirm : 'Submit')}
+                : again ? 'Try again' : (willComplete ? verbs.confirm : 'Submit')}
             </button>
           </div>
           {!allAssigned && (

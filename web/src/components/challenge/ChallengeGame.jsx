@@ -155,10 +155,10 @@ export default function ChallengeGame({
   }, [shotPaths]);
 
   /**
-   * Wise Old Man, on a timer nobody set.
+   * Wise Old Man, while somebody is looking.
    *
-   * There is no scheduler on this project, so an open page is what keeps the
-   * numbers moving — the same arrangement that settles a finished bingo. Both
+   * The database asks every ten minutes by itself (event_clock); an open page
+   * asks every minute, so the figures move while somebody is looking. Both
    * halves of the pulse are rate limited server-side, so fifty open phones
    * cost one request between them, and a reply that landed is only worth a
    * reload when it actually changed something.
@@ -185,13 +185,12 @@ export default function ChallengeGame({
   }, [isActive, setup?.wom_metric, game.id, load]);
 
   /**
-   * The clock, which nothing on a server turns.
+   * The clock, from the page's side.
    *
    * An event carries a start time and an end time, and both are meant to act on
    * their own -- nobody should have to be awake on a Monday morning to let an
-   * event begin. There is no scheduler on this project, so "on its own" means
-   * whoever has the page open: the same arrangement the Wise Old Man loop above
-   * runs on, and the one that settles a finished bingo.
+   * event begin. The database looks every minute (event_clock, 20261225130000);
+   * a page that is open asks too, which makes it seconds rather than a minute.
    *
    * It is only read when there is something owed. Two cases:
    *

@@ -49,8 +49,8 @@ everybody signs up with their RuneScape name, Wise Old Man counts the hiscores,
 and a ladder ranks whoever gained the most. Some events are won on loot instead,
 where players send the figure in with a screenshot either side of it. A challenge
 takes a start time and an end time and **runs itself** — it opens when the start
-comes round and settles shortly after the end, so nobody has to be awake to let
-it begin.
+comes round and settles shortly after the end, whether or not anybody has it
+open. Bingo, Territory and Region Bingo finish at their end time the same way.
 
 ## For players
 
@@ -133,7 +133,8 @@ there are the smoke tests, `scripts/*-smoke-test.sql`: each one plays small
 games through the real functions as throwaway accounts and then rolls
 everything back. They end in an error on purpose — that error text is the
 pass/fail report, and nothing is saved. Every mode has one, and sign-ups and
-tile suggestions have their own.
+tile suggestions have their own, and `reliability-smoke-test.sql` covers the
+clock, a screenshot sent twice, names and password resets.
 
 **CI runs the database side for you.** On every pull request, and again before
 any migration is pushed to the live project, `.github/workflows/db-test.yml`

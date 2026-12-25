@@ -136,13 +136,13 @@ decide the winner. One ranking, one winner.
 A team's figure is **the sum of its members'**, which is what a clan event
 normally means and what WOM's own team competitions do.
 
-## Fetching, with no scheduler
+## Fetching
 
-There is no `pg_cron` on this project. Bingo's timer already works around that:
-nothing fires on its own, and any client calls an idempotent function when its
-countdown says to.
+Two things ask Wise Old Man for figures: an open page, every minute, and the
+database's own clock (`event_clock`, `20261225130000`), every ten minutes when
+no page has. Both call the same idempotent functions.
 
-The WOM fetch is the same idea in two phases, because `pg_net` is
+The fetch is in two phases, because `pg_net` is
 fire-and-forget and we need the reply:
 
 1. `challenge_fetch(game_id)` queues `net.http_get` and logs the request id in
@@ -157,10 +157,11 @@ a minute without a key.
 
 ## Starting and finishing on the clock
 
-`20261026150000` gives an event a start time that is acted on, and the same
-no-scheduler arrangement does the acting: `challenge_tick(game_id)` is what an
-open page calls when a countdown reaches zero. It is granted to `authenticated`
-on purpose — a browser is the only clock there is — and that is safe because it
+`20261026150000` gives an event a start time that is acted on, by
+`challenge_tick(game_id)`. pg_cron calls it every minute through `event_clock`,
+so an event nobody has open still starts and finishes; an open page calls it
+too when a countdown reaches zero, which makes it seconds. It is granted to
+`authenticated` on purpose, and that is safe because it
 reads the times on the event rather than who is asking, refuses anything the
 clock has not already earned, and takes `for update` on the games row so a
 clan's worth of phones do between them exactly what one would.
@@ -190,7 +191,8 @@ Three things the clock does differently from the button:
   standings older than fifteen minutes, and `pg_net` is fire-and-forget, so
   queueing the fetch and reading its reply are different transactions. The first
   tick after the end time reconciles what has landed and asks for fresh figures;
-  the next one, ten seconds later, settles it. An event finishes shortly after
+  the next one, ten seconds later on an open page and a minute later without
+  one, settles it. An event finishes shortly after
   its end time rather than on it, which is what the right winner costs.
 
 Both buttons stay. Start event is now "go early", End event now is "call it

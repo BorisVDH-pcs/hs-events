@@ -2350,8 +2350,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                     <CardHead
                       title="The figures"
                       lead="Read them off the hiscores again now, instead of waiting for the next pass."
-                      more={'There is no scheduler on this project, so nothing fetches on its own: an open '
-                        + 'player screen asks every minute, and this is the same ask by hand. Reading WOM is '
+                      more={'The figures are read every ten minutes, and every minute while a player has the '
+                        + 'event open. This is the same ask by hand. Reading WOM is '
                         + 'two steps — the request goes out, the reply lands a moment later — so a first press '
                         + 'that changes nothing is normal. Press it again.'}
                     />

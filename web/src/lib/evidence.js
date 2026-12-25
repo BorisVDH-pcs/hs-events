@@ -1,17 +1,20 @@
 // Evidence uploads: a screenshot proving a tile's task was done.
 //
 // Two steps, in this order: the file goes to the private `evidence` bucket,
-// then add_evidence() registers the row. Storage first because the RPC checks
-// that the path belongs to the claim — registering a row for a file that is not
-// there yet would be a lie the database cannot catch. The cost is that a failed
-// registration leaves an orphaned object; it is unreachable (nothing points at
-// it) and an organiser can sweep the bucket after the event.
+// then add_evidence() registers the row. Storage first because the RPC refuses
+// a row whose file is not there. The cost is that a failed registration leaves
+// an orphaned object; it is unreachable (nothing points at it) and an organiser
+// can sweep the bucket after the event.
+//
+// Both steps may be tried again after a lost connection without anything
+// counting twice, and both give up waiting after a while: see sendOnce.js.
 //
 // See supabase/migrations/0021_evidence.sql.
 
 import { supabase, waitingDropChoose, waitingDropOpen } from './supabase.js';
 import { uploadToImgbb } from './imgbb.js';
 import { assertWritable } from './viewOnly.js';
+import { ANSWER_MS, UPLOAD_MS, registerOnce, storeOnce, within } from './sendOnce.js';
 
 export const BUCKET = 'evidence';
 
@@ -135,7 +138,7 @@ export async function uploadEvidence({ gameId, teamId, claimId, file, optionId =
   // First: the file reaches storage and the imgbb mirror before any RPC runs.
   const { path, publicUrl } = await storeImage({ gameId, teamId, claimId, file });
 
-  const { data, error } = await supabase.rpc('add_evidence', {
+  return registerOnce(file, supabase.rpc('add_evidence', {
     p_claim_id: claimId,
     p_storage_path: path,
     p_public_url: publicUrl,
@@ -148,9 +151,7 @@ export async function uploadEvidence({ gameId, teamId, claimId, file, optionId =
     // drop list (0049). Null everywhere else, and add_evidence refuses a tile
     // that gets one it did not ask for -- or none when it did.
     p_amount: amount,
-  });
-  if (error) throw new Error(error.message);
-  return data;
+  }));
 }
 
 /**
@@ -170,13 +171,13 @@ export async function uploadEvidence({ gameId, teamId, claimId, file, optionId =
  */
 export async function handInWaitingDrop({ waitingId, tileId, optionId }) {
   assertWritable();
-  const opened = await waitingDropOpen(waitingId, tileId, optionId);
+  const opened = await within(ANSWER_MS, waitingDropOpen(waitingId, tileId, optionId));
   // Where to copy it is the database's choice, written down there, so a copy
   // that is never handed in is found and removed later (plugin_drops.sql, 6d).
   const to = opened.copy_path;
-  const { error } = await supabase.storage.from(BUCKET).copy(opened.from_path, to);
+  const { error } = await within(UPLOAD_MS, supabase.storage.from(BUCKET).copy(opened.from_path, to));
   if (error) throw new Error(error.message);
-  return waitingDropChoose(waitingId, tileId, optionId, to);
+  return within(ANSWER_MS, waitingDropChoose(waitingId, tileId, optionId, to));
 }
 
 /**
@@ -197,28 +198,13 @@ export async function handInWaitingDrop({ waitingId, tileId, optionId }) {
  * worth making for nobody to read.
  */
 export async function uploadChallengeShot({ gameId, entryId, phase, file, note = null }) {
-  assertWritable();
-  if (!file.type.startsWith('image/')) {
-    throw new Error(`${file.name || 'That file'} is not an image.`);
-  }
-
-  const blob = await downscale(file);
-  if (!blob) throw new Error('Could not read that image.');
-
-  const path = `challenge/${gameId}/${entryId}/${crypto.randomUUID()}.${extFor(blob.type)}`;
-  const { error: upErr } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, blob, { contentType: blob.type, upsert: false });
-  if (upErr) throw new Error(upErr.message);
-
-  const { data, error } = await supabase.rpc('challenge_add_shot', {
+  const { path } = await store(file, `challenge/${gameId}/${entryId}`);
+  return registerOnce(file, supabase.rpc('challenge_add_shot', {
     p_game_id: gameId,
     p_phase: phase,
     p_storage_path: path,
     p_note: note,
-  });
-  if (error) throw new Error(error.message);
-  return data;
+  }));
 }
 
 /**
@@ -229,29 +215,14 @@ export async function uploadChallengeShot({ gameId, entryId, phase, file, note =
  * buyin_send checks again before it registers one.
  */
 export async function uploadBuyinShot({ gameId, profileId, file, claimed, paidVia, note = null }) {
-  assertWritable();
-  if (!file.type.startsWith('image/')) {
-    throw new Error(`${file.name || 'That file'} is not an image.`);
-  }
-
-  const blob = await downscale(file);
-  if (!blob) throw new Error('Could not read that image.');
-
-  const path = `buyin/${gameId}/${profileId}/${crypto.randomUUID()}.${extFor(blob.type)}`;
-  const { error: upErr } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, blob, { contentType: blob.type, upsert: false });
-  if (upErr) throw new Error(upErr.message);
-
-  const { data, error } = await supabase.rpc('buyin_send', {
+  const { path } = await store(file, `buyin/${gameId}/${profileId}`);
+  return registerOnce(file, supabase.rpc('buyin_send', {
     p_game_id: gameId,
     p_claimed: claimed,
     p_paid_via: paidVia,
     p_storage_path: path,
     p_note: note,
-  });
-  if (error) throw new Error(error.message);
-  return data;
+  }));
 }
 
 /**
@@ -263,37 +234,30 @@ export async function uploadBuyinShot({ gameId, profileId, file, claimed, paidVi
  */
 export async function tradePet({ gameId, teamId, claimId, file }) {
   const { path, publicUrl } = await storeImage({ gameId, teamId, claimId, file });
-  const { data, error } = await supabase.rpc('snakes_trade_pet', {
+  return registerOnce(file, supabase.rpc('snakes_trade_pet', {
     p_claim_id: claimId,
     p_storage_path: path,
     p_public_url: publicUrl,
-  });
-  if (error) throw new Error(error.message);
-  return data;
+  }));
 }
 
 /** Shrink, store under the claim's folder and mirror one image; answers its path. */
 async function storeImage({ gameId, teamId, claimId, file }) {
+  // The mirror is a public copy for the Discord message to embed. Best effort:
+  // it never blocks the submission — see lib/imgbb.js.
+  const { path, link } = await store(file, `${gameId}/${teamId}/${claimId}`, uploadToImgbb);
+  return { path, publicUrl: link };
+}
+
+/** One picture into a folder of the bucket: checked, shrunk, stored once. */
+async function store(file, folder, mirror) {
   assertWritable();
   if (!file.type.startsWith('image/')) {
     throw new Error(`${file.name || 'That file'} is not an image.`);
   }
-
-  const blob = await downscale(file);
-  if (!blob) throw new Error('Could not read that image.');
-
-  const ext = extFor(blob.type);
-  const path = `${gameId}/${teamId}/${claimId}/${crypto.randomUUID()}.${ext}`;
-
-  const { error: upErr } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, blob, { contentType: blob.type, upsert: false });
-  if (upErr) throw new Error(upErr.message);
-
-  // Best-effort: a public mirror for the Discord message to embed. Never
-  // blocks the submission — see lib/imgbb.js.
-  const publicUrl = await uploadToImgbb(blob);
-  return { path, publicUrl };
+  return storeOnce(file, {
+    folder, bucket: supabase.storage.from(BUCKET), prepare: downscale, extFor, mirror,
+  });
 }
 
 /**

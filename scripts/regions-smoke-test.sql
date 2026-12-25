@@ -34,6 +34,18 @@
 --   3. Room to grow: far more than nine tasks in a region, the edges of the
 --      board, the random deal, and which saved boards load where.
 
+-- Puts an empty stand-in for a picture where p_path says it is, as an upload
+-- would, and answers the path: a screenshot without its file is refused
+-- (20261225130100).
+create function pg_temp.smoke_file(p_path text) returns text
+language plpgsql security definer as $$
+begin
+  insert into storage.objects (bucket_id, name) values ('evidence', p_path)
+  on conflict do nothing;
+  return p_path;
+end;
+$$;
+
 create function pg_temp.smoke_as(p_id uuid) returns void
 language plpgsql as $$
 begin
@@ -67,7 +79,7 @@ returns jsonb language plpgsql as $$
 declare c uuid;
 begin
   c := regions_open_tile(p_tile);
-  return add_evidence(c, p_game || '/' || p_team || '/' || c || '/smoke-' || gen_random_uuid() || '.png',
+  return add_evidence(c, pg_temp.smoke_file(p_game || '/' || p_team || '/' || c || '/smoke-' || gen_random_uuid() || '.png'),
                       null, null, null);
 end;
 $$;

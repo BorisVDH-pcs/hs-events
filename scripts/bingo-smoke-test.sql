@@ -25,6 +25,18 @@
 --      submissions are refused and the result is recorded as time_up.
 --   3. 3x3, one team, nobody scores -- the organiser ends it; no winner.
 
+-- Puts an empty stand-in for a picture where p_path says it is, as an upload
+-- would, and answers the path: a screenshot without its file is refused
+-- (20261225130100).
+create function pg_temp.smoke_file(p_path text) returns text
+language plpgsql security definer as $$
+begin
+  insert into storage.objects (bucket_id, name) values ('evidence', p_path)
+  on conflict do nothing;
+  return p_path;
+end;
+$$;
+
 create function pg_temp.smoke_as(p_id uuid) returns void
 language plpgsql as $$
 begin
@@ -225,14 +237,14 @@ begin
 
     v_step := 'evidence filed under another path is refused';
     begin
-      perform add_evidence(c, g1 || '/' || blue || '/' || c || '/smoke.png', null, null, null);
+      perform add_evidence(c, pg_temp.smoke_file(g1 || '/' || blue || '/' || c || '/smoke.png'), null, null, null);
       v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was accepted');
     exception when others then
       v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%does not belong%', sqlerrm);
     end;
 
     v_step := 'first of two screenshots does not complete it';
-    res := add_evidence(c, g1 || '/' || red || '/' || c || '/smoke-1.png', null, null, null);
+    res := add_evidence(c, pg_temp.smoke_file(g1 || '/' || red || '/' || c || '/smoke-1.png'), null, null, null);
     v_log := v_log || pg_temp.smoke_line(v_step,
                (res ->> 'completed')::boolean = false and (res ->> 'evidence_count')::int = 1,
                'completed=' || (res ->> 'completed') || ', count=' || (res ->> 'evidence_count'));
@@ -240,7 +252,7 @@ begin
     perform pg_temp.smoke_as(v_blue);
     v_step := 'Blue cannot add evidence to Red''s tile';
     begin
-      perform add_evidence(c, g1 || '/' || red || '/' || c || '/smoke-x.png', null, null, null);
+      perform add_evidence(c, pg_temp.smoke_file(g1 || '/' || red || '/' || c || '/smoke-x.png'), null, null, null);
       v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was accepted');
     exception when others then
       v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%other team%', sqlerrm);
@@ -248,7 +260,7 @@ begin
 
     perform pg_temp.smoke_as(v_red);
     v_step := 'second screenshot completes the tile';
-    res := add_evidence(c, g1 || '/' || red || '/' || c || '/smoke-2.png', null, null, null);
+    res := add_evidence(c, pg_temp.smoke_file(g1 || '/' || red || '/' || c || '/smoke-2.png'), null, null, null);
     select count(*) into n from game_events
      where game_id = g1 and team_id = red and type = 'tile_completed';
     v_log := v_log || pg_temp.smoke_line(v_step,
@@ -257,7 +269,7 @@ begin
 
     v_step := 'a completed tile takes nothing more';
     begin
-      perform add_evidence(c, g1 || '/' || red || '/' || c || '/smoke-3.png', null, null, null);
+      perform add_evidence(c, pg_temp.smoke_file(g1 || '/' || red || '/' || c || '/smoke-3.png'), null, null, null);
       v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was accepted');
     exception when others then
       v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%already completed%', sqlerrm);
@@ -266,7 +278,7 @@ begin
     perform pg_temp.smoke_as(v_blue);
     v_step := 'Blue works the same tile separately';
     c_blue := bingo_open_tile(t1[1]);
-    res := add_evidence(c_blue, g1 || '/' || blue || '/' || c_blue || '/smoke-1.png', null, null, null);
+    res := add_evidence(c_blue, pg_temp.smoke_file(g1 || '/' || blue || '/' || c_blue || '/smoke-1.png'), null, null, null);
     v_log := v_log || pg_temp.smoke_line(v_step,
                c_blue <> c and (res ->> 'completed')::boolean = false
                and (res ->> 'evidence_count')::int = 1,
@@ -326,7 +338,7 @@ begin
     v_step := 'Red completes the other 8 tiles';
     for k in 2 .. 9 loop
       c := bingo_open_tile(t1[k]);
-      res := add_evidence(c, g1 || '/' || red || '/' || c || '/smoke.png', null, null, null);
+      res := add_evidence(c, pg_temp.smoke_file(g1 || '/' || red || '/' || c || '/smoke.png'), null, null, null);
     end loop;
     select * into g from games where id = g1;
     v_log := v_log || pg_temp.smoke_line('a full card ends the game, Red wins',
@@ -340,7 +352,7 @@ begin
     perform pg_temp.smoke_as(v_blue);
     v_step := 'no submissions once the game is over';
     begin
-      perform add_evidence(c_blue, g1 || '/' || blue || '/' || c_blue || '/smoke-2.png', null, null, null);
+      perform add_evidence(c_blue, pg_temp.smoke_file(g1 || '/' || blue || '/' || c_blue || '/smoke-2.png'), null, null, null);
       v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was accepted');
     exception when others then
       v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%finished%', sqlerrm);
@@ -390,7 +402,7 @@ begin
     perform pg_temp.smoke_as(v_blue);
     v_step := 'Blue2 completes one tile';
     c := bingo_open_tile(t2[5]);
-    res := add_evidence(c, g2 || '/' || blue2 || '/' || c || '/smoke.png', null, null, null);
+    res := add_evidence(c, pg_temp.smoke_file(g2 || '/' || blue2 || '/' || c || '/smoke.png'), null, null, null);
     v_log := v_log || pg_temp.smoke_line(v_step, (res ->> 'completed')::boolean, null);
 
     v_step := 'settling before the deadline does nothing';

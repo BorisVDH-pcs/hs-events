@@ -78,8 +78,8 @@ for (const fn of ['waitingDropOpen', 'waitingDropChoose']) {
 
 const ev = src('../src/lib/evidence.js');
 const hand = ev.slice(ev.indexOf('export async function handInWaitingDrop'));
-const order = ['assertWritable()', 'await waitingDropOpen(', 'const to = opened.copy_path;', '.copy(opened.from_path, to)',
-  'return waitingDropChoose('];
+const order = ['assertWritable()', 'waitingDropOpen(', 'const to = opened.copy_path;', '.copy(opened.from_path, to)',
+  'waitingDropChoose('];
 const at = order.map((s) => hand.indexOf(s));
 assert.ok(at.every((i) => i >= 0) && at.every((i, k) => k === 0 || i > at[k - 1]),
   'the tile is opened, Storage copies the file as the player to where the database said, then it is handed in');

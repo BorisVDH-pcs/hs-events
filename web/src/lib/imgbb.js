@@ -10,10 +10,16 @@
 
 const KEY = import.meta.env.VITE_IMGBB_API_KEY;
 
+// Longer than imgbb ever needs, and short enough that its bad day costs the
+// player a pause rather than the submission.
+const LIMIT_MS = 12_000;
+
 /** Upload a blob to imgbb; returns its public URL, or null if unavailable. */
 export async function uploadToImgbb(blob) {
   if (!KEY || !blob) return null;
 
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), LIMIT_MS);
   try {
     const form = new FormData();
     form.append('image', blob);
@@ -21,6 +27,7 @@ export async function uploadToImgbb(blob) {
     const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(KEY)}`, {
       method: 'POST',
       body: form,
+      signal: giveUp.signal,
     });
     const body = await res.json().catch(() => null);
     if (!res.ok || !body?.data?.url) {
@@ -31,5 +38,7 @@ export async function uploadToImgbb(blob) {
   } catch (err) {
     console.warn('imgbb upload failed', err.message);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
