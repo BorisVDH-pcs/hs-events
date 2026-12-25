@@ -2,7 +2,7 @@ import { RANKINGS } from '../../lib/playerStats.js';
 import TileIcon from '../TileIcon.jsx';
 import './players.css';
 
-/* What Home's two sections and the player pages share. */
+/* What the players' list and a player's page share. */
 
 export function Totals({ of }) {
   return (

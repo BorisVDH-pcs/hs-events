@@ -131,11 +131,4 @@ export function ranked(players, by) {
   return list.map((p) => ({ ...p, rank: list.findIndex((q) => q[by] === p[by]) + 1 }));
 }
 
-/** The first `n`, and this player's own row when it is further down. */
-export function topWithMe(rows, meId, n = 5) {
-  const top = rows.slice(0, n);
-  const me = rows.find((p) => p.id === meId);
-  return me && !top.includes(me) ? [...top, me] : top;
-}
-
 export const newestFirst = (events) => [...(events ?? [])].sort((a, b) => endedTime(b) - endedTime(a));

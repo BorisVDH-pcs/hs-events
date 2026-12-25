@@ -14,7 +14,9 @@ import { Bar, Face, Medal, PlayerRows, RankTabs, ToEarn, Totals } from './parts.
  * Any signed-in player can open any other's page: it holds only results,
  * which Game history already shows to everybody.
  */
-export default function Players({ id, meId, onOpen, onHome }) {
+export default function Players({ id, meId, onOpen }) {
+  // The list has this player's own record above it.
+  const asked = id ?? meId;
   const [stats, setStats] = useState(null);
   const [failed, setFailed] = useState(false);
   const [again, setAgain] = useState(0);
@@ -23,21 +25,24 @@ export default function Players({ id, meId, onOpen, onHome }) {
   useEffect(() => {
     let live = true;
     setFailed(false);
-    playerStats(id)
-      .then((r) => { if (live) setStats({ id, ...fromServer(r) }); })
+    playerStats(asked)
+      .then((r) => { if (live) setStats({ asked, ...fromServer(r) }); })
       .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [id, again]);
+  }, [asked, again]);
 
   // The list is the same whoever was asked about; a page only its own.
-  const ready = stats && (id === null || stats.id === id);
+  const ready = stats && (id === null || stats.asked === id);
+  const mine = stats?.asked === meId && stats.player?.events.length ? stats.player : null;
+  const next = achievements(mine).left[0];
 
   return (
     <section className="home players">
-      <nav className="ps-back">
-        <button type="button" className="ghost" onClick={onHome}>‹ Home</button>
-        {id !== null && <button type="button" className="ghost" onClick={() => onOpen(null)}>All players</button>}
-      </nav>
+      {id !== null && (
+        <nav className="ps-back">
+          <button type="button" className="ghost" onClick={() => onOpen(null)}>‹ All players</button>
+        </nav>
+      )}
       {!ready && (failed ? (
         <p className="error" role="alert">
           The player stats did not load.{' '}
@@ -47,8 +52,20 @@ export default function Players({ id, meId, onOpen, onHome }) {
 
       {ready && id === null && (
         <>
+          {mine && (
+            <section aria-labelledby="record-title">
+              <div className="home-section-head">
+                <h3 id="record-title"><SectionTitle icon="award">Your record</SectionTitle></h3>
+                <button type="button" className="link" onClick={() => onOpen(meId)}>See all ›</button>
+              </div>
+              <div className="ps-card">
+                <Totals of={totals(mine)} />
+                {next && <div className="ps-earn ps-next"><ToEarn item={next} title={`Next: ${next.name}`} /></div>}
+              </div>
+            </section>
+          )}
           <div className="home-section-head">
-            <h2><SectionTitle icon="standings">Hall of fame</SectionTitle></h2>
+            <h3><SectionTitle icon="standings">Hall of fame</SectionTitle></h3>
           </div>
           <p className="muted ps-intro">Every finished event counts. Press a player to see their page.</p>
           <RankTabs by={by} onChange={setBy} />

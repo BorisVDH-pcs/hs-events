@@ -1,4 +1,4 @@
-/* Player stats: Home's record and Hall of fame, and the player pages. */
+/* Player stats: the players' list with this player's record, and a page each. */
 
 .ps-card {
   margin: 0; padding: var(--s-4); list-style: none;
@@ -89,7 +89,7 @@
 .ps-back { display: flex; gap: var(--s-2); margin-bottom: var(--s-2); }
 .players h2 { margin: 0; }
 .players .home-section-head { margin-top: var(--s-5); }
-.ps-back + .home-section-head { margin-top: 0; }
+.players > .home-section-head:first-child, .players > section:first-child .home-section-head { margin-top: 0; }
 .ps-intro { margin: 0 0 var(--s-1); }
 .ps-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: center; }
 .ps-hero .ps-face { width: 3.5rem; height: 3.5rem; border-color: var(--gold-dim); background: rgba(242, 193, 78, .14); color: var(--gold-lit); font-size: 1.5rem; }
