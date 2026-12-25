@@ -851,7 +851,7 @@ export default function App() {
             <button className="ghost console-wide" onClick={playMine}>Play my game</button>
           )}
           {/* Where the rail is not: it has Home on it. */}
-          {!consoleScreen && !home && (
+          {!consoleScreen && (!home || players) && (
             <button className="ghost player-wide player-home" onClick={goHome}>Home</button>
           )}
           {!consoleScreen && !players && (
@@ -934,14 +934,12 @@ export default function App() {
 
       {home && players && (
         <Suspense fallback={<p className="muted">Loading…</p>}>
-          <Players id={players.id} meId={uid} onOpen={openPlayers} onHome={goHome} />
+          <Players id={players.id} meId={uid} onOpen={openPlayers} />
         </Suspense>
       )}
 
       {home && !players && (
         <Home
-          meId={uid}
-          onOpenPlayer={openPlayers}
           games={myGames}
           history={history}
           onPick={switchGame}
@@ -1478,11 +1476,12 @@ export default function App() {
 
       {!consoleScreen && (
         <PlayerBar
-          on={home ? 'home' : suggesting ? null : view}
+          on={home ? (players ? 'players' : 'home') : suggesting ? null : view}
           hasGame={hasGame}
           hasViews={hasViews}
           boardLabel={isChallenge ? 'Event' : 'Board'}
           onHome={goHome}
+          onPlayers={() => openPlayers()}
           onView={openView}
         />
       )}

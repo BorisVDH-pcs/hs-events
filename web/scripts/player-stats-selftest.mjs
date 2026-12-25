@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
-  achievements, byMode, didText, fromServer, ranked, topWithMe, totals,
+  achievements, byMode, didText, fromServer, ranked, totals,
 } from '../src/lib/playerStats.js';
 
 const ev = (over) => ({ mode: 'bingo', name: 'E', team: 'Red', place: 1, of: 3, tiles: 0, ended_at: '2026-12-01T10:00Z', ...over });
@@ -47,8 +47,6 @@ assert.deepEqual(byMode(player).map((k) => [k.mode, k.played, k.won]),
 const tiles = ranked(players, 'tiles');
 assert.deepEqual(tiles.map((p) => [p.id, p.rank]), [['a', 1], ['b', 1], ['c', 3], ['d', 4]], 'level is the same rank');
 assert.deepEqual(ranked(players, 'events').map((p) => p.id), ['b', 'a', 'c', 'd']);
-assert.deepEqual(topWithMe(tiles, 'd', 2).map((p) => p.id), ['a', 'b', 'd'], 'mine joins the top when it is below it');
-assert.deepEqual(topWithMe(tiles, 'a', 2).map((p) => p.id), ['a', 'b']);
 
 assert.deepEqual(fromServer(null), { players: [], player: null }, 'signed out, or an older database');
 console.log('player stats self-test passed');
