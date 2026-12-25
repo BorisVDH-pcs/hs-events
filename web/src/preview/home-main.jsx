@@ -465,8 +465,6 @@ function Harness() {
         history={HISTORY[history]}
         onPick={(id) => window.alert(`Would open ${id}`)}
         displayName="Zezima"
-        isOrganiser
-        onConsole={() => window.alert('Would open the console')}
         onOpenAccounts={() => window.alert('Would open My accounts')}
       />
         </div>

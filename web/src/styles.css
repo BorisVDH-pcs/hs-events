@@ -6681,48 +6681,44 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   color: var(--label-2);
 }
 
-/* ---- The accounts strip ----
+/* ---- No RuneScape name saved ----
 
-   One row on a hairline, not a third section of cards. It is reference rather
-   than something to do, and it used to carry more weight on this page than any
-   of the events. */
+   A warning card under the greeting, only for a player it applies to. Tinted
+   and edged in gold so it is seen before the event below it. */
 
-.home-strip {
+.home-no-rsn {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-2) var(--s-4);
-  margin-top: var(--s-10);
-  padding-top: var(--s-5);
-  border-top: 1px solid var(--hairline);
-}
-
-.home-strip h3 { flex: none; }
-.home-strip p { margin: 0; }
-
-.home-strip-links {
-  display: inline-flex;
-  flex-wrap: wrap;
   gap: var(--s-4);
-  margin-left: auto;
+  margin: var(--s-4) 0 var(--s-8);
+  padding: var(--s-5);
+  background: rgba(242, 193, 78, .16);
+  border: 2px solid var(--gold);
+  border-radius: var(--r-xl);
 }
 
-.home-accounts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
+.home-no-rsn > svg { flex: none; color: var(--gold); }
+
+.home-no-rsn-words {
+  flex: 1 1 12rem;
+  display: grid;
+  gap: var(--s-1);
 }
 
-.rsn-chip {
-  font-family: var(--mono);
-  font-size: var(--t-footnote);
-  padding: var(--s-1) var(--s-3);
+.home-no-rsn-words strong { font-size: var(--t-title3); line-height: var(--lh-tight); }
+
+.home-no-rsn button {
+  padding: var(--s-3) var(--s-6);
+  border: none;
   border-radius: var(--r-pill);
-  background: var(--fill-2);
-  border: 1px solid transparent;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: var(--t-body);
+  font-weight: 700;
 }
 
-.rsn-chip.bad { color: var(--hit-lit); border-color: var(--hit); background: transparent; }
+.home-no-rsn button:hover { background: var(--gold-lit); }
 
 .home .error { margin-top: var(--s-4); }
 
@@ -6762,7 +6758,7 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   .home-countdown .countdown-value { font-size: var(--t-title3); }
   .home-countdown .countdown-label { font-size: .55rem; letter-spacing: .07em; }
   .home-lead-cta { width: 100%; justify-content: center; }
-  .home-strip-links { margin-left: 0; }
+  .home-no-rsn button { width: 100%; }
 }
 
 /* Reduced motion keeps the feedback and drops the movement. */

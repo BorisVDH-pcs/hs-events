@@ -202,6 +202,11 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
   assert.ok(!app.includes('GamePicker'), 'App no longer mounts the picker');
   assert.ok(!app.includes('GamePick'), 'and no longer reads or writes the stored pick');
   assert.ok(app.includes('<Home'), 'App mounts Home');
+  // Home has no links to these two any more, so the menu must keep them.
+  assert.ok(app.includes("label: 'Organiser console', onSelect: openConsole"), 'the menu opens the console');
+  assert.ok(app.includes("label: 'My accounts', onSelect:"), 'and My accounts');
+  const page = readFileSync(new URL('../src/components/Home.jsx', import.meta.url), 'utf8');
+  assert.ok(page.includes('{accounts?.length === 0 && ('), 'Home asks for a name only when none is saved');
   // The landing is unconditional. If this ever grows an `if` again it will be
   // the same invisible rule Home was built to remove.
   assert.ok(app.includes('const [home, setHome] = useState(true)'), 'home starts true');
