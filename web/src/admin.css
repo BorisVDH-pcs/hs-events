@@ -26,9 +26,15 @@
 /* Shared with the player's screens, where they are gold. */
 .admin .section-title { color: inherit; font: inherit; letter-spacing: inherit; }
 .admin .section-title svg { display: none; }
-/* Two groups inside one card are sections, and look like the side list's. */
-.admin .webhook-group .section-title { color: var(--gold); font-size: 1.125rem; font-weight: 700; }
-.admin .webhook-group .section-title svg { display: inline; }
+/* Several subjects on one page each get a heading like the side list's. */
+.admin h3 .section-title { color: var(--gold); font-size: 1.125rem; font-weight: 700; }
+.admin h3 .section-title svg { display: inline; }
+.admin .card > h3, .admin .checklist-head h3 {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  margin: 0 0 var(--s-3);
+}
+.admin .page-head h3 { margin: 0; }
+.card-count { color: var(--label-2); font-size: var(--t-footnote); font-weight: 400; }
 .page-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
   margin-bottom: var(--s-3);
@@ -113,6 +119,25 @@
 
 .console-row, .console-bar { display: none; }
 
+/* ---- an event's Overview ---- */
+
+.status-pill { vertical-align: middle; font-weight: 600; letter-spacing: 0; }
+.overview-line { margin: 0; }
+.overview-line + .row { margin-top: var(--s-3); }
+.overview-grid, .overview-side { display: grid; gap: var(--s-4); align-items: start; min-width: 0; }
+.overview-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.overview-grid .card { margin: 0; }
+/* No checklist once the event runs: the other cards take the width. */
+.overview-side:only-child { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+.start-time-editor { display: grid; gap: var(--s-2); margin: 0; }
+.start-time-editor + .start-time-editor { margin-top: var(--s-4); }
+.start-time-editor > button { justify-self: start; }
+.overview-settings .switch-row { max-width: none; margin: 0; padding: .75rem 0; }
+.overview-settings h3 + .switch-row { border-top: 0; padding-top: 0; }
+.overview-settings .switch-row:last-child { padding-bottom: 0; }
+.overview-settings .switch-label { color: var(--text); }
+.overview-settings select { flex: none; width: 6.5rem; min-width: 0; }
+
 /* ---- events ---- */
 
 .admin .game-list li { padding: 0 .3rem 0 0; gap: var(--s-1); }
@@ -132,7 +157,6 @@
   background: var(--fill); color: var(--gold); font-weight: 600; font-size: var(--t-subhead);
 }
 .game-list .game-gaps { color: var(--gold); }
-.admin .page-head + .wizard { margin-bottom: var(--s-4); background: var(--fill-3); box-shadow: none; }
 .finished-games { margin-top: var(--s-4); }
 .finished-games summary { min-height: 44px; display: flex; align-items: center; gap: var(--s-2); cursor: pointer; font-weight: 600; }
 
@@ -145,7 +169,8 @@
 }
 .more-button:hover:not(:disabled) { background: var(--fill-2); color: var(--text); filter: none; }
 .more-button:not(.cell):disabled { background: none; }
-.menu-backdrop { position: fixed; inset: 0; z-index: 41; }
+/* Over a dialog too (50): My accounts has menus in it. */
+.menu-backdrop { position: fixed; inset: 0; z-index: 55; }
 .menu-panel {
   position: absolute; top: var(--menu-top, 0); left: var(--menu-left, 0);
   display: grid; gap: 1px;
@@ -193,7 +218,17 @@
   }
 }
 
+/* ---- the board being built ---- */
+
+.tile-board.builder-board.small-card { grid-template-columns: 1.4rem repeat(var(--cols), minmax(88px, 1fr)); min-width: 0; }
+.builder-phone-tools { display: flex; gap: var(--s-2); margin: var(--s-2) 0 var(--s-3); }
+.builder-phone-tools > button:first-child { min-height: 44px; }
+.builder-phone-tools .more-button { background: var(--fill); }
+
 /* ---- teams ---- */
+
+.free-players .team-add-list label { color: var(--text); }
+.free-players .team-add-list .more-button { margin-right: .2rem; }
 
 .team-cards {
   display: grid; gap: var(--s-3); align-items: start; margin-top: var(--s-3);
@@ -229,6 +264,7 @@
 
 @media (max-width: 900px) {
   .admin-split { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding-bottom: 6rem; }
+  .overview-grid, .overview-side:only-child { grid-template-columns: minmax(0, 1fr); }
   .console-side, .console-wide { display: none; }
 
   .top.console-top { gap: var(--s-2); padding-bottom: 0; margin-bottom: var(--s-1); border-bottom: 0; }
@@ -241,7 +277,10 @@
   .console-top .event-switch-sub { font-size: var(--t-caption); }
   .console-account { width: 44px; padding: 0; background: none; color: var(--text); }
 
+  /* Positioned, so the counts' hidden words scroll with it. Without that they
+     stay where they were laid out and make the whole page wider. */
   .console-row {
+    position: relative;
     display: flex; overflow-x: auto; scrollbar-width: none;
     margin: 0 -.75rem; padding: 0 .4rem;
     border-bottom: 1px solid var(--hairline);
@@ -271,6 +310,13 @@
   .console-bar-icon { position: relative; display: grid; }
   .console-bar .console-count { position: absolute; left: 16px; top: -5px; }
 
+  /* The first step of a new event, with its Next button, on one screen. */
+  .wizard .wizard-steps { margin: var(--s-2) 0 var(--s-3); }
+  .wizard .wizard-ask { margin-bottom: var(--s-2); }
+  .wizard .pick-set { margin-bottom: 0; }
+  .wizard .pick-head { padding-block: .45rem; }
+  .wizard .wizard-foot { margin-top: var(--s-3); padding-top: var(--s-3); }
+
   .event-go { display: none; }
   /* The name on its own line, so the badges start in the same place on every row. */
   .event-name strong { flex-basis: 100%; }
@@ -287,6 +333,21 @@
   }
   .menu-title { display: block; margin: 0 0 var(--s-2); padding: 0 .75rem; font-size: var(--t-title3); font-weight: 700; }
   .menu-item { min-height: 52px; font-size: var(--t-body); }
+
+  /* The whole board fits: squeezed, not scrolled sideways. */
+  .tile-board.builder-board, .tile-board.builder-board.small-card {
+    grid-template-columns: 14px repeat(var(--cols), minmax(0, 1fr)); min-width: 0;
+  }
+  .tile-board.builder-board.snakes-path { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .builder-board .axis { font-size: .6rem; }
+  .builder-board .tile-cell { min-width: 0; padding: 3px; font-size: .5625rem; line-height: 1.15; }
+  .builder-board .tile-cell b { font-size: .5625rem; }
+  /* Past five columns a name is two letters wide, so only the picture stays.
+     The panel under the board names the square that is pressed. */
+  .builder-board.many .tile-cell { min-height: 2.6rem; align-items: center; justify-content: center; gap: 0; }
+  .builder-board.many .tile-cell > span:not(.jump-start-what),
+  .builder-board.many:not(.snakes-path) .tile-cell > b { display: none; }
+  .builder-board.many .jump-start-what { font-size: .5rem; text-align: center; }
 
   /* One list, not a stack of boxes. */
   .admin .regions-builder-list { gap: 0; border: 1px solid var(--hairline); border-radius: var(--r-lg); overflow: hidden; }

@@ -16,6 +16,6 @@ export const usePlayerView = () => useContext(PlayerViewContext);
 /** Which page holds what the guide wants to point at. */
 export function viewForTarget(targetId) {
   if (targetId === 'event-feed-section') return 'activity';
-  if (/standings|stats-panel/.test(targetId)) return 'standings';
+  if (/standings|ladder|stats-panel/.test(targetId)) return 'standings';
   return 'board';
 }

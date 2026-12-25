@@ -1,3 +1,4 @@
+import CardHead from '../CardHead.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -103,14 +104,14 @@ export default function ChallengeEntries({
 
   return (
     <section className="card challenge-entries">
-      <div className="challenge-entries-head">
-        <h2>Entrants</h2>
-        <p className="muted">
-          {entries.length} {entries.length === 1 ? 'entrant' : 'entrants'}
-          {hasDeclared && ` · ${checked} checked`}
-          {!solo && noTeam > 0 && ` · ${noTeam} with no team`}
-        </p>
-      </div>
+      <CardHead
+        title="Entries"
+        lead={[
+          `${entries.length} ${entries.length === 1 ? 'entrant' : 'entrants'}`,
+          hasDeclared && `${checked} checked`,
+          !solo && noTeam > 0 && `${noTeam} with no team`,
+        ].filter(Boolean).join(', ')}
+      />
 
       {entries.length === 0 ? (
         <p className="muted">Nobody has signed up yet.</p>

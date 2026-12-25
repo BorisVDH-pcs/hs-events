@@ -16,6 +16,7 @@ import { waitingWords } from '../../lib/site.js';
 import { announceEntry } from '../../lib/entries.js';
 import EventFeed from '../EventFeed.jsx';
 import WaitingScreen from '../WaitingScreen.jsx';
+import { SectionTitle } from '../Icon.jsx';
 import TileIcon from '../TileIcon.jsx';
 import { ProofThumb, ShotDrop } from '../ShotDrop.jsx';
 import ChallengeLadder from './ChallengeLadder.jsx';
@@ -295,7 +296,6 @@ export default function ChallengeGame({
   // once Wise Old Man has made it, and the line explaining its absence once
   // the event is running without one. While it is still open there is nothing
   // missing yet, so neither is true and the slot stays empty.
-  const womSlot = Boolean(setup?.wom_metric) && (Boolean(wom) || !isOpen);
 
   /*
    * ---- Before it starts ----
@@ -471,14 +471,10 @@ export default function ChallengeGame({
               {setup?.wom_metric && (
                 <p className="challenge-hero-metric">{metricLabel(setupMetrics(setup))}</p>
               )}
-              {/* "won on" said what the figure does without naming the thing
-                  it does it to, so the card and the panel at the bottom of the
-                  screen described the same rule in two vocabularies. Both say
-                  ranked by now. */}
               <p className="muted">
                 {setup?.solo === false ? 'Teams' : 'Everyone for themselves'}
-                {' · ranked by '}
-                {rankedLabel(setup)}
+                {/* With one figure the line above has already said it. */}
+                {setup?.wom_metric && setup?.declared_label && ` · ranked by ${rankedLabel(setup)}`}
               </p>
             </div>
 
@@ -508,7 +504,7 @@ export default function ChallengeGame({
             <p className="banner">{winner ? `${winner.name} wins.` : 'The event is over.'}</p>
           )}
 
-          {(!joined || womSlot) && (
+          {(!joined || wom) && (
             <div className="challenge-head-more">
               {/* ---- What it asks of you ----
                   Only while a player is still outside it. Once they are in,
@@ -522,21 +518,16 @@ export default function ChallengeGame({
               {!joined && (
                 <ul className="challenge-asks">
                   {setup?.wom_metric && (
-                    <li>
-                      <strong>{metricLabel(setupMetrics(setup))}</strong>
-                      <span className="muted">
-                        {' — counted off the hiscores by Wise Old Man. Nothing to send in.'}
-                      </span>
+                    <li className="muted">
+                      {setup.declared_label
+                        ? `${metricLabel(setupMetrics(setup))}: counted from the hiscores.`
+                        : 'Counted from the hiscores. Nothing to send in.'}
                     </li>
                   )}
                   {setup?.declared_label && (
-                    <li>
-                      <strong>{setup.declared_label}</strong>
-                      <span className="muted">
-                        {' — the number you give'}
-                        {setup.declared_unit === 'gp' ? ', in millions' : ''}
-                        {', with a screenshot from the start and one from the finish.'}
-                      </span>
+                    <li className="muted">
+                      {setup.declared_label}: you give the number{setup.declared_unit === 'gp' ? ', in millions' : ''},
+                      with a screenshot from the start and one from the finish.
                     </li>
                   )}
                 </ul>
@@ -555,7 +546,7 @@ export default function ChallengeGame({
                   this app styles a bare <a>, so the pair came out in the
                   browser's underlined blue in the middle of a card that is
                   otherwise all tint and fill. */}
-              {womSlot && (wom ? (
+              {wom && (
                 <a
                   className="challenge-wom-button"
                   href={womCompetitionUrl(wom)}
@@ -564,11 +555,7 @@ export default function ChallengeGame({
                 >
                   See it on Wise Old Man ↗
                 </a>
-              ) : (
-                <p className="muted challenge-wom-wait">
-                  Waiting for Wise Old Man to create the competition.
-                </p>
-              ))}
+              )}
             </div>
           )}
         </section>
@@ -578,25 +565,17 @@ export default function ChallengeGame({
             are in, this card gives way to Your event below. */}
         {(isOpen || (isActive && !joined)) && (
           <section className="card" id="challenge-signup-section">
-            <h2>{joined ? 'You are in' : 'Sign up'}</h2>
+            <div className="challenge-signup-head">
+              <h2><SectionTitle icon="clan">{joined ? 'You are in' : 'Sign up'}</SectionTitle></h2>
+              <span className="muted">{setup?.entrants ?? 0} signed up</span>
+            </div>
+            {/* The last part before they sign up rather than after: WOM
+                measures everybody from the event's own start, so a latecomer
+                is credited with the days before they joined. */}
             <p className="muted">
-              {setup?.entrants ?? 0} signed up so far.
-              {isActive
-                ? ' This one is already running, and you can still join it.'
-                : ' You can still join after it has started.'}
+              {!isActive ? 'You can also join after the start.'
+                : `Already running, and you can still join.${setup?.wom_metric ? ' The whole event counts for you.' : ''}`}
             </p>
-
-            {/* Said before they sign up rather than after: WOM measures every
-                participant from the competition's own start, so a latecomer is
-                credited with the days before they joined. Nobody should find
-                that out from the ranking. */}
-            {isActive && setup?.wom_metric && (
-              <p className="muted">
-                Your figure will cover the whole event, including the days before
-                you signed up — the hiscores are measured from when it started,
-                not from when you joined.
-              </p>
-            )}
 
             {setup?.wom_metric && (
               <>
@@ -623,7 +602,7 @@ export default function ChallengeGame({
               </>
             )}
 
-            <div className="row">
+            <div className="row challenge-signup-go">
               {!joined ? (
                 <button
                   disabled={busy || (Boolean(setup?.wom_metric) && !rsn.trim())}
@@ -659,8 +638,7 @@ export default function ChallengeGame({
           <section className="card">
             <h2>Not in this one</h2>
             <p className="muted">
-              This event is over. The ranking is below, and the next one will be
-              along.
+              This event is over. The next one will be along.
             </p>
           </section>
         )}

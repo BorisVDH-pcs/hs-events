@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import MoreMenu from './MoreMenu.jsx';
+import { SectionTitle } from './Icon.jsx';
 import TeamNameEditor from './TeamNameEditor.jsx';
 import { markerColor } from '../lib/snakes.js';
 
@@ -13,11 +14,12 @@ import { markerColor } from '../lib/snakes.js';
  *   needsCaptain  the game cannot start without one, so a team that has none
  *                 says so in the to-do colour
  *   canDelete     before the start, in the modes with any number of teams
+ *   signedUp      who signed up, by id: their sign-up can be removed here
  *   addTeam       the form that adds one, or null when teams are fixed
  */
 export default function AdminTeams({
   teams, profiles, members, needsCaptain, canDelete, busy,
-  onRenamed, onDelete, onSet, onRemove, addTeam,
+  onRenamed, onDelete, onSet, onRemove, addTeam, signedUp, onRemoveSignup,
 }) {
   const [adding, setAdding] = useState(false);
   const players = members.filter((m) => teams.some((t) => t.id === m.team_id)).length;
@@ -25,7 +27,7 @@ export default function AdminTeams({
     <section className="card">
       <header className="page-head">
         <div>
-          <h2>Teams</h2>
+          <h3><SectionTitle icon="clan">Teams</SectionTitle></h3>
           <p className="muted">
             {teams.length} team{teams.length === 1 ? '' : 's'}, {players} player{players === 1 ? '' : 's'}
           </p>
@@ -54,6 +56,8 @@ export default function AdminTeams({
             onDelete={canDelete ? () => onDelete(t) : null}
             onSet={onSet}
             onRemove={onRemove}
+            signedUp={signedUp}
+            onRemoveSignup={onRemoveSignup}
           />
         ))}
       </div>
@@ -61,7 +65,9 @@ export default function AdminTeams({
   );
 }
 
-function TeamCard({ team, roster, profiles, needsCaptain, busy, onRenamed, onDelete, onSet, onRemove }) {
+function TeamCard({
+  team, roster, profiles, needsCaptain, busy, onRenamed, onDelete, onSet, onRemove, signedUp, onRemoveSignup,
+}) {
   // Shut on a phone, where five rosters of twelve are a very long page and the
   // line under each name already answers the usual question.
   const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 900px)').matches);
@@ -118,6 +124,10 @@ function TeamCard({ team, roster, profiles, needsCaptain, busy, onRenamed, onDel
                       key: 'role',
                       label: captain ? 'Take captain away' : 'Make captain',
                       onSelect: () => onSet(team.id, m.profile_id, captain ? 'member' : 'captain'),
+                    },
+                    signedUp.has(m.profile_id) && {
+                      key: 'signup', label: 'Remove sign-up', note: 'Stays on the team',
+                      onSelect: () => onRemoveSignup(m.profile_id, name),
                     },
                     {
                       key: 'remove', label: 'Remove from team', danger: true,

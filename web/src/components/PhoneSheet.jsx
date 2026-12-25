@@ -22,16 +22,16 @@ export default function PhoneSheet({ open, label, onClose, children }) {
   return <Sheet label={label} onClose={onClose}>{children}</Sheet>;
 }
 
-/** Whether the screen is one a sheet is used on. */
-export function useNarrow() {
-  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+/** Whether the screen is one a sheet is used on, or fits another width asked for. */
+export function useNarrow(width = NARROW) {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(width).matches);
   useEffect(() => {
-    const query = window.matchMedia(NARROW);
+    const query = window.matchMedia(width);
     const onChange = () => setNarrow(query.matches);
     onChange();
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
-  }, []);
+  }, [width]);
   return narrow;
 }
 

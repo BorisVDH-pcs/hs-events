@@ -379,9 +379,9 @@ h1, h2, h3 { font-family: var(--display); }
   .wordmark > img:first-child { height: 56px; }
   .wordmark .wordmark-subtitle { width: 112px; }
   .wordmark .sub { font-size: 1.05rem; }
-  .login .wordmark > img:first-child { height: 152px; }
-  .login .wordmark .wordmark-subtitle { width: min(224px, 76vw); }
-  .login .wordmark .sub { font-size: 1.5rem; }
+  .login .wordmark > img:first-child { height: 94px; }
+  .login .wordmark .wordmark-subtitle { width: 139px; }
+  .login .wordmark .sub { font-size: 1.1rem; }
 }
 /* A gradient clipped to the glyphs is exactly the sort of low-contrast
    treatment someone asking for more contrast is asking to be spared. */
@@ -1498,6 +1498,20 @@ button.cell.pet-target:active { transform: scale(.93); transition-duration: .09s
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-sm);
 }
+/* Folded, on a phone. The board is what the screen is for. */
+.waiting-drops:has(> .waiting-drops-fold[aria-expanded='false']) { padding: 0; }
+.waiting-drops-fold {
+  display: flex; align-items: center; justify-content: space-between; gap: .7rem;
+  width: 100%; min-height: 60px; padding: 0; background: none; color: var(--text); text-align: left;
+}
+.waiting-drops-fold[aria-expanded='false'] { padding: .7rem 1rem; }
+.waiting-drops-fold[aria-expanded='true'] { min-height: 44px; margin-bottom: .5rem; }
+.waiting-drops-fold:hover:not(:disabled) { background: none; filter: none; }
+.waiting-drops-fold > span:first-child { display: grid; min-width: 0; line-height: var(--lh-snug); }
+.waiting-drops-fold strong { color: var(--gold); font-weight: 600; }
+.waiting-drops-fold .muted { font-size: .85rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.waiting-drops-go { flex: none; color: var(--gold); font-weight: 600; }
+.waiting-drops-fold[aria-expanded='false'] ~ :is(.error, .waiting-drops-done) { margin: 0 1rem .8rem; }
 .waiting-drops > h2 { color: var(--gold); margin-bottom: .3rem; }
 .waiting-drops-intro { margin: 0 0 .8rem; }
 .waiting-drops > .error { margin: 0 0 .8rem; }
@@ -1862,7 +1876,7 @@ label {
   text-transform: uppercase;
   white-space: nowrap;
   /* One width for both labels, so the event names line up under each other. */
-  min-width: 8.6em;
+  min-width: 4.4em;
   text-align: center;
   color: var(--label-2);
   border: 1px solid var(--line);
@@ -1878,13 +1892,6 @@ label {
   overflow-wrap: anywhere;
 }
 .now-running-meta { color: var(--label-2); font-size: .8125rem; }
-/* On a phone the label beside the name leaves the name three words a line;
-   above it, the name gets the full width. */
-@media (max-width: 520px) {
-  .now-running li { grid-template-columns: 1fr; row-gap: .25rem; }
-  .now-running-state { grid-row: auto; justify-self: start; min-width: 0; }
-}
-
 .login-content {
   width: min(100%, 450px);
   display: grid;
@@ -2019,6 +2026,10 @@ label {
   line-height: 1.45;
   text-align: center;
 }
+/* Under the mark where there is room, under the form on a phone. */
+@media (min-width: 521px) {
+  .login-card { order: 1; }
+}
 .login-credits { margin: -.42rem auto 0; flex-wrap: wrap; gap: .4rem .55rem; font-size: clamp(.72rem, 1.9vw, .82rem); }
 .player-credits {
   margin: 2.5rem auto .25rem;
@@ -2042,8 +2053,12 @@ label {
   .login { align-items: start; padding-top: 1.4rem; }
   .login-content { gap: 1rem; }
   .login-card { padding: 1.25rem; border-radius: var(--r-xl); }
-  .login-mode { margin-top: 1.1rem; }
+  /* The Sign in button has to be on the first screen. */
+  .login-intro p { display: none; }
   .login-intro h2 { font-size: 1.65rem; }
+  .now-running { margin-top: .7rem; }
+  .login-mode { margin-top: .9rem; }
+  .login-credits { margin-top: 0; }
 }
 @media (max-height: 760px) and (min-width: 521px) {
   .login { padding-block: 1rem; }
@@ -2269,9 +2284,8 @@ label {
  * fine for one captain and tedious for ten. The list caps its own height and
  * scrolls rather than growing the card, since a full player pool sitting
  * fully expanded is most of the page. One list for the game now, with the
- * team picked at the bottom (FreePlayerPicker), not one per team. */
-.team-add { margin-top: .7rem; }
-.team-add input[type="search"] { font-size: .875rem; }
+ * team picked at the bottom (UnplacedPlayers), not one per team. */
+.free-players input[type="search"] { font-size: .875rem; }
 .team-add-list {
   list-style: none; margin: .5rem 0 0; padding: 0;
   max-height: 11rem; overflow-y: auto;
@@ -2280,11 +2294,13 @@ label {
   background: var(--fill-3);
 }
 .team-add-list li {
+  display: flex; align-items: center; justify-content: space-between;
   border-bottom: 1px solid var(--hairline);
 }
 .team-add-list li:last-child { border-bottom: none; }
 .team-add-list li.muted { padding: .55rem .7rem; }
 .team-add-list label {
+  flex: 1; min-width: 0;
   display: flex; align-items: center; gap: .55rem;
   padding: .5rem .7rem;
   font-size: .875rem;
@@ -2297,22 +2313,20 @@ label {
   gap: .75rem; margin-top: .55rem;
 }
 .team-add-all {
+  flex: none; white-space: nowrap;
   display: flex; align-items: center; gap: .45rem;
   color: var(--label-2); font-size: .8125rem;
   cursor: pointer;
 }
 
-/* The roster's one list of players without a team (FreePlayerPicker). The
-   full width of the card, so the names flow into columns rather than one tall
-   strip. */
-.team-add.free-players { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--hairline); }
-.free-players h3 { margin: 0 0 .5rem; }
+/* Everybody without a team (UnplacedPlayers): the full width of the card, so
+   the names flow into columns rather than one tall strip. */
+.free-players .row { margin: 0 0 var(--s-3); }
 .free-players .team-add-list {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  max-height: 18rem;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  max-height: 24rem;
 }
-.free-players .team-add-list li { border-bottom: 1px solid var(--hairline); }
-.free-players .team-add-footer { flex-wrap: wrap; }
+.team-add-go { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 /* Widening the shortlist to every account. Quiet and full width under the
    list, because it is the way out of the shortlist rather than another
    thing to do with it — the Add press is the one that matters here. */
@@ -2321,7 +2335,7 @@ label {
   display: inline-flex; flex-direction: row; align-items: center; gap: .45rem;
   margin: 0; color: var(--label-2); font-size: .8125rem;
 }
-.team-add-to select { width: auto; }
+.team-add-to select { width: auto; min-width: 0; max-width: 9.5rem; }
 
 /* ---- accounts ---- */
 
@@ -3317,24 +3331,9 @@ p.challenge-delete-wom { margin: 0; }
    that satisfies it. Deliberately plain — a status list, not a dashboard. */
 /* ---- Setup checklist (Admin.jsx -> SetupChecklist) ----
 
-   The score leads now. It used to be one sentence under the list, which put
-   the single fact an organiser opens this pane for at the bottom of it. */
+   The score leads: it is the one fact an organiser opens this pane for. */
 
-.checklist { margin: var(--s-2) 0 var(--s-5); }
-
-.checklist-head { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
-
-.checklist-score {
-  margin: 0;
-  font-family: var(--display);
-  font-size: var(--t-title3);
-  line-height: var(--lh-tight);
-  letter-spacing: var(--tr-title);
-  font-variant-numeric: tabular-nums;
-  color: var(--label-2);
-}
-
-.checklist-score strong { color: var(--gold); }
+.checklist-head { margin-bottom: var(--s-4); }
 
 .checklist-bar {
   height: .375rem;
@@ -3350,8 +3349,6 @@ p.challenge-delete-wom { margin: 0; }
   background: var(--gold);
   transition: width .3s var(--ease-out);
 }
-
-.checklist-say { margin: 0; font-size: var(--t-footnote); color: var(--label-2); }
 
 .check-group { margin-bottom: var(--s-5); }
 .check-group:last-child { margin-bottom: 0; }
@@ -3370,13 +3367,11 @@ p.challenge-delete-wom { margin: 0; }
 
 .check-group ul { list-style: none; margin: 0; padding: 0; }
 
-/* minmax(0, 1fr) on the label, not a fixed 9.5rem: a long check label used to
-   be held at a width that pushed the count off the row instead of wrapping. */
 .check-group li {
   display: grid;
-  grid-template-columns: 1.1rem minmax(0, 1fr) auto auto;
-  gap: var(--s-1) var(--s-3);
-  align-items: baseline;
+  grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  align-items: center;
   padding: var(--s-2) 0;
   border-bottom: 1px solid var(--hairline);
 }
@@ -3389,7 +3384,7 @@ p.challenge-delete-wom { margin: 0; }
 .check-group li.optional .tick { color: var(--label-3); }
 
 .check-group .what   { color: var(--text); font-size: var(--t-subhead); }
-.check-group .detail { color: var(--label-2); font-variant-numeric: tabular-nums; font-size: var(--t-footnote); }
+.check-group .detail { display: block; color: var(--label-2); font-variant-numeric: tabular-nums; font-size: var(--t-footnote); }
 
 /* The line that used to say "on the Board tab" is a button that goes there. */
 .check-go {
@@ -3398,29 +3393,11 @@ p.challenge-delete-wom { margin: 0; }
   white-space: nowrap;
 }
 
-/* The fix drops to its own line under the label, so a long one does not
-   squeeze the columns and the eye still runs straight down the ticks. */
-.check-group .fix {
-  grid-column: 2 / -1;
-  color: var(--label-2);
-  font-size: var(--t-footnote);
-  line-height: var(--lh-body);
-}
-
-.check-group li.optional .fix { color: var(--label-3); }
-
 /* A gold button on an optional row would be the loudest thing on the pane
    after Open preparation, which is the one control that should be. Gold is
    for the rows that are still work. */
 .check-group li.optional .check-go { color: var(--label-2); }
 .check-group li.optional .check-go:hover:not(:disabled) { color: var(--gold); }
-
-@media (max-width: 34rem) {
-  .check-group li { grid-template-columns: 1.1rem minmax(0, 1fr); }
-  .check-group .detail,
-  .check-group .fix { grid-column: 2 / -1; }
-  .check-go { grid-column: 2 / -1; justify-self: start; }
-}
 
 /* A set inside the "?" panel: its name and how many of it are in, then its
    pieces. Only drawn when the options actually carry groups — an ungrouped
@@ -5489,6 +5466,9 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
   margin-bottom: var(--s-3);
 }
 
+.challenge-signup-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.challenge-signup-head h2 { margin: 0 0 var(--s-2); }
+.challenge-signup-head > span { font-size: var(--t-footnote); }
 .challenge-hero-text { flex: 1 1 12rem; min-width: 0; }
 .challenge-hero-text h2 {
   margin: 0;
@@ -5593,7 +5573,6 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 }
 .challenge-wom-button:hover { background: var(--fill-2); color: var(--gold-lit); }
 
-.challenge-wom-wait { font-size: .875rem; margin: 0; }
 
 /* ---- the ladder (challenge/ChallengeLadder.jsx) ----
  *
@@ -5848,12 +5827,6 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
  * behind each line with the two screenshots large enough to read a number
  * off, side by side, with the number to hold against them.
  */
-.challenge-entries-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: .4rem .9rem; flex-wrap: wrap;
-}
-.challenge-entries-head h2 { margin: 0; }
-.challenge-entries-head p { margin: 0; }
 
 /* Label over value. Shared with the Wise Old Man card (ChallengeWom). */
 .challenge-figure { display: grid; gap: .1rem; }
@@ -6128,21 +6101,39 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 
 .rsn-add { margin-top: 1rem; display: grid; gap: .5rem; }
 
+/* A name, how the hiscores know it, and what you can do to it behind three
+   dots: one row. */
+.rsn-short { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .5rem; align-items: center; }
+.rsn-short > :is(.rsn-name, p) { grid-column: 1; }
+.rsn-short > .more-button { margin-right: 4px; grid-column: 2; grid-row: 1 / span 2; }
+.rsn-short > .row { grid-column: 1 / -1; margin-top: .4rem; }
+.rsn-ok { color: var(--strike); }
+
+.account-tabs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  margin: .4rem 0 1rem; border-bottom: 1px solid var(--line);
+}
+.account-tabs button {
+  min-height: 44px; padding: 0 .3rem; border-radius: 0; margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  background: none; color: var(--label-2); font-size: var(--t-subhead);
+}
+.account-tabs button:hover { background: none; filter: none; color: var(--text); }
+.account-tabs button.on { color: var(--text); border-bottom-color: var(--gold); }
+
+/* Done stays in reach however long the list is. */
+.my-account .confirm-actions {
+  position: sticky; bottom: -1.15rem;
+  margin: 1rem -1.4rem -1.15rem; padding: .8rem 1.4rem;
+  border-top: 1px solid var(--hairline); background: var(--panel-solid);
+}
+
 /* ---- Plugin tokens (PluginTokens.jsx) ---------------------------------------
-   The foot of My Account, set off by a rule because it is about RuneLite and
-   not about names. The one-time link is the only gold-edged box on the
+   The second tab of My Account, because it is about RuneLite and not about
+   names. The one-time link is the only gold-edged box on the
    screen: it is the one thing here that must not be missed, because closing
    the dialog loses it for good. */
 
-.plugin-tokens {
-  margin-top: 1.3rem; padding-top: 1.1rem;
-  border-top: 1px solid var(--hairline);
-}
-.plugin-tokens h4 {
-  margin: 0 0 .5rem;
-  font-size: 1rem; font-weight: 600; letter-spacing: -.01em;
-  color: var(--gold);
-}
 .token-once {
   display: grid; gap: .55rem;
   margin: .9rem 0 0; padding: .8rem .9rem;

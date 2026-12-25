@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { territoryStandings } from '../../lib/supabase.js';
 import { teamInitials } from '../../lib/snakes.js';
 import { useLiveGame } from '../../hooks/useLiveGame.js';
+import CardHead from '../CardHead.jsx';
 import LiveWarning from '../LiveWarning.jsx';
 import TerritoryStandings from './TerritoryStandings.jsx';
 
@@ -38,11 +39,10 @@ export default function TerritoryAdminTrack({ game }) {
   return (
     <section className="card">
       <LiveWarning live={live} />
-      {/* TerritoryStandings carries its own "Standings" heading. */}
-      {rows.length > 0 && <TerritoryStandings rows={rows} teams={teams} />}
+      <CardHead title="Standings" lead="One point per place, plus region bonuses" />
+      {rows.length > 0 && <TerritoryStandings rows={rows} teams={teams} heading={false} />}
       {loadError && <p className="error">{loadError}</p>}
       <p className="muted">
-        One point per place held, plus the bonus for every region held whole.
         A tie goes to the team whose last capture came first.
       </p>
     </section>

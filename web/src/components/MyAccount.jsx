@@ -6,6 +6,7 @@ import {
 import {
   MAX_ACCOUNTS, MAX_RSN, accountStatus, hasRsn, rsnClean, rsnError,
 } from '../lib/accounts.js';
+import MoreMenu from './MoreMenu.jsx';
 import PluginTokens from './PluginTokens.jsx';
 
 /**
@@ -34,6 +35,8 @@ export default function MyAccount({ profileId, onClose }) {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [confirming, setConfirming] = useState(null);
+  const [tab, setTab] = useState('names');
+  const [hasTokens, setHasTokens] = useState(false);
   const inputRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -102,55 +105,68 @@ export default function MyAccount({ profileId, onClose }) {
     >
       <div className="confirm my-account" role="dialog" aria-modal="true" aria-labelledby="my-account-title">
         <h3 id="my-account-title">My accounts</h3>
-        <p className="confirm-message">
-          The RuneScape names you play under. Wise Old Man matches these exactly,
-          so they have to be spelled the way the hiscores spell them — your name
-          on this site has nothing to do with it.
-        </p>
+        {hasTokens && (
+          <div className="account-tabs" role="tablist" aria-label="My accounts">
+            {[['names', 'RuneScape names'], ['tokens', 'Plugin tokens']].map(([key, label]) => (
+              <button
+                key={key} type="button" role="tab" aria-selected={tab === key}
+                className={tab === key ? 'on' : ''} onClick={() => setTab(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
-        {error && <p className="error">{error}</p>}
-        {notice && <p className="notice">{notice}</p>}
+        <div role={hasTokens ? 'tabpanel' : undefined} aria-label="RuneScape names" hidden={tab !== 'names'}>
+          <p className="confirm-message">Spell each name exactly as the hiscores do.</p>
 
-        {accounts === null ? (
-          <p className="muted">Loading…</p>
-        ) : accounts.length === 0 ? (
-          <p className="muted">
-            No accounts yet. Add the one you play on and it will be used for every
-            event you enter.
-          </p>
-        ) : (
-          <ul className="rsn-list">
-            {accounts.map((a) => {
-              const status = accountStatus(a);
-              return (
-                <li key={a.id} className="rsn-row">
-                  <div className="rsn-name">
-                    <strong>{a.rsn}</strong>
-                    {a.is_primary && <span className="badge">main</span>}
-                    {/* Nobody can write one of these any more -- the field
-                        that did is gone, because an RSN already names the
-                        account and the main one already wears a badge. Shown
-                        where it exists so that whoever typed one before does
-                        not watch it vanish; the same line stands in the
-                        challenge sign-up picker for the same reason. */}
-                    {a.label && <span className="muted"> · {a.label}</span>}
-                  </div>
-                  <p className={status.tone === 'error' ? 'error' : 'muted'}>{status.text}</p>
-                  <div className="row">
-                    {!a.is_primary && (
-                      <button
-                        className="ghost"
-                        disabled={busy}
-                        onClick={() => run(() => setPrimaryAccount(a.id), `${a.rsn} is now your main.`)}
-                      >
-                        Make this my main
-                      </button>
-                    )}
-                    {/* Two presses, because a removed account comes off any
-                        running all-accounts event with it, and that is not
-                        something to do with one stray click. */}
-                    {confirming === a.id ? (
-                      <>
+          {error && <p className="error">{error}</p>}
+          {notice && <p className="notice">{notice}</p>}
+
+          {accounts === null ? (
+            <p className="muted">Loading…</p>
+          ) : accounts.length === 0 ? (
+            <p className="muted">
+              No accounts yet. Add the one you play on: every event you enter will use it.
+            </p>
+          ) : (
+            <ul className="rsn-list">
+              {accounts.map((a) => {
+                const status = accountStatus(a);
+                return (
+                  <li key={a.id} className="rsn-row rsn-short">
+                    <div className="rsn-name">
+                      <strong>{a.rsn}</strong>
+                      {a.is_primary && <span className="badge">main</span>}
+                      {/* Nobody can write one of these any more -- the field
+                          that did is gone, because an RSN already names the
+                          account and the main one already wears a badge. Shown
+                          where it exists so that whoever typed one before does
+                          not watch it vanish; the same line stands in the
+                          challenge sign-up picker for the same reason. */}
+                      {a.label && <span className="muted"> · {a.label}</span>}
+                    </div>
+                    <p className={status.tone === 'error' ? 'error' : 'muted'}>
+                      {status.tone === 'ok' && <span className="rsn-ok" aria-hidden="true">✓ </span>}
+                      {status.text}
+                    </p>
+                    <MoreMenu
+                      label={`More for ${a.rsn}`}
+                      title={a.rsn}
+                      disabled={busy}
+                      items={[
+                        !a.is_primary && {
+                          key: 'main', label: 'Make this my main',
+                          onSelect: () => run(() => setPrimaryAccount(a.id), `${a.rsn} is now your main.`),
+                        },
+                        { key: 'remove', label: 'Remove', danger: true, onSelect: () => setConfirming(a.id) },
+                      ]}
+                    />
+                    {/* Asked again, because a removed account comes off any
+                        running all-accounts event with it. */}
+                    {confirming === a.id && (
+                      <div className="row">
                         <button
                           className="danger"
                           disabled={busy}
@@ -164,50 +180,46 @@ export default function MyAccount({ profileId, onClose }) {
                         <button className="ghost" disabled={busy} onClick={() => setConfirming(null)}>
                           Keep it
                         </button>
-                      </>
-                    ) : (
-                      <button className="ghost" disabled={busy} onClick={() => setConfirming(a.id)}>
-                        Remove
-                      </button>
+                      </div>
                     )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-        {/* The add form. Hidden at the cap rather than left there to be
-            refused by the database a press later. */}
-        {!full ? (
-          <div className="rsn-add">
-            <label className="field-name">Add an account
-              <input
-                ref={inputRef}
-                value={rsn}
-                maxLength={MAX_RSN}
-                placeholder="Exactly as the hiscores spell it"
-                disabled={busy}
-                onChange={(e) => setRsn(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && canAdd) add(); }}
-              />
-            </label>
-            {problem && <p className="field-error">{problem}</p>}
-            {duplicate && <p className="field-error">That one is already on your list.</p>}
-            <div className="row">
-              <button disabled={!canAdd} onClick={add}>
-                {busy ? 'Saving…' : 'Add account'}
-              </button>
+          {/* The add form. Hidden at the cap rather than left there to be
+              refused by the database a press later. */}
+          {!full ? (
+            <div className="rsn-add">
+              <label className="field-name">Add an account
+                <input
+                  ref={inputRef}
+                  value={rsn}
+                  maxLength={MAX_RSN}
+                  placeholder="Exactly as the hiscores spell it"
+                  disabled={busy}
+                  onChange={(e) => setRsn(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && canAdd) add(); }}
+                />
+              </label>
+              {problem && <p className="field-error">{problem}</p>}
+              {duplicate && <p className="field-error">That one is already on your list.</p>}
+              <div className="row">
+                <button disabled={!canAdd} onClick={add}>
+                  {busy ? 'Saving…' : 'Add'}
+                </button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <p className="muted">
-            {MAX_ACCOUNTS} accounts is the limit — remove one to add another.
-          </p>
-        )}
+          ) : (
+            <p className="muted">
+              {MAX_ACCOUNTS} accounts is the limit. Remove one to add another.
+            </p>
+          )}
+        </div>
 
         {/* Renders nothing until the database has plugin tokens. */}
-        <PluginTokens />
+        <PluginTokens hidden={tab !== 'tokens'} onAvailable={setHasTokens} />
 
         <div className="confirm-actions">
           <button className="ghost" onClick={onClose} disabled={busy}>Done</button>

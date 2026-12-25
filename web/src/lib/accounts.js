@@ -77,16 +77,16 @@ export function hasRsn(accounts, name) {
  */
 export function accountStatus(account) {
   if (!account || account.wom_found === null || account.wom_found === undefined) {
-    return { tone: 'muted', text: 'Not checked yet — it will be, the first time you enter a tracked event.' };
+    return { tone: 'muted', text: 'Not checked on the hiscores yet.' };
   }
   if (account.wom_found === false) {
     return {
       tone: 'error',
-      text: 'Wise Old Man has never found this name on the hiscores. Either it is spelled '
-          + 'differently in game, or the account is too new to be ranked — either way it scores nothing.',
+      text: 'Not found on the hiscores, so it scores nothing. It is spelled '
+          + 'differently in game, or too new to be ranked.',
     };
   }
-  return { tone: 'ok', text: 'Found on the hiscores.' };
+  return { tone: 'ok', text: 'Found on the hiscores' };
 }
 
 /**
@@ -108,8 +108,7 @@ export function accountStatusShort(account) {
   if (account.wom_found === false) {
     return {
       tone: 'error',
-      text: 'Never found on the hiscores — spelled differently in game, or too new to be '
-          + 'ranked. Either way it scores nothing.',
+      text: 'Not found on the hiscores: misspelled, or too new. It scores nothing.',
     };
   }
   return { tone: 'ok', text: 'Found on the hiscores.' };

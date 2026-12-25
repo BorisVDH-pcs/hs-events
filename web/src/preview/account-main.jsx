@@ -14,6 +14,7 @@ import { createRoot } from 'react-dom/client';
 import MyAccount from '../components/MyAccount.jsx';
 import { accountFixtures, pluginTokenFixtures } from './stub-supabase.js';
 import '../styles.css';
+import '../admin.css';
 import '../seasons.css';
 import '../lib/season.js';
 

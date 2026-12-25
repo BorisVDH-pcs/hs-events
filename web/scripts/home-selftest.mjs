@@ -61,13 +61,15 @@ const openBoard = { gameId: 'f', gameName: 'Winter snakes', mode: 'snakes', stat
 //
 // Five events were running when sign-ups arrived, every one of them with a
 // roster and no sign-ups at all, and an organiser may always fill a team from
-// whoever asked in Discord. So an empty shortlist opens on the list the picker
-// always showed, rather than on nothing, and the checklist row never gates a
-// start.
+// whoever asked in Discord. So an event without sign-ups lists everybody at
+// once, one with them keeps everybody else a press away, and the checklist row
+// never gates a start.
 {
   const admin = readFileSync(new URL('../src/components/Admin.jsx', import.meta.url), 'utf8');
-  assert.ok(admin.includes('const everyone = showEveryone || shortlist.length === 0;'),
-    'an empty shortlist falls through to every free account');
+  const picker = readFileSync(new URL('../src/components/UnplacedPlayers.jsx', import.meta.url), 'utf8');
+  assert.ok(picker.includes('const everyone = widened || signups.length === 0;'),
+    'without sign-ups the list is every free account');
+  assert.ok(picker.includes('Add someone who did not sign up'), 'and with them the rest can still be added');
   assert.ok(admin.includes("key: 'signups', label: 'Sign-ups', required: false,"),
     'and the Sign-ups row is informative, never required');
 }

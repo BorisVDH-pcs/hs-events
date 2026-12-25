@@ -20,10 +20,8 @@ export function LineBonus({ game, busy, onSave }) {
       <span className="switch-label">
         Line bonus
         <span className="muted">
-          {points > 0
-            ? `A tile is one point, and every full row or column ${points} more. Most points wins.`
-            : 'Off: one point per tile, and most tiles wins. On, a full row or column scores extra.'}
-          {!open && ' Fixed once the bingo has started.'}
+          Extra points for a full row or column
+          {!open && '. Fixed once the bingo has started.'}
         </span>
       </span>
       <select value={points} disabled={busy || !open} onChange={(e) => onSave(Number(e.target.value))}>
@@ -46,9 +44,8 @@ export function GameReminders({ game, busy, hasWebhook, onSave }) {
       <span className="switch-label">
         Reminders
         <span className="muted">
-          One message before the start and one before the end, in Discord and in the activity feed.
-          Each needs its time set above.
-          {minutes != null && !hasWebhook && ' No Discord channel is set up yet, so they only reach the feed.'}
+          A message before the start and the end
+          {minutes != null && !hasWebhook && '. No Discord channel is set up yet, so it only reaches the activity feed.'}
         </span>
       </span>
       <select
