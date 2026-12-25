@@ -1510,6 +1510,12 @@ button.cell.pet-target:active { transform: scale(.93); transition-duration: .09s
 .evidence-check { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .evidence-done { justify-self: start; font-size: .78rem; font-weight: 600; }
 .evidence-groups .evidence-check-all { margin: 0 .55rem .55rem; }
+/* The thumbnail opens the sheet: a button that looks like its picture. */
+button.evidence-open {
+  flex: 0 0 auto; display: block; padding: 0; border: 0;
+  background: none; box-shadow: none; border-radius: var(--r-md);
+}
+.evidence-new { width: 100%; margin: 0 0 .8rem; color: var(--gold-lit); }
 .evidence-review .evidence-pending { display: grid; place-items: center; text-align: center; font-size: .72rem; color: var(--label-2); }
 @media (max-width: 520px) {
   .evidence-groups .evidence-review li { flex-wrap: wrap; }
@@ -6039,7 +6045,9 @@ button.ghost.review-nav-btn:hover:not(:disabled) { color: var(--text); }
 .review-shot { display: grid; gap: var(--s-2); align-content: start; min-width: 0; margin: 0; }
 .review-shot-frame {
   position: relative;
-  display: grid; place-items: center;
+  /* One row of exactly this height: an auto row grows with a picture taller
+     than the frame, and its bottom, where the chat is, was cut off. */
+  display: grid; grid-template-rows: minmax(0, 1fr); place-items: center;
   height: clamp(13rem, 40vh, 26rem);
   overflow: hidden;
   border: 1px solid var(--hairline); border-radius: var(--r-lg);
@@ -6100,6 +6108,26 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   .review-shot-frame { height: clamp(9rem, 28vh, 14rem); }
   .review-actions button { flex: 1 1 auto; min-height: 44px; }
   .review-actions-note { flex-basis: 100%; }
+}
+
+/* One screenshot from the evidence list. The picture gets the room: it is a
+   whole game window, and the drop is one line of its chat. */
+.evidence-sheet-body {
+  display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(13rem, 1fr); gap: var(--s-5);
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  align-items: start;
+}
+.evidence-sheet .review-shot-frame { height: clamp(16rem, 58vh, 40rem); }
+.evidence-sheet-facts { display: grid; gap: var(--s-2); align-content: start; font-size: var(--t-footnote); overflow-wrap: anywhere; }
+.evidence-sheet-filed { font-size: var(--t-body); color: var(--gold-lit); }
+.evidence-sheet .evidence-tags { display: flex; flex-wrap: wrap; gap: .3rem; }
+.evidence-sheet .evidence-sent {
+  padding: .1rem .45rem; border: 1px dashed var(--hairline); border-radius: var(--r-pill); color: var(--label-2);
+}
+.evidence-sheet .evidence-sent-drop { font-weight: 600; }
+@media (max-width: 680px) {
+  .evidence-sheet-body { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); }
+  .evidence-sheet .review-shot-frame { height: clamp(14rem, 46vh, 26rem); }
 }
 
 .cnew-create { margin-top: 1.3rem; align-items: center; }

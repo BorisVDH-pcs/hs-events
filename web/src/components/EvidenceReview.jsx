@@ -11,6 +11,8 @@ import { millionsLabel } from '../lib/millions.js';
 import { placeAtPosition } from '../lib/territory.js';
 import { regionAt, regionByKey } from '../lib/regions.js';
 import { useConfirm } from './ConfirmDialog.jsx';
+import { useLiveGame } from '../hooks/useLiveGame.js';
+import EvidenceSheet from './EvidenceSheet.jsx';
 
 /**
  * The organiser's read of every piece of evidence in a game.
@@ -43,6 +45,18 @@ import { useConfirm } from './ConfirmDialog.jsx';
  * So: the rows are fetched once — the metadata is small and it is what the
  * filters are built from — and only the page on screen is ever signed. Coming
  * back to a stale tab re-signs it.
+ *
+ * ---- how it keeps up ----
+ *
+ * The list was read once and never again, so "Not checked (0)" could stand
+ * over screenshots that came in after the page opened. It is read again when
+ * something happens in the game, on coming back to it and now and then
+ * (useLiveGame), at most every REFRESH_MS and only while it is on screen: the
+ * console keeps its tabs mounted, and an hour of reading a list nobody looks
+ * at is an hour of the free plan's traffic.
+ *
+ * What is new waits behind a button instead of pushing the rows down under a
+ * finger. The count of unchecked ones includes it.
  *
  * The filters are the other half of the same problem. The screen exists to
  * settle a dispute, and a dispute is about one tile; scrolling a whole event
@@ -81,6 +95,9 @@ const STRIP = 4;
  * broken image.
  */
 const RESIGN_AFTER_MS = 45 * 60 * 1000;
+
+/** The list is read again at most this often, however much happens. */
+const REFRESH_MS = 20 * 1000;
 
 /**
  * What a submission was filed as — the half of the row that a mis-pick is
@@ -253,7 +270,19 @@ function statusText(status) {
 }
 
 export default function EvidenceReview({ gameId, mode }) {
-  const [rows, setRows] = useState([]);
+  // Everything the database lists, and the ids of the part that is on screen.
+  // The difference is what came in since: see "how it keeps up" above.
+  const [latest, setLatest] = useState([]);
+  const [seen, setSeen] = useState(null);
+  const rows = useMemo(
+    () => (seen ? latest.filter((r) => seen.has(r.id)) : latest),
+    [latest, seen],
+  );
+  const freshCount = latest.length - rows.length;
+  const showNew = () => setSeen(new Set(latest.map((r) => r.id)));
+  // The screenshot open in the sheet: { ids, at }, a walk fixed when it opens
+  // so that checking one does not shuffle the rest.
+  const [walk, setWalk] = useState(null);
   const [urls, setUrls] = useState({});
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -282,21 +311,27 @@ export default function EvidenceReview({ gameId, mode }) {
   // screen. A revoke that is refused must not take the list with it — the
   // organiser is mid-dispute and still needs to see the evidence.
   const [actionError, setActionError] = useState(null);
+  // The pictures' own, so that one arriving does not wipe a refused revoke.
+  const [signError, setSignError] = useState(null);
   // Set when the database could not say which evidence a plugin sent. The
   // rows still load; they just cannot be told apart, and the screen says so
   // rather than pass plugin evidence off as uploads.
   const [sourceNote, setSourceNote] = useState(null);
 
-  const mintedAt = useRef(0);
-  // Bumped per signing run, so a slow reply for a page already left cannot
-  // paint its URLs over the page now on screen.
-  const signSeq = useRef(0);
+  // When each path's URL was made. One still good is never made again: a new
+  // URL for the same file is a second download of it.
+  const mintedAt = useRef(new Map());
 
-  useEffect(() => {
-    if (!gameId) { setRows([]); return undefined; }
-    let cancelled = false;
-    setLoading(true);
-    Promise.all([
+  const rootRef = useRef(null);
+  const loadSeq = useRef(0);
+  const loadedAt = useRef(0);
+  const waiting = useRef(null);
+
+  const load = useCallback((first) => {
+    const seq = ++loadSeq.current;
+    loadedAt.current = Date.now();
+    if (first) setLoading(true);
+    return Promise.all([
       supabase.rpc('admin_list_evidence', { p_game_id: gameId }),
       mode === 'snakes'
         ? supabase.rpc('admin_list_pet_trades', { p_game_id: gameId })
@@ -309,27 +344,71 @@ export default function EvidenceReview({ gameId, mode }) {
       samePictures(gameId).catch(() => null),
     ])
       .then(([ev, pets, sources, same]) => {
-        if (cancelled) return;
-        if (ev.error) { setError(ev.error.message); return; }
+        if (seq !== loadSeq.current) return;
+        // A list already on screen stays when reading it again fails.
+        if (ev.error) { if (first) setError(ev.error.message); return; }
         // A pet list that fails to load costs the pets, not the screen.
         const petRows = pets.error ? [] : (pets.data ?? []).map(petRow);
         const failed = sources?.failed;
         setSourceNote(failed ? `Could not tell which evidence a plugin sent: ${failed}` : null);
         const listed = withSources([...(ev.data ?? []), ...petRows], failed ? null : sources);
-        setRows(withSamePictures(listed, same).sort(newestFirst));
+        const next = withSamePictures(listed, same).sort(newestFirst);
+        setLatest(next);
+        // Nothing on screen to disturb: show it all.
+        setSeen((s) => (first || !s || !next.some((r) => s.has(r.id))
+          ? new Set(next.map((r) => r.id)) : s));
         setError(null);
       })
-      .catch((e) => { if (!cancelled) setError(e.message); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [gameId, mode, tick]);
+      .catch((e) => { if (first && seq === loadSeq.current) setError(e.message); })
+      .finally(() => { if (first && seq === loadSeq.current) setLoading(false); });
+  }, [gameId, mode]);
+
+  useEffect(() => {
+    setLatest([]);
+    setSeen(null);
+    setWalk(null);
+    if (!gameId) return undefined;
+    load(true);
+    return () => {
+      loadSeq.current += 1;
+      window.clearTimeout(waiting.current);
+      waiting.current = null;
+    };
+  }, [gameId, load]);
+
+  // After a revoke: the row is gone, and what is on screen stays where it was.
+  useEffect(() => { if (tick) load(false); }, [tick, load]);
+
+  const refresh = useCallback(() => {
+    // Hidden with its tab, or the whole page is. Being shown asks again.
+    if (document.hidden || !rootRef.current?.offsetParent || waiting.current) return;
+    const due = loadedAt.current + REFRESH_MS - Date.now();
+    if (due <= 0) { load(false); return; }
+    waiting.current = window.setTimeout(() => { waiting.current = null; refresh(); }, due);
+  }, [load]);
+  useLiveGame(gameId, refresh);
+  useEffect(() => {
+    if (!rootRef.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) refresh();
+    });
+    watch.observe(rootRef.current);
+    return () => watch.disconnect();
+  }, [refresh]);
 
   // Asked again now and then: the point of the mark is what the OTHER host has
   // already looked at. A failed read keeps what was there.
+  // An answer that was asked for before the last mark was saved does not know
+  // of it, and would undo it on screen: only the newest look counts, and none
+  // while a mark is on its way.
+  const marking = useRef(0);
+  const checksSeq = useRef(0);
   const loadChecks = useCallback(async () => {
     if (!gameId) return;
+    const seq = ++checksSeq.current;
     try {
       const list = await evidenceChecks(gameId);
+      if (seq !== checksSeq.current || marking.current > 0) return;
       setChecks(list && Object.fromEntries(list.map((c) => [c.row_id, { by: c.checked_by_name, at: c.checked_at }])));
     } catch { /* the next look */ }
   }, [gameId]);
@@ -341,11 +420,25 @@ export default function EvidenceReview({ gameId, mode }) {
   }, [loadChecks]);
 
   const check = useCallback(async (ids, on) => {
+    // At once on screen, so a walk through a hundred does not wait for each.
+    // loadChecks puts right whatever did not take.
+    setChecks((c) => {
+      if (!c) return c;
+      const next = { ...c };
+      for (const id of ids) {
+        if (on) next[id] = { by: 'you', at: new Date().toISOString() }; else delete next[id];
+      }
+      return next;
+    });
+    marking.current += 1;
+    checksSeq.current += 1;
     try {
       await adminCheckEvidence(gameId, ids, on);
       setActionError(null);
     } catch (e) {
       setActionError(e.message);
+    } finally {
+      marking.current -= 1;
     }
     await loadChecks();
   }, [gameId, loadChecks]);
@@ -363,22 +456,24 @@ export default function EvidenceReview({ gameId, mode }) {
   // Revoking the last one takes the filter's button away; let go of it too.
   const onlySame = sameOnly && sameCount > 0;
 
-  const todoCount = useMemo(() => (checks ? rows.filter((r) => !checks[r.id]).length : 0), [rows, checks]);
+  // Over everything, also what waits behind the button: "0" has to mean none.
+  const todoCount = useMemo(() => (checks ? latest.filter((r) => !checks[r.id]).length : 0), [latest, checks]);
   const onlyTodo = todoOnly && checks !== null;
 
-  const filtered = useMemo(() => {
+  const matches = useCallback((r) => {
     const q = query.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (team && r.team_name !== team) return false;
-      if (player && r.uploaded_by_name !== player) return false;
-      if (onlySame && !r.same) return false;
-      if (onlyTodo && checks[r.id]) return false;
-      if (!q) return true;
-      // The coordinate is searched as well as the name, because a dispute
-      // arrives as "what did they send for H7", not as a tile's wording.
-      return `${r.tile_name ?? ''} ${squareLabel(r.tile_position, mode)}`.toLowerCase().includes(q);
-    });
-  }, [rows, team, player, query, mode, onlySame, onlyTodo, checks]);
+    if (team && r.team_name !== team) return false;
+    if (player && r.uploaded_by_name !== player) return false;
+    if (onlySame && !r.same) return false;
+    if (!q) return true;
+    // The coordinate is searched as well as the name, because a dispute
+    // arrives as "what did they send for H7", not as a tile's wording.
+    return `${r.tile_name ?? ''} ${squareLabel(r.tile_position, mode)}`.toLowerCase().includes(q);
+  }, [team, player, query, mode, onlySame]);
+  const filtered = useMemo(
+    () => rows.filter((r) => matches(r) && !(onlyTodo && checks[r.id])),
+    [rows, matches, onlyTodo, checks],
+  );
 
   /**
    * One group per team per tile, newest activity first. A tile that needs ten
@@ -424,22 +519,30 @@ export default function EvidenceReview({ gameId, mode }) {
   // The identity of what is on screen -- a closed group's strip, an open
   // group's every screenshot -- as a plain string so the effect below re-runs
   // on a genuine change rather than on every render.
-  const pageKey = shown
-    .flatMap((g) => (isOpen(g) ? g.items : g.items.slice(0, STRIP)))
-    .map((r) => r.storage_path)
-    .join('\n');
+  const byId = useMemo(() => new Map(latest.map((r) => [r.id, r])), [latest]);
+  const current = walk ? byId.get(walk.ids[walk.at]) ?? null : null;
+  const pageKey = [
+    ...shown.flatMap((g) => (isOpen(g) ? g.items : g.items.slice(0, STRIP))),
+    // The one in the sheet and the one after it, wherever in the list they are.
+    ...(walk ? walk.ids.slice(walk.at, walk.at + 2).map((id) => byId.get(id)).filter(Boolean) : []),
+  ].map((r) => r.storage_path).join('\n');
 
   const sign = useCallback(async (paths) => {
-    if (!paths.length) { setUrls({}); return; }
-    const seq = ++signSeq.current;
+    const now = Date.now();
+    const need = [...new Set(paths)]
+      .filter((p) => now - (mintedAt.current.get(p) ?? -Infinity) >= RESIGN_AFTER_MS);
+    if (!need.length) return;
+    // Noted before the answer, so that a second look meanwhile asks for no
+    // second URL.
+    for (const p of need) mintedAt.current.set(p, now);
     try {
-      const map = await signedUrls(paths);
-      if (seq !== signSeq.current) return;
-      setUrls(map);
-      mintedAt.current = Date.now();
-      setError(null);
+      const map = await signedUrls(need);
+      // No URL for a path is an answer too: null, a picture nobody can open.
+      setUrls((u) => ({ ...u, ...Object.fromEntries(need.map((p) => [p, map[p] ?? null])) }));
+      setSignError(null);
     } catch (e) {
-      if (seq === signSeq.current) setError(e.message);
+      for (const p of need) mintedAt.current.delete(p);
+      setSignError(e.message);
     }
   }, []);
 
@@ -454,7 +557,6 @@ export default function EvidenceReview({ gameId, mode }) {
     if (!pageKey) return undefined;
     const recheck = () => {
       if (document.hidden) return;
-      if (Date.now() - mintedAt.current < RESIGN_AFTER_MS) return;
       sign(pageKey.split('\n'));
     };
     window.addEventListener('focus', recheck);
@@ -499,21 +601,49 @@ export default function EvidenceReview({ gameId, mode }) {
           danger: true,
         },
       );
-      if (!ok) return;
+      if (!ok) return false;
 
       await adminRevokeEvidence(r.id, false);
       setTick((t) => t + 1);
       setActionError(null);
+      return true;
     } catch (e) {
       setActionError(e.message);
+      return false;
     } finally {
       setBusy(null);
     }
   }, [confirm, mode]);
 
-  if (error) return <p className="error">{error}</p>;
-  if (loading) return <p className="muted">Loading evidence…</p>;
-  if (!rows.length) return <p className="muted">No evidence submitted yet.</p>;
+  // The sheet's walk goes on past rows that were revoked meanwhile.
+  const step = (from, dir, wanted = () => true) => {
+    for (let at = from + dir; walk && at >= 0 && at < walk.ids.length; at += dir) {
+      const r = byId.get(walk.ids[at]);
+      if (r && wanted(r)) return at;
+    }
+    return null;
+  };
+  const go = (at) => (at === null ? null : () => setWalk((w) => w && { ...w, at }));
+  const open1 = (r) => {
+    const ids = groups.flatMap((g) => g.items).map((x) => x.id);
+    setWalk({ ids, at: ids.indexOf(r.id) });
+  };
+  // What "Check one by one" walks through, oldest first: a queue, not a feed.
+  const todo = checks ? latest.filter((r) => matches(r) && !checks[r.id]).reverse() : [];
+  const checkAll = () => {
+    showNew();
+    setWalk({ ids: todo.map((r) => r.id), at: 0 });
+  };
+
+  // The wrapper is always there: it is how `refresh` knows it is on screen.
+  if (error || loading || !latest.length) {
+    return (
+      <div ref={rootRef}>
+        {error ? <p className="error">{error}</p>
+          : <p className="muted">{loading ? 'Loading evidence…' : 'No evidence submitted yet.'}</p>}
+      </div>
+    );
+  }
 
   const filtering = Boolean(team || player || query.trim() || onlySame || onlyTodo);
   const groupWord = `${groups.length} team tile${groups.length === 1 ? '' : 's'}`;
@@ -549,9 +679,9 @@ export default function EvidenceReview({ gameId, mode }) {
     if (r.pet) {
       return (
         <li key={r.id} className="evidence-pet">
-          <a href={urls[r.storage_path]} target="_blank" rel="noreferrer">
+          <button type="button" className="evidence-open" onClick={() => open1(r)}>
             {thumb(r, `Pet traded by ${r.uploaded_by_name} on ${r.tile_name}`)}
-          </a>
+          </button>
           <div className="meta">
             <span className="evidence-filed">🐾 Pet traded for a rollback</span>
             {sameTag(r)}
@@ -570,9 +700,9 @@ export default function EvidenceReview({ gameId, mode }) {
     const sent = evidenceSource(r);
     return (
       <li key={r.id}>
-        <a href={urls[r.storage_path]} target="_blank" rel="noreferrer">
+        <button type="button" className="evidence-open" onClick={() => open1(r)}>
           {thumb(r, `Submitted by ${r.uploaded_by_name} for ${r.tile_name}`)}
-        </a>
+        </button>
         <div className="meta">
           {/* The drop it was filed as, beside the picture of the drop it
               actually shows. A mis-pick is only visible as the two
@@ -606,10 +736,62 @@ export default function EvidenceReview({ gameId, mode }) {
     );
   };
 
+  const sheet = () => {
+    const r = current;
+    const sent = r.pet ? null : evidenceSource(r);
+    // The next one nobody has looked at, or else one that was passed over.
+    const unchecked = (x) => x.id !== r.id && !checks?.[x.id];
+    const nextTodo = step(walk.at, 1, unchecked) ?? step(-1, 1, unchecked);
+    const nextAt = step(walk.at, 1);
+    return (
+      <EvidenceSheet
+        title={r.tile_name}
+        sub={`${squareLabel(r.tile_position, mode)} · ${r.team_name}`}
+        href={urls[r.storage_path]}
+        alt={`Submitted by ${r.uploaded_by_name} for ${r.tile_name}`}
+        filed={r.pet ? '🐾 Pet traded for a rollback' : submissionLabel(r)}
+        tags={(sent || r.same) && (
+          <div className="evidence-tags">
+            {sent && <span className="evidence-sent" title={sent.title}>{sent.label}</span>}
+            {sameTag(r)}
+          </div>
+        )}
+        meta={(
+          <>
+            {sent?.drop && <span className="evidence-sent-drop">{sent.drop}</span>}
+            <span className="muted">{r.uploaded_by_name} · {new Date(r.created_at).toLocaleString()}</span>
+            {sent?.lines.map((line) => <span key={line} className="muted">{line}</span>)}
+          </>
+        )}
+        checked={checks ? Boolean(checks[r.id]) : null}
+        checkedBy={checks?.[r.id]?.by}
+        busy={busy !== null}
+        error={actionError}
+        position={`${walk.at + 1} of ${walk.ids.length}`}
+        onPrev={go(step(walk.at, -1))}
+        onNext={go(nextAt)}
+        nextHref={nextAt === null ? null : urls[byId.get(walk.ids[nextAt]).storage_path]}
+        last={nextTodo === null}
+        onCheck={(on) => check([r.id], on)}
+        onCheckNext={() => {
+          check([r.id], true);
+          setWalk((w) => (nextTodo === null ? null : { ...w, at: nextTodo }));
+        }}
+        onRevoke={r.pet ? null : async () => {
+          const at = nextAt ?? step(walk.at, -1);
+          if (await revoke(r)) setWalk((w) => (w && at !== null ? { ...w, at } : null));
+        }}
+        onClose={() => setWalk(null)}
+      />
+    );
+  };
+
   return (
-    <>
+    <div ref={rootRef}>
+      {/* Before the dialog, so that a question asked from it lies on top. */}
+      {current && sheet()}
       {confirmDialog}
-      {actionError && <p className="error">{actionError}</p>}
+      {(actionError ?? signError) && <p className="error">{actionError ?? signError}</p>}
       {sourceNote && <p className="muted">{sourceNote}</p>}
 
       <div className="evidence-filters">
@@ -639,9 +821,16 @@ export default function EvidenceReview({ gameId, mode }) {
           </button>
         )}
         {checks && (
-          <button className="ghost evidence-same-filter" aria-pressed={onlyTodo} onClick={() => setTodoOnly((v) => !v)}>
+          <button
+            className="ghost evidence-same-filter"
+            aria-pressed={onlyTodo}
+            onClick={() => { showNew(); setTodoOnly((v) => !v); }}
+          >
             Not checked ({todoCount})
           </button>
+        )}
+        {todo.length > 0 && (
+          <button className="evidence-walk" onClick={checkAll}>Check one by one</button>
         )}
         {filtering && (
           <button
@@ -657,6 +846,12 @@ export default function EvidenceReview({ gameId, mode }) {
             : `${rows.length} submitted · ${groupWord}`}
         </span>
       </div>
+
+      {freshCount > 0 && (
+        <button className="ghost evidence-new" onClick={() => { showNew(); setPage(0); }}>
+          Show {freshCount} new screenshot{freshCount === 1 ? '' : 's'}
+        </button>
+      )}
 
       {groups.length === 0 ? (
         <p className="muted">Nothing matches that.</p>
@@ -732,6 +927,6 @@ export default function EvidenceReview({ gameId, mode }) {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
