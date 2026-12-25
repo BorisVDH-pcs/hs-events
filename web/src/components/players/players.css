@@ -59,11 +59,6 @@
 .ps-kind { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
 .ps-kind .ps-bar { grid-column: 1 / -1; }
 
-.ps-face {
-  flex: none; display: grid; place-items: center; width: 2.15rem; height: 2.15rem;
-  border: 1px solid var(--hairline); border-radius: 50%; background: var(--fill-2);
-  font-size: var(--t-subhead); font-weight: 700;
-}
 /* Names wrap here, and the whole step is the button. */
 .players .podium { margin-top: var(--s-3); }
 .players .podium-spot { position: relative; }
@@ -102,15 +97,14 @@
 .players .home-section-head { margin-top: var(--s-5); }
 .players > .home-section-head:first-child, .players > section:first-child .home-section-head { margin-top: 0; }
 .ps-intro { margin: 0 0 var(--s-1); }
-.ps-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: center; }
-.ps-hero .ps-face { width: 3.5rem; height: 3.5rem; border-color: var(--gold-dim); background: rgba(242, 193, 78, .14); color: var(--gold-lit); font-size: 1.5rem; }
+.ps-hero { display: grid; gap: var(--s-3); align-items: center; }
 .ps-who h2 { font-size: var(--t-title1); letter-spacing: var(--tr-title); line-height: var(--lh-snug); color: var(--text); overflow-wrap: anywhere; }
 .ps-who span { color: var(--label-2); font-size: var(--t-footnote); }
-.ps-hero .ps-totals { grid-column: 1 / -1; padding-top: var(--s-3); border-top: 1px solid var(--hairline); }
+.ps-hero .ps-totals { padding-top: var(--s-3); border-top: 1px solid var(--hairline); }
 
 @media (min-width: 900px) {
-  .ps-hero { grid-template-columns: auto minmax(0, 1fr) minmax(0, 32rem); padding: var(--s-5); }
-  .ps-hero .ps-totals { grid-column: auto; padding: 0; border: 0; }
+  .ps-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); padding: var(--s-5); }
+  .ps-hero .ps-totals { padding: 0; border: 0; }
   .ps-hero .ps-totals dd { font-size: 2rem; }
   .ps-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
 }
