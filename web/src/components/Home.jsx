@@ -43,8 +43,8 @@ const GameHistory = part(() => import('./GameHistory.jsx'));
  * which is what a landing screen is for.
  */
 export default function Home({
-  games, history, onPick, onSpectate, displayName, isOrganiser, onConsole, onOpenAccounts,
-  onRefresh = null,
+  games, history, onPick, onSpectate, displayName, onOpenAccounts,
+  accountsOpen = false, onRefresh = null,
 }) {
   const { mine, open } = groupGames(games);
   const { current, finished } = splitFinished(mine);
@@ -68,11 +68,17 @@ export default function Home({
     standings: [],
   }));
 
+  // Read again when My accounts closes, so the prompt below goes away once a
+  // name is saved. A failed read keeps what was there: not knowing is not the
+  // same as having no names, and must not ask somebody for one they saved.
   useEffect(() => {
+    if (accountsOpen) return undefined;
+    let live = true;
     myAccounts()
-      .then((rows) => setAccounts(rows ?? []))
-      .catch(() => setAccounts([]));
-  }, []);
+      .then((rows) => { if (live) setAccounts(rows ?? []); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [accountsOpen]);
 
   // Events this player is in and still owes a buy-in for (20261207180000).
   // A mark on the card, nothing more: the game's own screen says how to pay.
@@ -131,6 +137,16 @@ export default function Home({
       <h2 className="home-greeting">
         {displayName ? `Hello, ${displayName}` : 'Hello'}
       </h2>
+
+      {/* Only for somebody with no name saved, and at the top, because it is
+          something to do. Everybody else reaches My accounts, and organisers
+          the console, from the menu behind the person icon. */}
+      {accounts?.length === 0 && (
+        <p className="home-no-rsn">
+          No RuneScape name saved yet. Events scored from the hiscores need one.{' '}
+          <button className="link" onClick={onOpenAccounts}>Add a RuneScape name</button>
+        </p>
+      )}
 
       {/* ---- The lead ---- */}
 
@@ -195,43 +211,6 @@ export default function Home({
 
       <Suspense fallback={null}><GameHistory games={past} onPick={onPick} onSpectate={onSpectate} /></Suspense>
 
-      {/* ---- Your accounts ----
-          A strip on a hairline rather than a third section of cards. It is
-          reference, not something to do, and it used to carry more weight on
-          this page than any of the events -- which on a screen whose whole
-          subject is events is the wrong way round. The real editing is behind
-          the same dialog the challenge sign-up field opens: two ways in, one
-          screen. */}
-
-      <div className="home-strip">
-        <h3><SectionTitle icon="account">Your accounts</SectionTitle></h3>
-        {accounts === null ? (
-          <p className="muted">Loading…</p>
-        ) : accounts.length === 0 ? (
-          <p className="muted">
-            No RuneScape names saved — events scored from the hiscores need one.
-          </p>
-        ) : (
-          <p className="home-accounts">
-            {accounts.map((a) => (
-              <span key={a.id} className={a.wom_found === false ? 'rsn-chip bad' : 'rsn-chip'}>
-                {a.rsn}{a.is_primary ? ' ★' : ''}
-              </span>
-            ))}
-          </p>
-        )}
-        <span className="home-strip-links">
-          <button className="link" onClick={onOpenAccounts}>
-            {accounts?.length ? 'Edit my accounts' : 'Add a RuneScape name'}
-          </button>
-          {/* The rail carries this too, but only above 1400px. Below that
-              width Home is the only way to the console, so it stays. */}
-          {isOrganiser && (
-            <button className="link" onClick={onConsole}>Organiser console</button>
-          )}
-        </span>
-      </div>
-
       {/* Said here because Home is where somebody will actually see it: a name
           WOM never found scores nothing, and the only clue otherwise is a
           ladder entry stuck on zero. */}
@@ -239,7 +218,7 @@ export default function Home({
         <p className="error">
           {broken.length === 1
             ? `Wise Old Man has never found ${broken[0].rsn} on the hiscores, so it scores nothing.`
-            : `Wise Old Man has never found ${broken.length} of these on the hiscores, so they score nothing.`}
+            : `Wise Old Man has never found ${broken.map((a) => a.rsn).join(', ')} on the hiscores, so they score nothing.`}
         </p>
       )}
     </section>

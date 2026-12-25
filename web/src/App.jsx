@@ -919,11 +919,8 @@ export default function App() {
           onPick={switchGame}
           onSpectate={spectate}
           displayName={displayName}
-          isOrganiser={isOrganiser}
-          // The console is the screen Home replaced for an organiser, so it
-          // needs a way back that is not a game card.
-          onConsole={openConsole}
           onOpenAccounts={() => setAccountsOpen(true)}
+          accountsOpen={Boolean(accountsOpen)}
           onRefresh={refreshHome}
         />
       )}
