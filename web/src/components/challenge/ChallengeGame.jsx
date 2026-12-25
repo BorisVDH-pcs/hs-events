@@ -8,7 +8,7 @@ import {
 import { signedUrls, uploadChallengeShot } from '../../lib/evidence.js';
 import {
   CLOCK_TICK_MS, MAX_EVIDENCE, WOM_PULSE_MS,
-  figureLabel, figureToStored, metricIcon, metricInitials, metricLabel,
+  closesAt, figureLabel, figureToStored, metricIcon, metricInitials, metricLabel,
   rankedLabel, setupMetrics, storedToInput, womCompetitionUrl, womLabel,
 } from '../../lib/challenge.js';
 import { useCountdown, pad } from '../../lib/countdown.js';
@@ -78,6 +78,14 @@ export default function ChallengeGame({
   // the end. One clock either way, because only one of them is ever next.
   const waitingFor = isOpen ? game.starts_at : isActive ? game.ends_at : null;
   const left = useCountdown(waitingFor);
+  // A loot event takes the final number and the finishing screenshot for a
+  // little longer than it runs, because both are of the loot at the end.
+  const closeTime = isActive ? closesAt(game.ends_at, setup?.ranked_by) : null;
+  const closing = useCountdown(closeTime);
+  const timeUp = isActive && left.set && left.started;
+  const handingIn = timeUp && !closing.started;
+  // Nothing more can be sent in, whether or not the event has settled yet.
+  const closed = isFinished || (timeUp && closing.started);
 
   const load = useCallback(async () => {
     try {
@@ -210,7 +218,7 @@ export default function ChallengeGame({
    * is not worth a reload.
    */
   const ticking = useRef(false);
-  const overdue = (isOpen || isActive) && left.set && left.started;
+  const overdue = (isOpen && left.set && left.started) || (timeUp && closing.started);
   const noCompetition = isActive && Boolean(setup?.wom_metric) && !wom;
   useEffect(() => {
     if (!overdue && !noCompetition) return undefined;
@@ -279,7 +287,8 @@ export default function ChallengeGame({
   if (loading) return <p>Loading the event…</p>;
 
   const myTeam = teams.find((t) => t.id === mine?.team_id) ?? null;
-  const winner = isFinished ? standings.find((s) => s.place === 1) : null;
+  // First place on nothing is not a win.
+  const winner = isFinished ? standings.find((s) => s.place === 1 && s.ranked > 0) : null;
   const typed = figureToStored(figure, unit);
   const unchanged = typed !== null && typed === (mine?.declared ?? null);
   const addShot = (phase, file, note) => run(
@@ -379,6 +388,14 @@ export default function ChallengeGame({
         {needsName && setup.all_accounts && !joined && (
           <p className="muted waiting-account-note">
             All your names under My accounts count, added together. The ranking shows the name above.
+          </p>
+        )}
+
+        {/* Before they sign up and after: the first picture has to be taken
+            before the event does anything, and nothing else says so in time. */}
+        {setup?.declared_label && (
+          <p className="muted waiting-account-note">
+            Take a screenshot of your loot just before you start, and one at the end.
           </p>
         )}
 
@@ -485,7 +502,12 @@ export default function ChallengeGame({
                 over an event that is about to move reads as broken. */}
             {left.set && !isFinished && (
               <p className="challenge-clock">
-                {left.started ? (
+                {handingIn ? (
+                  <>
+                    {pad(closing.minutes)}:{pad(closing.seconds)}
+                    <span className="muted"> to hand in</span>
+                  </>
+                ) : left.started ? (
                   <span className="muted">{isOpen ? 'Starting…' : 'Finishing…'}</span>
                 ) : (
                   <>
@@ -499,7 +521,14 @@ export default function ChallengeGame({
           </div>
 
           {isFinished && (
-            <p className="banner">{winner ? `${winner.name} wins.` : 'The event is over.'}</p>
+            <p className="banner">{winner ? `${winner.name} wins.` : 'The event is over. Nobody scored.'}</p>
+          )}
+          {handingIn && (
+            <p className="challenge-hand-in" role="status">
+              {joined
+                ? `Time is up. Send your final number and finishing screenshot before ${clockTime(closeTime)}.`
+                : `Time is up. The result comes at ${clockTime(closeTime)}.`}
+            </p>
           )}
 
           {(!joined || wom) && (
@@ -561,7 +590,7 @@ export default function ChallengeGame({
         {/* Open for as long as the event runs. A latecomer is added to the
             live Wise Old Man competition rather than turned away; once they
             are in, this card gives way to Your event below. */}
-        {(isOpen || (isActive && !joined)) && (
+        {(isOpen || (isActive && !joined && !timeUp)) && (
           <section className="card" id="challenge-signup-section">
             <div className="challenge-signup-head">
               <h2><SectionTitle icon="clan">{joined ? 'You are in' : 'Sign up'}</SectionTitle></h2>
@@ -630,7 +659,7 @@ export default function ChallengeGame({
           </section>
         )}
 
-        {isFinished && !joined && (
+        {(isFinished || timeUp) && !joined && (
           <section className="card">
             <h2>Not in this one</h2>
             <p className="muted">
@@ -717,11 +746,11 @@ export default function ChallengeGame({
                         onChange={(e) => setFigure(e.target.value)}
                         inputMode="decimal"
                         placeholder={setup.declared_unit === 'gp' ? '250, or 0.5' : '12'}
-                        disabled={busy || isFinished || mine.verified}
+                        disabled={busy || closed || mine.verified}
                       />
                     </label>
                     <button
-                      disabled={busy || isFinished || mine.verified || typed === null || unchanged}
+                      disabled={busy || closed || mine.verified || typed === null || unchanged}
                       onClick={() => run(
                         () => challengeDeclare(game.id, typed),
                         `${setup.declared_label} saved as ${figureLabel(typed, unit)}.`,
@@ -757,7 +786,7 @@ export default function ChallengeGame({
                     title="Starting evidence"
                     todo="Screenshot before you begin"
                     shots={startShots}
-                    closed={isFinished}
+                    closed={isFinished || timeUp}
                     onOpen={() => setProofOpen('start')}
                   />
                   <ProofTile
@@ -765,7 +794,7 @@ export default function ChallengeGame({
                     title="Finishing evidence"
                     todo="Screenshot when you are done"
                     shots={finishShots}
-                    closed={isFinished}
+                    closed={closed}
                     onOpen={() => setProofOpen('finish')}
                   />
                 </div>
@@ -780,7 +809,7 @@ export default function ChallengeGame({
                 urls={shotUrls}
                 max={MAX_EVIDENCE}
                 busy={busy}
-                closed={isFinished}
+                closed={proofOpen === 'start' ? isFinished || timeUp : closed}
                 error={error}
                 onAdd={addShot}
                 onClose={() => setProofOpen(null)}
@@ -803,6 +832,8 @@ export default function ChallengeGame({
     </div>
   );
 }
+
+const clockTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /**
  * One half of the evidence, as a single line: what it is, and whether it is in.

@@ -1591,7 +1591,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                   className="danger"
                   disabled={busy}
                   onClick={async () => {
-                    const leader = challengeLadder[0] ?? null;
+                    const leader = challengeLadder.find((s) => s.place === 1 && s.ranked > 0) ?? null;
                     const message = (leader
                       ? `${leader.name} is on top and wins unless something lands before you confirm.\n`
                       : 'Nobody has a figure yet.\n')

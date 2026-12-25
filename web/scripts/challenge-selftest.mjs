@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import {
   CLOCK_TICK_MS, MAX_EVIDENCE, MAX_FIGURE, METRIC_GROUPS, RAIDS, WOM_METRICS,
   WOM_PULSE_MS,
-  challengeEventText, figureLabel, figureToStored, isKnownMetric, metricIcon,
+  challengeEventText, closesAt, figureLabel, figureToStored, isKnownMetric, metricIcon,
   metricInitials, metricLabel, metricsLabel, rankedLabel, searchMetrics,
   setupMetrics, storedToInput,
   womCompetitionUrl, womDeletionState, womDeletionsPoll, womLabel, womLeftByDelete,
@@ -205,6 +205,36 @@ assert.equal(
   }, 'x'),
   'The organiser called it — Alpha wins with 412 Boss — Zulrah.',
 );
+
+assert.equal(
+  challengeEventText({
+    type: 'challenge_ended',
+    payload: { reason: 'time_up', solo: false, winner_name: null, score: null, ranked_by: 'wom', label: 'zulrah' },
+  }, 'x'),
+  'Time is up — nobody scored.',
+);
+assert.equal(
+  challengeEventText({
+    type: 'challenge_ended',
+    payload: {
+      corrected: true, reason: 'time_up', solo: false, winner_name: 'West', score: 2000,
+      ranked_by: 'declared', label: 'Loot value', unit: 'gp',
+    },
+  }, 'x'),
+  'Result corrected — West wins with 200m.',
+);
+assert.match(
+  challengeEventText({
+    type: 'challenge_ended',
+    payload: { reason: 'time_up', winner_name: 'Ann', score: 7, ranked_by: 'wom', label: 'zulrah', old_figures: true },
+  }, 'x'),
+  /Wise Old Man did not answer/,
+);
+
+// Only the players' own number needs time after the end.
+assert.equal(closesAt('2026-12-25T20:00:00Z', 'declared'), '2026-12-25T20:15:00.000Z');
+assert.equal(closesAt('2026-12-25T20:00:00Z', 'wom'), '2026-12-25T20:00:00.000Z');
+assert.equal(closesAt(null, 'declared'), null);
 
 // ---- The database agrees ----
 //

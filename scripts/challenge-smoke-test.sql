@@ -44,6 +44,8 @@
 --   6. reading the standings back from WOM; the ranking; ending;
 --   7. the clock: a team event that starts and ends itself, on standings it
 --      fetches first, summed per team over two things counted;
+--   7b. the finish: figures read after the end, WOM silent, the hand-in time,
+--      nobody scoring, a correction moving the winner;
 --   8. an event that opens empty, and the repair when WOM never answers;
 --      deleting it, which only an admin may do;
 --   8b. deleting an event deleting its competition on WOM: the request, WOM
@@ -162,6 +164,7 @@ declare
   v_cat    uuid := gen_random_uuid();
   v_out    uuid := gen_random_uuid();
   v_l uuid; v_h uuid; v_e uuid;            -- the Loot, Zulrah and Empty events
+  v_f uuid; v_g uuid; v_t uuid;            -- the ones about the finish (7b)
   e_ann uuid; e_ben uuid; e_cat uuid;      -- their entries in Loot
   north uuid; south uuid;
   rq bigint; rq2 bigint;
@@ -773,6 +776,177 @@ begin
     select count(*) into n from game_events where game_id = v_h and type = 'challenge_ended';
     v_log := v_log || pg_temp.smoke_line(v_step, s is null and n = 1,
                'tick said ' || coalesce(s, 'nothing') || ', ' || n || ' end event');
+
+    -- ========================================================
+    -- 7b. The right winner (20261225170000)
+    -- ========================================================
+    v_step := 'a hiscores event whose figures are nine minutes old near its end';
+    perform pg_temp.smoke_as(v_admin);
+    v_f := admin_new_challenge('Smoke finish', now() - interval '1 minute', now() + interval '7 days',
+                               p_wom_metric => 'zulrah');
+    perform pg_temp.smoke_as(v_ann);
+    perform challenge_join(v_f);
+    perform pg_temp.smoke_as(v_ben);
+    perform challenge_join(v_f, 'Smoke Benjamin');
+    perform challenge_tick(v_f);
+    perform pg_temp.wom_reply(pg_temp.req(v_f, 'create'), 201,
+      '{"competition": {"id": 990013}, "verificationCode": "777-888-999"}');
+    perform challenge_reconcile(v_f);
+    perform challenge_fetch(v_f);
+    perform pg_temp.wom_reply(pg_temp.req(v_f, 'fetch'), 200,
+      jsonb_build_object('id', 990013, 'metric', 'zulrah', 'participations', jsonb_build_array(
+        pg_temp.wom_part('Smoke Ann', 0, 100), pg_temp.wom_part('Smoke Benjamin', 0, 95)))::text);
+    perform challenge_reconcile(v_f);
+    update challenge_wom set fetched_at = now() - interval '9 minutes' where game_id = v_f;
+    update challenge_fetch_log set created_at = now() - interval '9 minutes' where game_id = v_f;
+
+    v_step := 'shortly before the end WOM is asked once to read everybody again';
+    update games set ends_at = now() + interval '4 minutes' where id = v_f;
+    s := challenge_tick(v_f);
+    perform challenge_tick(v_f);
+    q := pg_temp.queued(pg_temp.req(v_f, 'update'));
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               s is null and pg_temp.reqs(v_f, 'update') = 1 and q ->> 'method' = 'POST'
+               and q ->> 'url' like '%/competitions/990013/update-all'
+               and q -> 'body' ->> 'verificationCode' = '777-888-999',
+               pg_temp.reqs(v_f, 'update') || ' asked: ' || coalesce(q ->> 'url', 'nothing'));
+
+    v_step := 'figures from before the end do not settle it: fresh ones are asked for';
+    update games set ends_at = now() - interval '1 second' where id = v_f;
+    s := challenge_tick(v_f);
+    select status::text into s2 from games where id = v_f;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               s = 'ending' and s2 = 'active' and pg_temp.reqs(v_f, 'fetch') = 2,
+               'tick said ' || coalesce(s, 'nothing') || ', ' || s2 || ', '
+               || pg_temp.reqs(v_f, 'fetch') || ' fetches');
+    perform pg_temp.smoke_as(v_admin);
+    v_log := v_log || pg_temp.smoke_refused('nor does the button',
+      format('select challenge_end(%L)', v_f), '%final figures are on their way%');
+
+    v_step := 'an answer that is an error does not count as figures';
+    perform pg_temp.wom_reply(pg_temp.req(v_f, 'fetch'), 500, '{"message": "busy"}');
+    s := challenge_tick(v_f);
+    v_log := v_log || pg_temp.smoke_line(v_step, s = 'ending' and pg_temp.reqs(v_f, 'fetch') = 3,
+               'tick said ' || coalesce(s, 'nothing') || ', ' || pg_temp.reqs(v_f, 'fetch') || ' fetches');
+
+    v_step := 'the last minutes count: Ben, behind nine minutes ago, wins';
+    perform pg_temp.wom_reply(pg_temp.req(v_f, 'fetch'), 200,
+      jsonb_build_object('id', 990013, 'metric', 'zulrah', 'participations', jsonb_build_array(
+        pg_temp.wom_part('Smoke Ann', 0, 100), pg_temp.wom_part('Smoke Benjamin', 0, 1115)))::text);
+    s := challenge_tick(v_f);
+    select payload into j from game_events where game_id = v_f and type = 'challenge_ended';
+    select challenge_discord_line(e, null) into s2 from game_events e
+     where game_id = v_f and type = 'challenge_ended';
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               s = 'ended' and j ->> 'winner_name' = 'Smoke Ben' and not j ? 'old_figures'
+               and s2 = ':trophy: **Smoke Ben** wins with **1,115**.',
+               coalesce(s2, 'no line'));
+
+    v_step := 'WOM silent for half an hour: settled on its last figures, and it says so';
+    perform pg_temp.smoke_as(v_admin);
+    v_g := admin_new_challenge('Smoke silent', now() - interval '1 minute', now() + interval '7 days',
+                               p_wom_metric => 'zulrah');
+    perform pg_temp.smoke_as(v_ann);
+    perform challenge_join(v_g);
+    perform challenge_tick(v_g);
+    perform pg_temp.wom_reply(pg_temp.req(v_g, 'create'), 201,
+      '{"competition": {"id": 990014}, "verificationCode": "777-888-999"}');
+    perform challenge_reconcile(v_g);
+    perform challenge_fetch(v_g);
+    perform pg_temp.wom_reply(pg_temp.req(v_g, 'fetch'), 200,
+      jsonb_build_object('id', 990014, 'metric', 'zulrah', 'participations', jsonb_build_array(
+        pg_temp.wom_part('Smoke Ann', 0, 7)))::text);
+    perform challenge_reconcile(v_g);
+    update challenge_wom set fetched_at = now() - interval '45 minutes' where game_id = v_g;
+    update challenge_fetch_log set created_at = now() - interval '45 minutes' where game_id = v_g;
+    update games set ends_at = now() - interval '40 minutes' where id = v_g;
+    s := challenge_tick(v_g);
+    update challenge_fetch_log set created_at = now() - interval '31 minutes'
+     where game_id = v_g and handled_at is null;
+    s2 := challenge_tick(v_g);
+    select payload into j from game_events where game_id = v_g and type = 'challenge_ended';
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               s = 'ending' and s2 = 'ended' and j ->> 'winner_name' = 'Smoke Ann'
+               and (j ->> 'old_figures')::boolean,
+               'first ' || coalesce(s, 'nothing') || ', then ' || coalesce(s2, 'nothing'));
+
+    v_step := 'a team loot event: the number can be handed in just after the end';
+    perform pg_temp.smoke_as(v_admin);
+    v_t := admin_new_challenge('Smoke hand-in', now() - interval '1 minute', now() + interval '7 days',
+                               p_solo => false, p_declared_label => 'Loot value', p_declared_unit => 'gp',
+                               p_teams => array['East', 'West']);
+    perform pg_temp.smoke_as(v_ann);
+    perform challenge_join(v_t);
+    perform pg_temp.smoke_as(v_ben);
+    perform challenge_join(v_t);
+    perform pg_temp.smoke_as(v_admin);
+    perform admin_challenge_set_team(e.id, t.id)
+       from challenge_entries e
+       join teams t on t.game_id = v_t and t.name = case when e.profile_id = v_ann then 'East' else 'West' end
+      where e.game_id = v_t;
+    select id into e_ben from challenge_entries where game_id = v_t and profile_id = v_ben;
+    perform challenge_tick(v_t);
+    update games set ends_at = now() - interval '5 minutes' where id = v_t;
+    perform pg_temp.smoke_as(v_ann);
+    perform challenge_declare(v_t, 1000);
+    perform pg_temp.smoke_as(v_ben);
+    perform challenge_declare(v_t, 500);
+    perform challenge_add_shot(v_t, 'finish',
+      pg_temp.smoke_file('challenge/' || v_t || '/' || e_ben || '/finish.png'));
+    s := challenge_tick(v_t);
+    select status::text into s2 from games where id = v_t;
+    v_log := v_log || pg_temp.smoke_line(v_step, s is null and s2 = 'active',
+               'tick said ' || coalesce(s, 'nothing') || ', ' || s2);
+    v_log := v_log || pg_temp.smoke_refused('...but not a starting screenshot',
+      format('select challenge_add_shot(%L, %L, %L)', v_t, 'start',
+             'challenge/' || v_t || '/' || e_ben || '/start.png'), '%submissions closed%');
+    perform pg_temp.smoke_as(v_cat);
+    v_log := v_log || pg_temp.smoke_refused('...nor a new sign-up',
+      format('select challenge_join(%L)', v_t), '%event is over%');
+
+    v_step := 'after the hand-in time it closes by itself';
+    update games set ends_at = now() - interval '16 minutes' where id = v_t;
+    perform pg_temp.smoke_as(v_ben);
+    v_log := v_log || pg_temp.smoke_refused('a number after the hand-in time',
+      format('select challenge_declare(%L, 9999)', v_t), '%submissions closed%');
+    s := challenge_tick(v_t);
+    select t.name into s2 from games x join teams t on t.id = x.winner_team_id where x.id = v_t;
+    v_log := v_log || pg_temp.smoke_line(v_step, s = 'ended' and s2 = 'East',
+               'tick said ' || coalesce(s, 'nothing') || ', winner ' || coalesce(s2, 'none'));
+
+    v_step := 'an organiser''s correction moves the winner, and says so once';
+    perform pg_temp.smoke_as(v_admin);
+    perform admin_challenge_set_figure(e_ben, 2000);
+    perform admin_challenge_set_figure(e_ben, 2005);
+    select t.name into s2 from games x join teams t on t.id = x.winner_team_id where x.id = v_t;
+    select count(*), string_agg(challenge_discord_line(e, null), ' / ' order by e.payload ? 'corrected') into n, s
+      from game_events e where game_id = v_t and type = 'challenge_ended';
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               s2 = 'West' and n = 2
+               and s like '% / :pencil: Result corrected. :trophy: **West** wins with **200m**.', s);
+
+    v_step := 'and in a solo event, back to nobody when the only number was wrong';
+    perform admin_challenge_set_figure(x.id, 0)
+       from (select id from challenge_entries where game_id = v_l
+              order by declared nulls first) x;  -- the winner's last
+    select count(*) into n from game_events
+     where game_id = v_l and type = 'challenge_ended'
+       and payload ? 'corrected' and payload ->> 'winner_name' is null;
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 1, n || ' correction to nobody');
+
+    v_step := 'nobody scored: nobody wins';
+    v_t := admin_new_challenge('Smoke nothing', now() - interval '1 minute', now() + interval '7 days',
+                               p_solo => false, p_declared_label => 'Loot value', p_declared_unit => 'gp',
+                               p_teams => array['East', 'West']);
+    perform challenge_tick(v_t);
+    update games set ends_at = now() - interval '16 minutes' where id = v_t;
+    s := challenge_tick(v_t);
+    select challenge_discord_line(e, null) into s2 from game_events e
+     where game_id = v_t and type = 'challenge_ended';
+    select winner_team_id is null into b from games where id = v_t;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               s = 'ended' and b and s2 = ':checkered_flag: The event is over. Nobody scored.',
+               coalesce(s2, 'no line'));
 
     -- ========================================================
     -- 8. An event that opens empty

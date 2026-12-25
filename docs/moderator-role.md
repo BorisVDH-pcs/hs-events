@@ -253,6 +253,14 @@ it; no Delete on a game; no Suggestions and no Accounts tab; a Library that
 still works but has no "Delete from the catalogue". Signed in as an admin, expect everything exactly
 as it was.
 
+### Screenshots
+
+A moderator opens every screenshot of the games they run, and can hand one in
+while acting for a team: the storage policies `managed_game_objects_read` and
+`managed_game_objects_write` (20261225170100) ask `may_manage_game()` about the
+game in the file's path. `scripts/moderator-pictures-smoke-test.sql` checks who
+sees what.
+
 ### Undoing it
 
 `scripts/moderators-off.sql` switches every moderator off at once, and

@@ -12,7 +12,7 @@ import EvidenceReview from '../components/EvidenceReview.jsx';
 import EvidencePanel from '../components/EvidencePanel.jsx';
 import WaitingDrops from '../components/WaitingDrops.jsx';
 import {
-  resetDemo, evidenceSourceFixtures, PANEL_DEMO, resetWaiting, waitingFixtures,
+  addDemo, resetDemo, evidenceSourceFixtures, PANEL_DEMO, resetWaiting, waitingFixtures,
 } from './stub-supabase.js';
 import '../styles.css';
 import '../seasons.css';
@@ -50,6 +50,9 @@ function Harness() {
           onClick={() => { resetDemo(); setRun((n) => n + 1); }}
         >
           Reset the six rows
+        </button>{' '}
+        <button className="ghost" onClick={addDemo}>
+          A player hands one in
         </button>
       </p>
       <p className="muted">

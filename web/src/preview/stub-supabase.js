@@ -333,6 +333,13 @@ let live = [...DEMO];
 
 export const resetDemo = () => { live = [...DEMO]; };
 
+/** A player hands in one more, and the feed says so. */
+export const addDemo = () => {
+  const id = `ev-new-${live.length}`;
+  live = [...live, { ...DEMO[1], id, uploaded_by_name: 'Turael', created_at: new Date().toISOString() }];
+  previewRealtime.restore();
+};
+
 /**
  * Canned answers for any other RPC, keyed by name. The bingo harness
  * (bingo-main.jsx) fills this in; the evidence harness leaves it empty.
