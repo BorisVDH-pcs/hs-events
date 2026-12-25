@@ -104,9 +104,9 @@ export function awardsView(rows) {
 
 /** What an organiser can pick for reminders, in minutes. */
 export const REMIND_CHOICES = [
-  { minutes: 15, label: '15 minutes before' },
-  { minutes: 30, label: '30 minutes before' },
-  { minutes: 60, label: '1 hour before' },
-  { minutes: 180, label: '3 hours before' },
-  { minutes: 1440, label: '1 day before' },
+  { minutes: 15, label: '15 minutes' },
+  { minutes: 30, label: '30 minutes' },
+  { minutes: 60, label: '1 hour' },
+  { minutes: 180, label: '3 hours' },
+  { minutes: 1440, label: '1 day' },
 ];

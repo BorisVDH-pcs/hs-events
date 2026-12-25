@@ -37,7 +37,7 @@ export function GameReminders({ game, busy, hasWebhook, onSave }) {
   const minutes = game.remind_minutes;
   const choices = minutes == null || REMIND_CHOICES.some((c) => c.minutes === minutes)
     ? REMIND_CHOICES
-    : [...REMIND_CHOICES, { minutes, label: `${minutes} minutes before` }];
+    : [...REMIND_CHOICES, { minutes, label: `${minutes} minutes` }];
 
   return (
     <label className="switch-row game-extra">
