@@ -63,6 +63,7 @@ export const ICONS = [
   'cerberus',
   'chaos_elemental',
   'chaos_fanatic',
+  'chompy_chick',
   'chromium_ingot',
   'chronozon',
   'clue_scroll_beginner',
