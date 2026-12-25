@@ -50,7 +50,7 @@ import MoreMenu from './MoreMenu.jsx';
 import EvidenceReview from './EvidenceReview.jsx';
 import PetJarReview from './PetJarReview.jsx';
 import AnnounceCard from './AnnounceCard.jsx';
-import DealTeams from './DealTeams.jsx';
+import UnplacedPlayers from './UnplacedPlayers.jsx';
 import { GameReminders, LineBonus } from './GameExtras.jsx';
 import DiscordWebhooks from './DiscordWebhooks.jsx';
 import PasswordResetDialog from './PasswordResetDialog.jsx';
@@ -58,8 +58,9 @@ import PlayerAccountsDialog from './PlayerAccountsDialog.jsx';
 import CardHead from './CardHead.jsx';
 import BuyInReview, { BuyInSettings } from './BuyInAdmin.jsx';
 import { buyinTotals, gp } from '../lib/buyin.js';
-import { womLeftByDelete } from '../lib/challenge.js';
+import { rankedLabel, womLeftByDelete } from '../lib/challenge.js';
 import { Pick, PickChip, PickSet } from './Pick.jsx';
+import { SectionTitle } from './Icon.jsx';
 import DateTimeField from './DateTimeField.jsx';
 import TileSuggestionReview from './TileSuggestionReview.jsx';
 import { useConfirm } from './ConfirmDialog.jsx';
@@ -67,78 +68,55 @@ import LiveWarning from './LiveWarning.jsx';
 import { useLiveGame } from '../hooks/useLiveGame.js';
 import { statusLabel } from '../lib/status.js';
 
-// What to do next, in the order the checklist below lists it. The `setup` line
-// used to say only "add the 100 tiles", which is why games reached Start Game
-// with no roster: the hint was the whole instruction manual, and it named one
-// of the four things that have to happen.
-const STEP_HINT = {
-  setup:     'Add the tiles and the roster, give each team a captain, then open preparation.',
-  // Only a captain can place a fleet from the UI. place_fleet still accepts an
-  // admin (0006), but the screen that used it — AdminBoards — is gone, and
-  // AdminOverview is read-only. So the way past an absent captain is to hand
-  // the role to someone who is there, not to do it for them.
-  placement: 'Each team’s captain places their fleet, then start the game. '
-           + 'If a captain is unavailable, pass the role to another player under Teams.',
-  active:    'The game is running.',
-  finished:  'This game is over.',
+/**
+ * The one line under an event's name: what it is waiting for. What is missing
+ * is the checklist's to name, so while something is, this only counts it.
+ */
+const STEP_LINE = {
+  battleships: {
+    // Only a captain can place a fleet, so the way past an absent one is to
+    // hand the role to someone who is there.
+    placement: 'Captains are placing their fleets. If one is away, pass the role on under Teams.',
+    active: 'Running.',
+  },
+  bingo: {
+    placement: 'Players can see their team and the countdown. Starting reveals the card.',
+    active: 'Running. It ends when a team fills the card, or at the end time.',
+  },
+  snakes: {
+    placement: 'Players can see their team and the countdown. Starting reveals the board.',
+    active: 'Running. It ends when a team completes tile 100, or when you end it.',
+  },
+  territory: {
+    placement: 'Players can see their team, their home and the countdown. Starting opens the map.',
+    active: 'Running. It ends at the end time, or when you end it.',
+  },
+  regions: {
+    placement: 'Players can see their team and the countdown. After the start, captains pick a first region.',
+    active: 'Running. It ends at the end time, or when you end it.',
+  },
+  challenge: {
+    active: 'Running. It settles itself at the end time. Check the numbers and screenshots under Run.',
+  },
 };
+const FLEETS_NEXT = 'Open preparation, so each captain can place their fleet.';
 
-// Bingo has no fleets and no captains to wait on, so it can start straight
-// from setup. Preparation still exists for it — it is where players can see
-// their team and a countdown before the card is revealed — but it is optional.
-const BINGO_STEP_HINT = {
-  setup:     'Fill the card and add players to every team, then start — or open '
-           + 'preparation first so players can see their team before the card is revealed.',
-  placement: 'Players can see their team and the countdown. Start the game to reveal the card.',
-  active:    'The bingo is running. It ends when a team fills the card, or when the end time passes.',
-  finished:  'This bingo is over.',
-};
-
-// Snakes and Ladders starts like bingo -- no fleets, preparation optional --
-// and asks for a tile on every square but the snake heads and ladder feet.
-const SNAKES_STEP_HINT = {
-  setup:     'Place the snakes and ladders, fill the board and add players to every team, then start — '
-           + 'or open preparation first so players can see their team before the board is revealed.',
-  placement: 'Players can see their team and the countdown. Start the game to reveal the board and open the first roll.',
-  active:    'The race is running. It ends when a team completes tile 100, or when you end it.',
-  finished:  'This race is over.',
-};
-
-// Territory: Risk on the OSRS map. Every place but the homes needs a task, and
-// those tasks are an 8x8 card (lib/territory.js), so the board is built, dealt
-// and saved exactly as a bingo card is. It starts empty.
-const TERRITORY_STEP_HINT = {
-  setup:     'Give every place a task — deal them at random, load a saved board or pick them one by one — '
-           + 'and add players to every team, then start.',
-  placement: 'Players can see their team, their home and the countdown. Start the game to open the map.',
-  active:    'The conquest is running. It ends when the end time passes, or when you end it.',
-  finished:  'This conquest is over.',
-};
-
-// Region Bingo starts like bingo -- preparation optional -- but its card is cut
-// into the eleven regions, and nothing happens at the start until each team's
-// captain picks a first region. So a captain is part of being ready here.
-const REGIONS_STEP_HINT = {
-  setup:     'Give every region at least one tile and set their points, add players and a captain to '
-           + 'every team, then start — or open preparation first so players can see their team.',
-  placement: 'Players can see their team and the countdown. Once you start, each captain picks their '
-           + 'team’s first region.',
-  active:    'Region Bingo is running. It ends when the end time passes, or when you end it.',
-  finished:  'This Region Bingo is over.',
-};
-
-// A challenge has no board to fill and no fleet to wait on, so the only thing
-// between creating one and starting it is people signing up -- which is theirs
-// to do, not the organiser's.
-const CHALLENGE_STEP_HINT = {
-  setup:     'Sign-ups are open. With a start time it opens itself then, and creates the Wise Old '
-           + 'Man competition — the button below is for going early, or for an event that has no '
-           + 'start time.',
-  placement: 'Sign-ups are open. With a start time it opens itself then.',
-  active:    'The event is running, and settles itself when the end time comes. Check the numbers '
-           + 'and the screenshots behind them under Run.',
-  finished:  'This event is over.',
-};
+function stepLine(game, missing) {
+  if (game.status === 'finished') return 'This event is over.';
+  const waiting = game.status === 'setup' || game.status === 'placement';
+  if (waiting && missing.length > 0) {
+    if (missing.every((c) => c.key === 'fleets')) {
+      return game.status === 'setup' ? FLEETS_NEXT : STEP_LINE.battleships.placement;
+    }
+    return `${missing.length} thing${missing.length === 1 ? '' : 's'} to do before you can start.`;
+  }
+  if (game.status === 'setup') {
+    return isChallengeGame(game) && game.starts_at
+      ? 'Ready. It starts itself at the start time, or start it now.'
+      : 'Ready to start.';
+  }
+  return STEP_LINE[game.mode]?.[game.status] ?? 'Ready to start.';
+}
 
 const isBingoGame = (g) => g?.mode === 'bingo';
 const isSnakesGame = (g) => g?.mode === 'snakes';
@@ -341,6 +319,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
   const [pane, setPane] = useState('games');
   // "New event" is a button over the list until it is pressed.
   const [creating, setCreating] = useState(false);
+  const [buyinFormFor, setBuyinFormFor] = useState(null);
   // Configure's sub-tab per game id (see CONFIG_TABS), so coming back to a
   // game opens where you were working on it.
   const [configTabs, setConfigTabs] = useState(() => readTabMemory(CONFIG_TABS_KEY));
@@ -737,42 +716,37 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
     key: 'signups', label: 'Sign-ups', required: false,
     ok: signups.length > 0,
     detail: signups.length
-      ? `${signups.length} signed up, ${signups.filter((x) => !x.rostered).length} not yet placed`
-      : 'none yet',
-    fix: 'Players sign themselves up from their own screen. Tell the clan it is open, '
-      + 'or just add them to a team yourself.',
+      ? `${signups.length} signed up, ${signups.filter((x) => !x.rostered).length} not placed`
+      : 'None yet. Players sign themselves up.',
   };
 
+  const discordCheck = {
+    key: 'discord', label: 'Discord', required: false,
+    ok: webhooks.length > 0,
+    detail: webhooks.length
+      ? `${webhooks.length} channel${webhooks.length === 1 ? '' : 's'} connected` : 'Not connected',
+  };
+
+  const nobodyOn = (list) => `Nobody yet on ${list.map((t) => t.name).join(', ')}`;
   const cardChecks = game ? [
     {
       key: 'tiles', label: 'Tiles', required: true,
       ok: tiles.length === needTiles,
-      detail: `${tiles.length} of ${needTiles}`,
-      fix: tiles.length === 0
-        ? 'Nothing on the card yet.'
-        : `${needTiles - tiles.length} still empty.`,
+      detail: `${tiles.length} of ${needTiles} filled`,
     },
     {
       key: 'teams', label: 'Teams', required: true,
       ok: gameTeams.length > 0,
-      detail: `${gameTeams.length}`,
-      fix: 'This game needs at least one team.',
+      detail: gameTeams.length ? `${gameTeams.length} team${gameTeams.length === 1 ? '' : 's'}` : 'None yet',
     },
     {
       key: 'roster', label: 'Players', required: true,
       ok: gameTeams.length > 0 && teamsWithoutPlayers.length === 0,
-      detail: `${rosterCount} assigned`,
-      fix: teamsWithoutPlayers.length
-        ? `Nobody yet on ${teamsWithoutPlayers.map((t) => t.name).join(', ')}.`
-        : 'Nobody assigned yet.',
+      detail: teamsWithoutPlayers.length ? nobodyOn(teamsWithoutPlayers)
+        : rosterCount ? `${rosterCount} on a team` : 'None yet',
     },
     signupCheck,
-    {
-      key: 'discord', label: 'Discord', required: false,
-      ok: webhooks.length > 0,
-      detail: webhooks.length ? `${webhooks.length} configured` : 'none',
-      fix: 'With none set, this game posts nothing to Discord.',
-    },
+    discordCheck,
   ] : null;
 
   // Snakes: a tile on every square but the snake heads and ladder feet --
@@ -787,16 +761,12 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
       ok: jumps.length > 0,
       detail: jumps.length
         ? `${ladderCount} ladder${ladderCount === 1 ? '' : 's'}, ${jumps.length - ladderCount} snake${jumps.length - ladderCount === 1 ? '' : 's'}`
-        : 'none',
-      fix: 'Place these before filling the board — their squares need no task.',
+        : 'None yet. Place them before the tiles.',
     },
     {
       key: 'tiles', label: 'Tiles', required: true,
       ok: snakesFilled === snakesNeed,
-      detail: `${snakesFilled} of ${snakesNeed}`,
-      fix: snakesFilled === 0
-        ? 'Nothing on the board yet.'
-        : `${snakesNeed - snakesFilled} still empty.`,
+      detail: `${snakesFilled} of ${snakesNeed} filled`,
     },
     ...cardChecks.filter((c) => c.key !== 'tiles'),
   ] : null;
@@ -812,16 +782,12 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
     {
       key: 'tiles', label: 'Tasks', required: true,
       ok: territoryFilled === territoryNeed,
-      detail: `${territoryFilled} of ${territoryNeed}`,
-      fix: territoryFilled === 0
-        ? 'No tasks set yet: at random, from a saved board, or one by one.'
-        : `${territoryNeed - territoryFilled} places still have no task.`,
+      detail: `${territoryFilled} of ${territoryNeed} places have one`,
     },
     {
       key: 'homes', label: 'Homes', required: true,
       ok: gameTeams.length > 0 && !homesIssue,
-      detail: gameTeams.length ? `${gameTeams.length} set` : 'no teams',
-      fix: homesIssue ?? 'Add teams first; each one then gets a home.',
+      detail: gameTeams.length === 0 ? 'Add teams first' : homesIssue ?? `${gameTeams.length} set`,
     },
     ...cardChecks.filter((c) => c.key !== 'tiles'),
   ] : null;
@@ -838,27 +804,23 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
     {
       key: 'tiles', label: 'Tiles', required: true,
       ok: boardProblems(tiles).length === 0,
-      detail: `${REGIONS.length - regionsEmpty.length} of ${REGIONS.length} regions`,
-      fix: tiles.length === 0
-        ? 'Nothing on the board yet. Every region needs at least one tile, and can hold as many as you like.'
-        : boardProblems(tiles).join(' '),
+      detail: tiles.length === 0 ? 'Every region needs at least one'
+        : boardProblems(tiles).join(' ') || `In all ${REGIONS.length} regions`,
     },
     {
       key: 'points', label: 'Points', required: false,
       ok: Boolean(pointsSeen[game.id]),
-      detail: `line at ${game.region_threshold ?? 50}%`,
-      fix: 'Every tile is worth 1 point until you change it, and a region completes at 50% of its points. '
-        + 'Look them over before the start — both are fixed once it begins.',
+      detail: pointsSeen[game.id]
+        ? `A region completes at ${game.region_threshold ?? 50}%`
+        : 'Look them over: they are fixed once it starts',
     },
     ...cardChecks.filter((c) => c.key === 'teams' || c.key === 'roster'),
     {
       key: 'captains', label: 'Captains', required: true,
       ok: gameTeams.length > 0 && teamsWithoutCaptain.length === 0,
-      detail: `${gameTeams.length - teamsWithoutCaptain.length} of ${gameTeams.length}`,
-      fix: teamsWithoutCaptain.length
-        ? `${teamsWithoutCaptain.map((t) => t.name).join(' and ')} — the captain picks the team’s first `
-          + 'region once the game starts, so every team needs one.'
-        : 'Add a team first.',
+      detail: teamsWithoutCaptain.length
+        ? `None yet on ${teamsWithoutCaptain.map((t) => t.name).join(', ')}. A captain picks the first region.`
+        : gameTeams.length ? 'Every team has one' : 'Add teams first',
     },
     ...cardChecks.filter((c) => c.key === 'signups' || c.key === 'discord'),
   ] : null;
@@ -872,8 +834,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
     {
       key: 'entrants', label: 'Entrants', required: true,
       ok: challengeEntries.length > 0,
-      detail: `${challengeEntries.length} signed up`,
-      fix: 'Players sign themselves up from their own screen. Tell the clan it is open.',
+      detail: challengeEntries.length
+        ? `${challengeEntries.length} signed up` : 'None yet. Players sign themselves up.',
     },
     // Only when there are teams to be on. A solo event ranks people, so there
     // is nothing here to get wrong.
@@ -883,7 +845,6 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
       detail: challengeUnassigned
         ? `${challengeUnassigned} with no team`
         : `${gameTeams.length} team${gameTeams.length === 1 ? '' : 's'}`,
-      fix: 'Put every entrant on a team under Run → Entries — the event will not start until they are all on one.',
     }] : []),
     {
       // Enforced, and the one thing a challenge cannot do without: the figures
@@ -891,75 +852,49 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
       // no end has nothing to measure and challenge_start refuses it.
       key: 'ends', label: 'End time', required: true,
       ok: Boolean(game.ends_at) && Date.parse(game.ends_at) > Date.now(),
-      detail: game.ends_at ? new Date(game.ends_at).toLocaleString() : 'not set',
-      fix: game.ends_at
-        ? 'It has already passed — move it before starting.'
-        : 'Set one below.',
+      detail: !game.ends_at ? 'Not set'
+        : Date.parse(game.ends_at) <= Date.now() ? 'Already passed'
+          : new Date(game.ends_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
     },
-    {
-      key: 'discord', label: 'Discord', required: false,
-      ok: webhooks.length > 0,
-      detail: webhooks.length ? `${webhooks.length} configured` : 'none',
-      fix: 'With none set, this event posts nothing to Discord.',
-    },
+    discordCheck,
   ] : null;
 
   const checks = !game ? [] : challengeChecks ?? bingoChecks ?? snakesChecks ?? territoryChecks ?? regionsChecks ?? [
     {
       key: 'tiles', label: 'Tiles', required: true,
       ok: tiles.length === needTiles,
-      detail: `${tiles.length} of ${needTiles}`,
-      fix: tiles.length === 0
-        ? 'Nothing on the board yet.'
-        : `${needTiles - tiles.length} still empty.`,
+      detail: `${tiles.length} of ${needTiles} filled`,
     },
     {
       key: 'teams', label: 'Teams', required: true,
       ok: gameTeams.length === 2,
-      detail: `${gameTeams.length} of 2`,
-      fix: 'A game needs exactly two teams. Create it again if this is wrong.',
+      detail: gameTeams.length === 2 ? '2 teams'
+        : `${gameTeams.length} of 2. Create the event again to fix this.`,
     },
     {
       key: 'captains', label: 'Captains', required: true,
       ok: gameTeams.length === 2 && teamsWithoutCaptain.length === 0,
-      detail: `${gameTeams.length - teamsWithoutCaptain.length} of ${gameTeams.length || 2}`,
-      // The one that used to fail silently: no captain means no player can
-      // place that team's fleet, and nothing anywhere said so.
-      fix: teamsWithoutCaptain.length
-        ? `${teamsWithoutCaptain.map((t) => t.name).join(' and ')} — without a captain, `
-          + 'nobody on that team can place its fleet.'
-        : '',
+      // Without a captain no player can place that team's fleet.
+      detail: teamsWithoutCaptain.length
+        ? `None yet on ${teamsWithoutCaptain.map((t) => t.name).join(', ')}. A captain places the fleet.`
+        : 'Every team has one',
     },
     {
       // Membership only. Captaincy is the row above, and failing both for one
       // missing captain would read as two separate problems.
       key: 'roster', label: 'Players', required: true,
       ok: gameTeams.length === 2 && gameTeams.every((t) => members.some((m) => m.team_id === t.id)),
-      detail: `${rosterCount} assigned`,
-      fix: `Both teams need at least one player${
-        gameTeams.filter((t) => !members.some((m) => m.team_id === t.id)).map((t) => t.name).join(' and ')
-          ? ` — nobody yet on ${gameTeams.filter((t) => !members.some((m) => m.team_id === t.id)).map((t) => t.name).join(' and ')}`
-          : ''
-      }.`,
+      detail: teamsWithoutPlayers.length ? nobodyOn(teamsWithoutPlayers) : `${rosterCount} on a team`,
     },
     signupCheck,
     {
       key: 'fleets', label: 'Fleets placed', required: true,
       ok: gameTeams.length === 2 && teamsWithoutFleet.length === 0,
-      detail: `${gameTeams.length - teamsWithoutFleet.length} of ${gameTeams.length || 2}`,
-      fix: game.status === 'setup'
-        ? 'Captains do this themselves once preparation is open.'
-        : `Waiting on ${teamsWithoutFleet.map((t) => t.name).join(' and ') || 'the captains'}. `
-          + 'Only a captain can place a fleet — if theirs is away, pass the role on under Teams.',
+      detail: game.status === 'setup' ? 'Captains do this once preparation is open'
+        : teamsWithoutFleet.length ? `Waiting on ${teamsWithoutFleet.map((t) => t.name).join(' and ')}`
+          : 'Both are in',
     },
-    {
-      key: 'discord', label: 'Discord', required: false,
-      ok: webhooks.length > 0,
-      detail: webhooks.length ? `${webhooks.length} configured` : 'none',
-      // Optional, and worth saying so loudly: since 0042 a game with no webhook
-      // posts nothing at all, and silence is easy to mistake for a fault.
-      fix: 'With none set, this game posts nothing to Discord.',
-    },
+    discordCheck,
   ];
 
   // The buy-in, on every mode's list. NEVER A GATE, like sign-ups: an unpaid
@@ -970,10 +905,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
     checks.push({
       key: 'buyin', label: 'Buy-in', required: false,
       ok: Boolean(buyinNow) && buyinNow.players > 0 && buyinNow.paid >= buyinNow.players,
-      detail: buyinNow ? `${gp(buyins.setup.amount)} · ${buyinNow.paid} of ${buyinNow.players} paid` : 'none',
-      fix: !buyinNow ? 'Add one below if this event costs something to enter.'
-        : buyinNow.sent > 0 ? `${buyinNow.sent} waiting to be checked on Run → Buy-ins.`
-          : 'Players pay from their own screen; nobody is stopped from playing.',
+      detail: buyinNow ? `${gp(buyins.setup.amount)} · ${buyinNow.paid} of ${buyinNow.players} paid${
+        buyinNow.sent > 0 ? `, ${buyinNow.sent} to check` : ''}` : 'None',
     });
   }
 
@@ -1009,6 +942,16 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
   // already running or over.
   const settingUp = game?.status === 'setup' || game?.status === 'placement';
   const configureBadge = settingUp ? blocking.length : 0;
+
+  // Which cards the Overview has: snakes has no end time, and a card with
+  // nothing in it is not drawn.
+  const hasTimes = Boolean(game) && game.status !== 'finished' 
+    && (settingUp || bingo || territoryMode || regionsMode || challengeMode);
+  const buyinMissing = Boolean(buyins) && !buyins.setup;
+  const hasSettings = Boolean(game) && (
+    (!challengeMode && typeof game.hidden === 'boolean')
+    || (game.remind_minutes !== undefined && game.status !== 'finished')
+    || (buyinMissing && !settingUp));
 
   // Configure and Track are both about a chosen game, so with none chosen there
   // is nothing for them to show. Derived rather than corrected in an effect, so
@@ -1095,6 +1038,21 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
   const configTabDone = (key) => {
     const mine = checks.filter((c) => c.required && (CHECK_TAB[c.key] ?? 'game') === key);
     return settingUp && mine.length > 0 && mine.every((c) => c.ok);
+  };
+  const removeSignup = async (profileId, name) => {
+    const placed = members.some((m) => m.profile_id === profileId && gameTeams.some((t) => t.id === m.team_id));
+    if (!(await confirm(
+      placed
+        // The surprising half: this does not take anybody out of the event.
+        ? `${name} stays on their team and goes on playing. This only takes the name off the sign-up list.`
+        : `${name} comes off the list. They can sign themselves up again while the event is still open.`,
+      { title: `Remove the sign-up of ${name}?`, confirmLabel: 'Remove sign-up', danger: true }
+    ))) return;
+    run(
+      () => adminGameSignupRemove(game.id, profileId),
+      `${name} taken off the sign-up list.`,
+      { refresh: ['signups'] }
+    );
   };
   const waitingSuggestions = suggestions.filter((s) => s.status === 'pending').length;
 
@@ -1303,7 +1261,44 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
         </p>
       )}
 
-      {activePane === 'games' && <>
+      {/* A form of its own: the lists it is made from only pushed it apart. */}
+      {activePane === 'games' && creating && (
+        <NewGame
+          onCancel={() => setCreating(false)}
+          busy={busy}
+          modeChoices={isAdmin ? MODES : MODES.filter((m) => modes.includes(m.key))}
+          onCreate={(payload) => {
+            const { name, mode, teams: teamList, gridSize, startsAt, endsAt, hidden } = payload;
+            return run(async () => {
+              // A challenge has its own creating call: admin_new_game refuses
+              // the mode and says so, because it has no room for a metric, a
+              // label, a unit or a ranking.
+              if (mode === 'challenge') return adminNewChallenge(payload);
+              // Battleships still goes through the call it always has; the new one
+              // delegates to it anyway, and this keeps a console ahead of its
+              // migration able to create the game it could create yesterday.
+              const id = mode === 'battleships'
+                ? await adminCreateGame(name, teamList[0], teamList[1])
+                : await adminNewGame({ name, mode, teams: teamList, gridSize, endsAt });
+              // Hidden first, before anything else is done to it: until this
+              // call the new game is on the sign-up list like any other.
+              if (id && hidden) await adminSetGameHidden(id, true);
+              if (id && startsAt) await adminSetStartTime(id, startsAt);
+              return id;
+            }, mode === 'challenge' ? 'Event created — sign-ups are open, and it opens itself at its start time.'
+              : mode === 'bingo' ? 'Bingo created. Fill its card next.'
+                : mode === 'snakes' ? 'Snakes and Ladders created. Place the snakes and ladders, then fill the board.'
+                  : mode === 'territory' ? 'Territory created. Its places have no tasks yet — fill them on the Board page.'
+                    : mode === 'regions' ? 'Region Bingo created. Give each region its tiles on the Board page, then set their points.'
+                      : 'Game created. Add its tiles next.')
+              .then((id) => {
+                if (worked(id) && id) { setCreating(false); setGameId(id); goTo('configure'); }
+                return id;
+              });
+          }}
+        />
+      )}
+      {activePane === 'games' && !creating && <>
       <section className="card">
         <header className="page-head">
           <div>
@@ -1312,51 +1307,10 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
               {runningCount} running, {currentGames.length - runningCount} being set up
             </p>
           </div>
-          <button
-            type="button"
-            className={creating ? 'ghost' : ''}
-            aria-expanded={creating}
-            onClick={() => setCreating((v) => !v)}
-          >
-            {creating ? 'Cancel' : '+ New event'}
+          <button type="button" onClick={() => { setCreating(true); window.scrollTo({ top: 0 }); }}>
+            + New event
           </button>
         </header>
-        {/* Over the list, because it is what was just asked for. */}
-        {creating && (
-          <NewGame
-            busy={busy}
-            modeChoices={isAdmin ? MODES : MODES.filter((m) => modes.includes(m.key))}
-            onCreate={(payload) => {
-              const { name, mode, teams: teamList, gridSize, startsAt, endsAt, hidden } = payload;
-              return run(async () => {
-                // A challenge has its own creating call: admin_new_game refuses
-                // the mode and says so, because it has no room for a metric, a
-                // label, a unit or a ranking.
-                if (mode === 'challenge') return adminNewChallenge(payload);
-                // Battleships still goes through the call it always has; the new one
-                // delegates to it anyway, and this keeps a console ahead of its
-                // migration able to create the game it could create yesterday.
-                const id = mode === 'battleships'
-                  ? await adminCreateGame(name, teamList[0], teamList[1])
-                  : await adminNewGame({ name, mode, teams: teamList, gridSize, endsAt });
-                // Hidden first, before anything else is done to it: until this
-                // call the new game is on the sign-up list like any other.
-                if (id && hidden) await adminSetGameHidden(id, true);
-                if (id && startsAt) await adminSetStartTime(id, startsAt);
-                return id;
-              }, mode === 'challenge' ? 'Event created — sign-ups are open, and it opens itself at its start time.'
-                : mode === 'bingo' ? 'Bingo created. Fill its card next.'
-                  : mode === 'snakes' ? 'Snakes and Ladders created. Place the snakes and ladders, then fill the board.'
-                    : mode === 'territory' ? 'Territory created. Its places have no tasks yet — fill them on the Board page.'
-                      : mode === 'regions' ? 'Region Bingo created. Give each region its tiles on the Board page, then set their points.'
-                        : 'Game created. Add its tiles next.')
-                .then((id) => {
-                  if (worked(id) && id) { setCreating(false); setGameId(id); goTo('configure'); }
-                  return id;
-                });
-            }}
-          />
-        )}
         {games.length === 0 && <p className="muted">No events yet.</p>}
         <ul className="game-list">{currentGames.map(eventRow)}</ul>
         {finishedGames.length > 0 && (
@@ -1452,24 +1406,17 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
               another tab. */}
           <div className="config-pane" hidden={configTab !== 'game'}>
           <section className="card">
-            <h2>{game.name} — {statusLabel(game.status)}</h2>
-            <p className="muted">
+            <h2>
+              {game.name} <span className="pill status-pill">{statusLabel(game.status)}</span>
+            </h2>
+            <p className="muted overview-line">
               {bingo && <span className="pill mode-pill">Bingo · {game.grid_size}×{game.grid_size}</span>}
               {snakesMode && <span className="pill mode-pill">Snakes &amp; Ladders</span>}
               {territoryMode && <span className="pill mode-pill">Territory</span>}
               {regionsMode && <span className="pill mode-pill">Region Bingo</span>}
               {challengeMode && <span className="pill mode-pill">Challenge</span>}{' '}
-              {(challengeMode ? CHALLENGE_STEP_HINT : bingo ? BINGO_STEP_HINT
-                : snakesMode ? SNAKES_STEP_HINT
-                : territoryMode ? TERRITORY_STEP_HINT
-                : regionsMode ? REGIONS_STEP_HINT : STEP_HINT)[game.status]}
+              {stepLine(game, blocking)}
             </p>
-
-            <SetupChecklist
-              checks={checks}
-              status={game.status}
-              onGo={(key) => CHECK_TAB[key] && goTo('configure', CHECK_TAB[key])}
-            />
 
             <div className="row">
               {/* A challenge has no preparation phase: there is no board to
@@ -1662,140 +1609,6 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
               )}
             </div>
 
-            {/* Display-only in every mode but challenge: nothing here gates
-                Start game, which stays available the moment its own checklist
-                is met — earlier than this if you're ready, later if you're not.
-                It just gives players rostered ahead of time something to count
-                down to. */}
-            {!challengeMode && game.status !== 'active' && game.status !== 'finished' && (
-              <StartTimeEditor
-                game={game}
-                busy={busy}
-                onSave={(iso) => run(() => adminSetStartTime(game.id, iso),
-                  iso ? 'Start time saved.' : 'Start time cleared.')}
-              />
-            )}
-
-            {/* The challenge's is acted on, so moving it moves the event. Only
-                while it is waiting: once it is running the start has happened,
-                and `started_at` is what records that. */}
-            {challengeMode && game.status === 'setup' && (
-              <TimeEditor
-                label="Start time"
-                hint="(it opens itself at this moment)"
-                value={game.starts_at}
-                resetKey={game.id}
-                busy={busy}
-                onSave={(iso) => run(() => adminSetStartTime(game.id, iso),
-                  iso ? 'Start time saved.'
-                    : 'Start time cleared — this one now waits for the button.')}
-              />
-            )}
-
-            {/* Unlike the start time, this one is enforced: from this moment the
-                server refuses every submission, and the standings at that point
-                are the result. Editable while running, so an evening can be
-                extended — but never into the past, which would end it by stealth. */}
-            {(bingo || territoryMode || challengeMode || regionsMode) && game.status !== 'finished' && (
-              <TimeEditor
-                label="End time"
-                hint={challengeMode
-                  ? '(the figures are what changed by this moment)'
-                  : '(submissions close at this moment)'}
-                value={game.ends_at}
-                resetKey={game.id}
-                busy={busy}
-                onSave={(iso) => run(() => adminSetEndTime(game.id, iso),
-                  iso ? 'End time saved.'
-                    : regionsMode ? 'End time cleared — the game now runs until you end it.'
-                      : 'End time cleared — the game now runs until a card is full.')}
-              />
-            )}
-
-            {/* Drops from Dink, per game (plugin_drops.sql, 6e; Boris, 2026-11-21).
-                Off until an organiser turns it on, Region Bingo only for now,
-                and changeable while the game runs. Uploading on the site
-                works either way. A database without the plugin migrations has
-                no such column, so nothing shows there. */}
-            {regionsMode && game.status !== 'finished' && typeof game.plugin_drops === 'boolean' && (
-              <div className="switch-row plugin-drops-switch">
-                <span className="switch-label">
-                  Drops from Dink
-                  <span className="muted">
-                    {game.plugin_drops
-                      ? 'On: a drop one open tile wants is handed in for the player, with Dink’s screenshot; a drop two tiles want waits an hour for the team to choose.'
-                      : 'Off: drops from Dink do not count in this game.'}
-                    {' '}Uploading on the site works either way.
-                  </span>
-                </span>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={game.plugin_drops}
-                    disabled={busy}
-                    aria-label="Drops from Dink count in this game"
-                    onChange={(e) => {
-                      const on = e.target.checked;
-                      run(() => adminSetPluginDrops(game.id, on),
-                        on ? 'Drops from Dink now count in this game.'
-                          : 'Drops from Dink no longer count in this game. Uploading on the site works as before.',
-                        { refresh: ['games'] });
-                    }}
-                  />
-                  <span className="switch-track" aria-hidden="true" />
-                </label>
-              </div>
-            )}
-
-            {/* Hidden, per game (20261121140000_hidden_games.sql; Boris,
-                2026-11-21), for a test game. Any time, either way. Not for a
-                challenge, whose list is the only way in. A database without
-                the migration has no such column, so nothing shows there. */}
-            {!challengeMode && typeof game.hidden === 'boolean' && (
-              <div className="switch-row game-hidden-switch">
-                <span className="switch-label">
-                  Hidden
-                  <span className="muted">
-                    {game.hidden
-                      ? 'On: only organisers, the players on its roster and anyone who signed up come across this game. It is not on the login page or in the sign-up list, though someone who goes looking can still read its name.'
-                      : 'Off: anyone can come across this game, in the sign-up list before it starts and on the login page while it is about to start or running.'}
-                  </span>
-                </span>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={game.hidden}
-                    disabled={busy}
-                    aria-label="Hide this game from players who are not in it"
-                    onChange={(e) => {
-                      const on = e.target.checked;
-                      run(() => adminSetGameHidden(game.id, on),
-                        on ? 'Hidden: only organisers and the people in this game come across it now.'
-                          : 'Shown: this game is on the sign-up list and the login page again.',
-                        { refresh: ['games'] });
-                    }}
-                  />
-                  <span className="switch-track" aria-hidden="true" />
-                </label>
-              </div>
-            )}
-
-            {bingo && (
-              <LineBonus
-                game={game} busy={busy}
-                onSave={(points) => run(() => adminSetLineBonus(game.id, points),
-                  points > 0 ? `Every full row or column is now worth ${points} extra.` : 'Line bonus off. One point per tile.',
-                  { refresh: ['games'] })}
-              />
-            )}
-            <GameReminders
-              game={game} busy={busy} hasWebhook={webhooks.length > 0}
-              onSave={(minutes) => run(() => adminSetReminders(game.id, minutes),
-                minutes ? 'Reminders are on.' : 'Reminders are off.', { refresh: ['games'] })}
-            />
-
             {bingo && (game.status === 'active' || game.status === 'finished') && (
               <div className="row" style={{ marginTop: '.8rem' }}>
                 <button
@@ -1922,12 +1735,174 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
             )}
           </section>
 
+          <div className="overview-grid">
+            <SetupChecklist
+              checks={checks}
+              status={game.status}
+              onGo={(key) => {
+                if (key === 'buyin') setBuyinFormFor(game.id);
+                else if (key === 'challenge_teams') goTo('track', 'entries');
+                else if (CHECK_TAB[key]) goTo('configure', CHECK_TAB[key]);
+              }}
+            />
+            <div className="overview-side">
+              {hasTimes && (
+                <section className="card">
+                  <h3><SectionTitle icon="history">Start and end</SectionTitle></h3>
+                {/* Display-only in every mode but challenge: nothing here gates
+                    Start game, which stays available the moment its own checklist
+                    is met — earlier than this if you're ready, later if you're not.
+                    It just gives players rostered ahead of time something to count
+                    down to. */}
+                {!challengeMode && game.status !== 'active' && game.status !== 'finished' && (
+                  <StartTimeEditor
+                    game={game}
+                    busy={busy}
+                    onSave={(iso) => run(() => adminSetStartTime(game.id, iso),
+                      iso ? 'Start time saved.' : 'Start time cleared.')}
+                  />
+                )}
+
+                {/* The challenge's is acted on, so moving it moves the event. Only
+                    while it is waiting: once it is running the start has happened,
+                    and `started_at` is what records that. */}
+                {challengeMode && game.status === 'setup' && (
+                  <TimeEditor
+                    label="Start time"
+                    hint="· starts by itself"
+                    value={game.starts_at}
+                    resetKey={game.id}
+                    busy={busy}
+                    onSave={(iso) => run(() => adminSetStartTime(game.id, iso),
+                      iso ? 'Start time saved.'
+                        : 'Start time cleared — this one now waits for the button.')}
+                  />
+                )}
+
+                {/* Unlike the start time, this one is enforced: from this moment the
+                    server refuses every submission, and the standings at that point
+                    are the result. Editable while running, so an evening can be
+                    extended — but never into the past, which would end it by stealth. */}
+                {(bingo || territoryMode || challengeMode || regionsMode) && game.status !== 'finished' && (
+                  <TimeEditor
+                    label="End time"
+                    hint={challengeMode ? '· counting stops' : '· submissions close'}
+                    value={game.ends_at}
+                    resetKey={game.id}
+                    busy={busy}
+                    onSave={(iso) => run(() => adminSetEndTime(game.id, iso),
+                      iso ? 'End time saved.'
+                        : regionsMode ? 'End time cleared — the game now runs until you end it.'
+                          : 'End time cleared — the game now runs until a card is full.')}
+                  />
+                )}
+                </section>
+              )}
+              {hasSettings && (
+                <section className="card overview-settings">
+                  <h3><SectionTitle icon="configure">Settings</SectionTitle></h3>
+                {/* Drops from Dink, per game (plugin_drops.sql, 6e; Boris, 2026-11-21).
+                    Off until an organiser turns it on, Region Bingo only for now,
+                    and changeable while the game runs. Uploading on the site
+                    works either way. A database without the plugin migrations has
+                    no such column, so nothing shows there. */}
+                {regionsMode && game.status !== 'finished' && typeof game.plugin_drops === 'boolean' && (
+                  <div className="switch-row plugin-drops-switch">
+                    <span className="switch-label">
+                      Drops from Dink
+                      <span className="muted">
+                        Drops the Dink plugin sends count in this event
+                      </span>
+                    </span>
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={game.plugin_drops}
+                        disabled={busy}
+                        aria-label="Drops from Dink count in this game"
+                        onChange={(e) => {
+                          const on = e.target.checked;
+                          run(() => adminSetPluginDrops(game.id, on),
+                            on ? 'Drops from Dink now count in this game.'
+                              : 'Drops from Dink no longer count in this game. Uploading on the site works as before.',
+                            { refresh: ['games'] });
+                        }}
+                      />
+                      <span className="switch-track" aria-hidden="true" />
+                    </label>
+                  </div>
+                )}
+
+                {/* Hidden, per game (20261121140000_hidden_games.sql; Boris,
+                    2026-11-21), for a test game. Any time, either way. Not for a
+                    challenge, whose list is the only way in. A database without
+                    the migration has no such column, so nothing shows there. */}
+                {!challengeMode && typeof game.hidden === 'boolean' && (
+                  <div className="switch-row game-hidden-switch">
+                    <span className="switch-label">
+                      Hidden
+                      <span className="muted">
+                        Keep this event off the sign-up list
+                      </span>
+                    </span>
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={game.hidden}
+                        disabled={busy}
+                        aria-label="Hide this game from players who are not in it"
+                        onChange={(e) => {
+                          const on = e.target.checked;
+                          run(() => adminSetGameHidden(game.id, on),
+                            on ? 'Hidden: only organisers and the people in this game come across it now.'
+                              : 'Shown: this game is on the sign-up list and the login page again.',
+                            { refresh: ['games'] });
+                        }}
+                      />
+                      <span className="switch-track" aria-hidden="true" />
+                    </label>
+                  </div>
+                )}
+
+                {bingo && (
+                  <LineBonus
+                    game={game} busy={busy}
+                    onSave={(points) => run(() => adminSetLineBonus(game.id, points),
+                      points > 0 ? `Every full row or column is now worth ${points} extra.` : 'Line bonus off. One point per tile.',
+                      { refresh: ['games'] })}
+                  />
+                )}
+                <GameReminders
+                  game={game} busy={busy} hasWebhook={webhooks.length > 0}
+                  onSave={(minutes) => run(() => adminSetReminders(game.id, minutes),
+                    minutes ? 'Reminders are on.' : 'Reminders are off.', { refresh: ['games'] })}
+                />
+
+                {/* The checklist asks for this one before the start. */}
+                {buyinMissing && !settingUp && (
+                  <div className="switch-row">
+                    <span className="switch-label">
+                      Buy-in
+                      <span className="muted">None for this event</span>
+                    </span>
+                    <button className="ghost" disabled={busy} onClick={() => setBuyinFormFor(game.id)}>Add</button>
+                  </div>
+                )}
+                </section>
+              )}
+            </div>
+          </div>
+
           {/* Every mode, and in every phase: a buy-in can be added or changed
               after the start. Hidden on a database without the migration. */}
           {buyins && (
             <BuyInSettings
               setup={buyins.setup}
               totals={buyinNow}
+              editing={buyinFormFor === game.id}
+              onEdit={(on) => setBuyinFormFor(on ? game.id : null)}
               busy={busy}
               onReview={() => goTo('track', 'buyins')}
               onSave={async (vals) => worked(await run(
@@ -2230,8 +2205,32 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
           )}
 
           <div className="config-pane" hidden={configTab !== 'teams'}>
+          <UnplacedPlayers
+            key={game.id}
+            game={game}
+            teams={gameTeams}
+            profiles={profiles}
+            members={members}
+            signups={signups}
+            busy={busy}
+            confirm={confirm}
+            onRemoveSignup={removeSignup}
+            onDeal={(again) => run(
+              () => adminDealSignups(game.id, again),
+              (n) => `${n} player${n === 1 ? '' : 's'} dealt over the teams.`,
+            )}
+            onAddMany={(teamId, profileIds) =>
+              run(
+                () => Promise.all(profileIds.map((id) => adminSetMember(teamId, id, 'member'))),
+                `${profileIds.length} player${profileIds.length === 1 ? '' : 's'} added.`
+              )
+            }
+          />
+
           <AdminTeams
             teams={gameTeams}
+            signedUp={new Set(signups.map((s) => s.profile_id))}
+            onRemoveSignup={removeSignup}
             profiles={profiles}
             members={members}
             needsCaptain={checks.some((c) => c.key === 'captains' && c.required)}
@@ -2257,52 +2256,6 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
             addTeam={cardLike && game.status !== 'finished' ? (
               <AddTeam busy={busy} onAdd={(name) => run(() => adminAddTeam(game.id, name), `${name} added.`)} />
             ) : null}
-          />
-
-          <Signups
-            signups={signups}
-            busy={busy}
-            confirm={confirm}
-            onRemove={(profileId, name) =>
-              run(
-                () => adminGameSignupRemove(game.id, profileId),
-                `${name} taken off the list.`,
-                // The roster does not move and neither does anything else: the
-                // only things that read this are the list below and the
-                // readiness line, both off the same state.
-                { refresh: ['signups'] }
-              )
-            }
-          />
-
-          <DealTeams
-            game={game}
-            teams={gameTeams}
-            members={members}
-            signups={signups}
-            busy={busy}
-            confirm={confirm}
-            onDeal={(again) => run(
-              () => adminDealSignups(game.id, again),
-              (n) => `${n} player${n === 1 ? '' : 's'} dealt over the teams.`,
-            )}
-          />
-
-          <Roster
-            bingo={cardLike}
-            snakes={snakesMode}
-            regions={regionsMode}
-            gameTeams={gameTeams}
-            profiles={profiles}
-            members={members}
-            signups={signups}
-            busy={busy}
-            onAddMany={(teamId, profileIds) =>
-              run(
-                () => Promise.all(profileIds.map((id) => adminSetMember(teamId, id, 'member'))),
-                `${profileIds.length} player${profileIds.length === 1 ? '' : 's'} added.`
-              )
-            }
           />
           </div>
 
@@ -2340,7 +2293,12 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                 <ChallengeLadder
                   standings={challengeLadder}
                   setup={challengeSetup}
-                  title={game.status === 'finished' ? 'Final ranking' : 'If it ended now'}
+                  heading={(
+                    <CardHead
+                      title="Ranking"
+                      lead={`${game.status === 'finished' ? 'Final, by' : 'If it ended now, by'} ${rankedLabel(challengeSetup)}`}
+                    />
+                  )}
                 />
               </div>
 
@@ -2784,30 +2742,30 @@ function SetupChecklist({ checks, status, onGo }) {
   const pct = required.length ? Math.round((done.length / required.length) * 100) : 100;
 
   return (
-    <div className="checklist">
+    <section className="card checklist">
       <header className="checklist-head">
-        <p className="checklist-score">
-          <strong>{done.length}</strong> of {required.length} done
-        </p>
-        <div
-          className="checklist-bar"
-          role="img"
-          aria-label={`${done.length} of ${required.length} steps done`}
-        >
+        <h3>
+          <SectionTitle icon="todo">To do</SectionTitle>
+          <span className="card-count">{done.length} of {required.length} done</span>
+        </h3>
+        <div className="checklist-bar" aria-hidden="true">
           <span style={{ width: `${pct}%` }} />
         </div>
-        <p className="checklist-say">
-          {todo.length === 0
-            ? 'Everything needed is in place.'
-            : `${todo.length} thing${todo.length === 1 ? '' : 's'} still to do before this game can start.`}
-        </p>
       </header>
 
       {todo.length > 0 && <CheckGroup title="Still to do" items={todo} onGo={onGo} />}
       {done.length > 0 && <CheckGroup title="Done" items={done} onGo={onGo} quiet />}
       {optional.length > 0 && <CheckGroup title="Optional" items={optional} onGo={onGo} />}
-    </div>
+    </section>
   );
+}
+
+/** What a step's button says: the page it opens, or null when there is none. */
+function checkGo(check) {
+  if (check.key === 'buyin') return check.detail === 'None' ? 'Add' : null;
+  if (check.key === 'challenge_teams') return 'Entries →';
+  const page = REGIONS_CONFIG_TABS.find((t) => t.key === CHECK_TAB[check.key]);
+  return page ? `${page.label} →` : null;
 }
 
 /**
@@ -2824,19 +2782,18 @@ function CheckGroup({ title, items, onGo, quiet = false }) {
       <ul>
         {items.map((c) => {
           // Fleets have no tab -- captains place them on their own screens --
-          // so that row gets prose and no button, which is the honest answer.
-          const where = REGIONS_CONFIG_TABS.find((t) => t.key === CHECK_TAB[c.key])?.label ?? null;
+          // so that row gets no button, which is the honest answer.
+          const go = checkGo(c);
           return (
             <li key={c.key} className={c.ok ? 'ok' : (c.required ? 'todo' : 'optional')}>
               <span className="tick" aria-hidden="true">{c.ok ? '✓' : (c.required ? '○' : '–')}</span>
-              <span className="what">{c.label}</span>
-              <span className="detail">{c.detail}</span>
-              {where && onGo && !c.ok ? (
-                <button type="button" className="ghost check-go" onClick={() => onGo(c.key)}>
-                  {where} →
-                </button>
-              ) : <span />}
-              {!c.ok && c.fix && <span className="fix">{c.fix}</span>}
+              <span className="what">
+                {c.label}
+                <span className="detail">{c.detail}</span>
+              </span>
+              {go && !c.ok && (
+                <button type="button" className="ghost check-go" onClick={() => onGo(c.key)}>{go}</button>
+              )}
             </li>
           );
         })}
@@ -2937,7 +2894,7 @@ function WizardSteps({ steps, at, onGo }) {
  * playing. Each step asks one thing, and nothing on screen belongs to a
  * question that has not been reached.
  */
-function NewGame({ busy, onCreate, modeChoices = MODES }) {
+function NewGame({ busy, onCreate, onCancel, modeChoices = MODES }) {
   // Battleships unless the organiser cannot run it, in which case the first
   // mode they can: a radio group with nothing selected has no sensible save.
   const [mode, setMode] = useState(
@@ -2986,11 +2943,20 @@ function NewGame({ busy, onCreate, modeChoices = MODES }) {
   // What has to be true before the next step is worth showing. A mode is
   // always selected, so the first step is never a dead end.
   const canGoOn = step === 'kind' || (step === 'details' && Boolean(name.trim()));
-  const go = (next) => setAt(Math.max(0, Math.min(next, steps.length - 1)));
+  const go = (next) => {
+    setAt(Math.max(0, Math.min(next, steps.length - 1)));
+    window.scrollTo({ top: 0 });
+  };
 
   return (
     <section className="card wizard">
-      <h2>New event</h2>
+      <header className="page-head">
+        <div>
+          <h2>New event</h2>
+          <p className="muted">Step {here + 1} of {steps.length}</p>
+        </div>
+        <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
+      </header>
 
       <WizardSteps steps={steps} at={here} onGo={go} />
 
@@ -3197,7 +3163,7 @@ function StartTimeEditor({ game, busy, onSave }) {
   return (
     <TimeEditor
       label="Start time"
-      hint="(shown to players as a countdown)"
+      hint="· players see a countdown"
       value={game.starts_at}
       resetKey={game.id}
       busy={busy}
@@ -3240,164 +3206,9 @@ function TimeEditor({ label, hint, value: saved, resetKey, busy, onSave }) {
         disabled={busy}
         onChange={setValue}
       />
-      <button disabled={busy || !changed} onClick={() => onSave(nextIso)}>
-        Save {label.toLowerCase()}
-      </button>
-    </div>
-  );
-}
-
-/**
- * The free-player list for one team: a search field over a checkbox list,
- * so drafting ten people onto a team is ten ticks and one press rather than
- * ten repeats of "open the picker, find the name, press Add". Selection is
- * local to this component and keyed by team, not lifted to Roster — once a
- * batch lands the picker forgets it, same as the old single-select did.
- */
-/**
- * Every player not on a team in this game, listed once, with the team to add
- * the ticked ones to picked at the bottom. It used to be one copy of this list
- * under each team -- the same 46 names twice in a two-team game, and eight
- * times in an eight-team bingo.
- *
- * SIGN-UPS FIRST (20261026160000). `signedUp` holds who put their hand up, and
- * while anybody has, they are the list: picking eleven players for this week's
- * bingo out of 46 accounts that have ever registered was the whole reason
- * sign-ups were added. Everyone else is one press away and ticks into the same
- * batch, because a sign-up is a shortlist and not a gate -- somebody who asked
- * in Discord still has to be addable. An event that never had sign-ups falls
- * straight through to the list exactly as it was.
- */
-function FreePlayerPicker({ teams, free, signedUp, busy, onAddMany }) {
-  const [query, setQuery] = useState('');
-  const [checked, setChecked] = useState(() => new Set());
-  const [teamId, setTeamId] = useState('');
-  const [showEveryone, setShowEveryone] = useState(false);
-  // The chosen team, or the first one while none is chosen -- or the chosen
-  // one has just been deleted.
-  const team = teams.find((t) => t.id === teamId) ?? teams[0] ?? null;
-
-  const shortlist = signedUp ? free.filter((p) => signedUp.has(p.id)) : [];
-  // An empty shortlist means nobody signed up, or everybody who did is already
-  // placed. Either way, a disclosure hiding the only list there is would read
-  // as "there is nobody to add" -- so it opens.
-  //
-  // Both views keep `free`'s order, which is display_name ascending from the
-  // profiles read, so widening the list adds names rather than reshuffling the
-  // ones already on screen.
-  const everyone = showEveryone || shortlist.length === 0;
-  const pool = everyone ? free : shortlist;
-
-  const q = query.trim().toLowerCase();
-  const matches = q
-    ? pool.filter((p) => p.display_name.toLowerCase().includes(q))
-    : pool;
-  // Stale ids (picked, then filtered out by a new search, or added by someone
-  // else in another tab) never make it into the batch below — this is
-  // recomputed against the live `free` list every render, not trusted from
-  // whenever the tick happened.
-  const selected = matches.filter((p) => checked.has(p.id));
-  const allMatchesChecked = matches.length > 0 && selected.length === matches.length;
-
-  function toggle(id) {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleAllMatches() {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (allMatchesChecked) matches.forEach((p) => next.delete(p.id));
-      else matches.forEach((p) => next.add(p.id));
-      return next;
-    });
-  }
-
-  return (
-    <div className="team-add free-players">
-      <h3>
-        {everyone ? 'Players without a team' : 'Signed up, no team yet'}
-        {' '}<span className="team-count">{pool.length}</span>
-      </h3>
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={`Search ${pool.length} player${pool.length === 1 ? '' : 's'}…`}
-        disabled={pool.length === 0}
-      />
-      {pool.length === 0 ? (
-        <p className="muted">Everyone available is already on a team.</p>
-      ) : (
-        <>
-          <ul className="team-add-list">
-            {matches.map((p) => (
-              <li key={p.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={checked.has(p.id)}
-                    onChange={() => toggle(p.id)}
-                  />
-                  {p.display_name}
-                  {/* Only in the wide view: in the shortlist every name has
-                      signed up, so saying so on each would be noise. */}
-                  {everyone && signedUp?.has(p.id) && (
-                    <span className="muted"> · signed up</span>
-                  )}
-                </label>
-              </li>
-            ))}
-            {matches.length === 0 && (
-              <li className="muted">Nothing matches “{query}”.</li>
-            )}
-          </ul>
-          <div className="team-add-footer">
-            <label className="team-add-all">
-              <input
-                type="checkbox"
-                checked={allMatchesChecked}
-                onChange={toggleAllMatches}
-                disabled={matches.length === 0}
-              />
-              Select all{q && ' matching'}
-            </label>
-            {team ? (
-              <span className="row">
-                <label className="team-add-to">
-                  Add to
-                  <select value={team.id} onChange={(e) => setTeamId(e.target.value)} aria-label="Team to add them to">
-                    {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
-                </label>
-                <button
-                  disabled={busy || selected.length === 0}
-                  onClick={() => {
-                    onAddMany(team.id, selected.map((p) => p.id));
-                    setChecked(new Set());
-                  }}
-                >
-                  Add {selected.length > 0 ? `${selected.length} ` : ''}to {team.name}
-                </button>
-              </span>
-            ) : (
-              <span className="muted">Add a team first.</span>
-            )}
-          </div>
-        </>
-      )}
-      {shortlist.length > 0 && free.length > shortlist.length && (
-        <button
-          type="button"
-          className="ghost free-players-widen"
-          onClick={() => setShowEveryone((v) => !v)}
-        >
-          {showEveryone
-            ? `Just the ${shortlist.length} who signed up`
-            : `Show everyone (${free.length - shortlist.length} more)`}
+      {changed && (
+        <button disabled={busy} onClick={() => onSave(nextIso)}>
+          Save {label.toLowerCase()}
         </button>
       )}
     </div>
@@ -3706,111 +3517,5 @@ function AddTeam({ busy, onAdd }) {
         Add team
       </button>
     </div>
-  );
-}
-
-/**
- * Who put their hand up, and the one place a name can be taken back off.
- *
- * It draws nothing at all when nobody has signed up, which is how the five
- * events that ran before sign-ups existed go on looking exactly as they did --
- * and how a console pointed at a database without the migration behaves, since
- * loadSignups fails soft to an empty list.
- *
- * The RSN here is the one snapshotted at sign-up, not a read-through to the
- * profile. It is the only place the console shows it, and it is the reason the
- * row carries one: an organiser building teams needs to know who this is in
- * game, as they said it at the time.
- */
-function Signups({ signups, busy, confirm, onRemove }) {
-  if (signups.length === 0) return null;
-  const waiting = signups.filter((s) => !s.rostered).length;
-  return (
-    <section className="card">
-      <h2>Sign-ups <span className="team-count">{signups.length}</span></h2>
-      <p className="muted">
-        {waiting === 0
-          ? 'Everybody who signed up is on a team.'
-          : `${waiting} still to place.`}
-      </p>
-      <ul className="roster">
-        {signups.map((s) => {
-          const name = s.display_name ?? 'Someone';
-          // Plenty of people register under the name they play under, and
-          // "Sanchez · Sanchez" reads as a bug rather than as a second fact.
-          // Spacing and case are what rsn_key folds, so fold them here too and
-          // show the name only when it is telling the organiser something.
-          const key = (t) => (t ?? '').replace(/\s+/g, '').toLowerCase();
-          const showRsn = s.rsn && key(s.rsn) !== key(s.display_name);
-          return (
-            <li key={s.profile_id}>
-              <span>
-                {name}
-                {showRsn && <span className="muted"> · {s.rsn}</span>}
-                {s.rostered && <span className="muted"> · on a team</span>}
-              </span>
-              {/* Quiet here, red in the dialog. A column of danger buttons
-                  down a list this long reads as a page full of warnings; the
-                  one press that matters is the one in the confirm. */}
-              <button
-                className="ghost" disabled={busy}
-                onClick={async () => {
-                  if (!(await confirm(
-                    s.rostered
-                      // Said plainly, because it is the surprising half: this
-                      // button does not take anybody out of the event.
-                      ? `${name} stays on their team and goes on playing. This only takes the name off the sign-up list.`
-                      : `${name} comes off the list. They can sign themselves up again while the event is still open.`,
-                    {
-                      title: `Take ${name} off the sign-up list?`,
-                      confirmLabel: 'Take them off',
-                      danger: true,
-                    }
-                  ))) return;
-                  onRemove(s.profile_id, name);
-                }}
-              >
-                Remove
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function Roster({ bingo, snakes = false, regions = false, gameTeams, profiles, members, signups = [], busy, onAddMany }) {
-  const taken = new Set(
-    members
-      .filter((m) => gameTeams.some((g) => g.id === m.team_id))
-      .map((m) => m.profile_id)
-  );
-  // Admin accounts are run-the-event accounts, not players — keep them
-  // out of the picker so nobody drafts the organiser onto a team.
-  const free = profiles.filter((p) => !taken.has(p.id) && !p.is_admin);
-  // Who put their hand up, as ids. Empty for an event that never had sign-ups,
-  // and the picker then shows the list it always showed.
-  const signedUp = new Set(signups.map((s) => s.profile_id));
-  return (
-    <section className="card">
-      <h2>Add players</h2>
-      <FreePlayerPicker
-        teams={gameTeams} free={free} signedUp={signedUp}
-        busy={busy} onAddMany={onAddMany}
-      />
-      <p className="muted" style={{ marginTop: '.8rem' }}>
-        Players appear here once they have registered an account, and sign
-        themselves up for this event from their own screen.
-        {snakes
-          ? ' A captain can rename their team; anyone on a team can roll and complete its tiles.'
-          : regions
-          ? ' A captain picks their team’s first region and can rename the team; anyone on a team can '
-            + 'complete its tiles and spend its picks.'
-          : bingo
-          ? ' A captain can rename their team; anyone on a team can complete its tiles.'
-          : ' Only a captain (or you) can place that team’s fleet.'}
-      </p>
-    </section>
   );
 }

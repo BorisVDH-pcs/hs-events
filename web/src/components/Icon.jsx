@@ -4,6 +4,7 @@ const ICONS = {
   track: <path d="M5 20v-9M12 20V4M19 20v-7" />,
   clan: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3.2 2.7 3.5 5.5" /></>,
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />,
+  todo: <path d="M4 6.5l1.5 1.5L8 5M4 17l1.5 1.5L8 15.5M12 6.5h8M12 17h8" />,
   board: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" /></>,
   standings: <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4.5c0 3 1.5 4.5 3.7 4.5M16 5h3.5c0 3-1.5 4.5-3.7 4.5M12 13v4M8.5 20h7M9.5 20c0-2 1-3 2.5-3s2.5 1 2.5 3" />,
   activity: <path d="M3 12h4l3-7 4 14 3-7h4" />,

@@ -102,18 +102,6 @@ export default function Login() {
       <div className="login-glow" aria-hidden="true" />
       <div className="login-content">
         <Wordmark />
-        <div className="login-credits">
-          <span>
-            High Society platform created by{' '}
-            <span className="credit-creator">BludgenMaker</span>{' '}
-            and{' '}
-            <span className="credit-creator">Soft Papi</span>
-          </span>
-          <a className="credit-star credit-star-compact" href={REPO_URL} target="_blank" rel="noreferrer">
-            <span aria-hidden="true">★</span>
-            GitHub
-          </a>
-        </div>
 
         <section className="login-card" aria-labelledby="login-title">
           <header className="login-intro">
@@ -219,7 +207,18 @@ export default function Login() {
           )}
         </section>
 
-
+        <div className="login-credits">
+          <span>
+            High Society platform created by{' '}
+            <span className="credit-creator">BludgenMaker</span>{' '}
+            and{' '}
+            <span className="credit-creator">Soft Papi</span>
+          </span>
+          <a className="credit-star credit-star-compact" href={REPO_URL} target="_blank" rel="noreferrer">
+            <span aria-hidden="true">★</span>
+            GitHub
+          </a>
+        </div>
       </div>
     </div>
   );

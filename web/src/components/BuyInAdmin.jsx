@@ -19,25 +19,9 @@ import {
  * question an organiser comes back with is "how many have paid", which is a
  * line, not a form. The form is a press away.
  */
-export function BuyInSettings({ setup, totals, busy, onSave, onRemove, onReview }) {
-  const [editing, setEditing] = useState(false);
-
-  if (!setup && !editing) {
-    return (
-      <section className="card buyin-settings">
-        <CardHead
-          title="Buy-in"
-          lead="None for this event. Add one if it costs something to enter."
-          more={'Players see the amount and how to pay at the top of their screen, hand in a screenshot '
-            + 'of the trade or the clan coffer, and you mark each one paid on Run → Buy-ins. '
-            + 'Nobody is stopped from playing: an unpaid player can still play, and you can see who.'}
-        />
-        <div className="row">
-          <button className="ghost" disabled={busy} onClick={() => setEditing(true)}>Add a buy-in</button>
-        </div>
-      </section>
-    );
-  }
+export function BuyInSettings({ setup, totals, busy, editing, onEdit, onSave, onRemove, onReview }) {
+  // None yet: the checklist's Buy-in row is where one is added.
+  if (!setup && !editing) return null;
 
   if (setup && !editing) {
     return (
@@ -53,7 +37,7 @@ export function BuyInSettings({ setup, totals, busy, onSave, onRemove, onReview 
               {totals.paid} of {totals.players} paid{totals.sent > 0 ? ` · ${totals.sent} to check` : ''} →
             </button>
           )}
-          <button className="ghost" disabled={busy} onClick={() => setEditing(true)}>Change</button>
+          <button className="ghost" disabled={busy} onClick={() => onEdit(true)}>Change</button>
         </div>
       </section>
     );
@@ -63,9 +47,9 @@ export function BuyInSettings({ setup, totals, busy, onSave, onRemove, onReview 
     <BuyInForm
       setup={setup}
       busy={busy}
-      onCancel={() => setEditing(false)}
-      onSave={async (vals) => { if (await onSave(vals)) setEditing(false); }}
-      onRemove={setup ? async () => { if (await onRemove()) setEditing(false); } : null}
+      onCancel={() => onEdit(false)}
+      onSave={async (vals) => { if (await onSave(vals)) onEdit(false); }}
+      onRemove={setup ? async () => { if (await onRemove()) onEdit(false); } : null}
     />
   );
 }

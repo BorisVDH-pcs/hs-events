@@ -442,8 +442,8 @@ const CHALLENGE_STEPS = [
     targetId: 'challenge-head-section',
     phase: LIVE,
     title: '📋 What Counts',
-    body: 'The card at the top names the boss, skill or activity, says what the event is '
-      + '<strong>ranked by</strong>, and shows the time left.<br><br>'
+    body: 'The card at the top names the boss, skill or activity, says how it is '
+      + '<strong>counted</strong>, and shows the time left.<br><br>'
       + '<strong>Hiscores:</strong> your progress is counted for you. You send nothing in.<br>'
       + '<strong>Loot value:</strong> you send in the number yourself, with two screenshots.',
   },

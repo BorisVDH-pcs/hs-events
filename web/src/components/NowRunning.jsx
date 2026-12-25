@@ -59,7 +59,7 @@ export default function NowRunning() {
           : g.starts_at && `starts ${when(g.starts_at)}`;
         return (
           <li key={g.id} className={live ? 'live' : 'soon'}>
-            <span className="now-running-state">{live ? 'Now running' : 'Coming up'}</span>
+            <span className="now-running-state">{live ? 'Now' : 'Soon'}</span>
             <span className="now-running-name">{g.name}</span>
             <span className="now-running-meta">
               {modeLabel(g.mode)}{time ? ` · ${time}` : ''}

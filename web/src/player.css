@@ -62,6 +62,7 @@
 
   [data-view] .boards { margin-top: 0; }
   [data-view='board'] .board-layout .feed-col,
+  [data-view='board'] .challenge-ladder,
   [data-view='board'] .challenge-side { display: none; }
 
   [data-view='standings'] .game-body > :not(.boards, .challenge-layout, .view-as-banner, .error),
@@ -82,4 +83,10 @@
 @media (max-width: 1099.98px) and (display-mode: standalone) {
   .player-bar { padding-bottom: max(env(safe-area-inset-bottom, 0px), 20px); }
   .app:has(.player-bar) .view-as-banner { bottom: calc(56px + .5rem + max(env(safe-area-inset-bottom, 0px), 20px)); }
+}
+
+/* A challenge's sign-up button is the one thing to press on its page. */
+@media (max-width: 620px) {
+  .challenge-hero-text h2 { font-size: 1.4rem; }
+  .challenge-signup-go > button { flex: 1; min-height: 48px; }
 }

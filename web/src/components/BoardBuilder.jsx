@@ -1,5 +1,5 @@
 import MoreMenu from './MoreMenu.jsx';
-import { Sheet } from './PhoneSheet.jsx';
+import { Sheet, useNarrow } from './PhoneSheet.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GRID, colLetter, coordLabel, toPosition, fromPosition } from '../lib/board.js';
@@ -57,6 +57,7 @@ export default function BoardBuilder({
   onSaveBoard, onLoadBoard, onDeleteBoard, jumps = [], jumpEdit = null, onSaveJumps,
   homes = null,
 }) {
+  const phone = useNarrow('(max-width: 900px)');
   // Saved boards. Held here rather than in the console's own slices because
   // nothing outside this panel reads them, and re-fetching a list of names
   // after a save is cheaper than teaching the refresh machinery a sixth slice.
@@ -766,6 +767,13 @@ export default function BoardBuilder({
     if (source === 'pointer') revealPanel();
   }
 
+  const canView = !regions && (tiles.length > 0 || Boolean(snakes && jumpEdit?.editable));
+  const viewLabel = playerView ? 'Back to names' : 'See it as a player does';
+  const noCatalogue = library.length === 0 || Boolean(libraryError);
+  const fill = () => { setUndo(null); onAutofillBoard(); };
+  const shuffle = () => { setUndo(null); onShuffleBoard(); };
+  const randomize = () => { setUndo(null); onReshuffleBoard(); };
+
   return (
     <section className="card">
       <header className="page-head">
@@ -816,12 +824,43 @@ export default function BoardBuilder({
           </p>
         </details>
       )}
+      {/* On a phone the board comes first: one button, the rest in its menu. */}
+      {phone && !regions && (
+        <div className="builder-phone-tools">
+          {playerView ? (
+            <button className="ghost" onClick={() => setPlayerView(false)}>{viewLabel}</button>
+          ) : !live && filled < need ? (
+            <button disabled={busy || noCatalogue} onClick={fill}>
+              Fill {need - filled} empty square{need - filled === 1 ? '' : 's'}
+            </button>
+          ) : canView && (
+            <button className="ghost" onClick={() => setPlayerView(true)}>{viewLabel}</button>
+          )}
+          <MoreMenu
+            label="More for the board"
+            title="Board"
+            className="ghost more-button"
+            disabled={busy}
+            items={[
+              canView && !playerView && !live && filled < need
+                && { key: 'view', label: viewLabel, onSelect: () => setPlayerView(true) },
+              !live && tiles.length > 1 && {
+                key: 'shuffle', label: 'Shuffle', note: 'The same tiles in other squares', onSelect: shuffle,
+              },
+              !live && tiles.length > 0 && {
+                key: 'randomize', label: 'Randomize', note: 'New tiles from the catalogue',
+                disabled: noCatalogue, onSelect: randomize,
+              },
+            ]}
+          />
+        </div>
+      )}
       {/* A region board is already the players' map: nothing to toggle. */}
-      {!regions && (tiles.length > 0 || (snakes && jumpEdit?.editable)) && (
+      {canView && (!phone || playerView || (snakes && jumpEdit?.editable)) && (
         <p className="builder-view-toggle">
-          <button className="ghost" onClick={() => setPlayerView((v) => !v)}>
-            {playerView ? 'Back to names' : 'See it as a player does'}
-          </button>
+          {!phone && (
+            <button className="ghost" onClick={() => setPlayerView((v) => !v)}>{viewLabel}</button>
+          )}
           {!playerView && snakes && jumpEdit?.editable && (
             <span className="muted">There you can drag the snakes and ladders.</span>
           )}
@@ -948,7 +987,7 @@ export default function BoardBuilder({
       {/* The deals. Hidden once the game is live, when every one of them is
           refused, and not on a region board: tasks go in region by region, and
           the deal (20261116150000) deals nothing there. */}
-      {!live && !regions && (
+      {!live && !regions && !phone && (
         <div className="builder-tools">
           {/* The deals, and the label they draw from, as one group.
            *
@@ -964,8 +1003,8 @@ export default function BoardBuilder({
                 dozen squares worth arguing about instead of all hundred. */}
             {filled < need && (
               <button
-                disabled={busy || library.length === 0 || Boolean(libraryError)}
-                onClick={() => { setUndo(null); onAutofillBoard(); }}
+                disabled={busy || noCatalogue}
+                onClick={fill}
                 title={library.length === 0
                   ? 'The catalogue has no tiles to deal'
                   : undefined}
@@ -1006,7 +1045,7 @@ export default function BoardBuilder({
                   <button
                     className="ghost"
                     disabled={busy}
-                    onClick={() => { setUndo(null); onShuffleBoard(); }}
+                    onClick={shuffle}
                     title={'Moves the tiles already on the board between the '
                            + 'squares they occupy. Nothing is added or removed.'}
                   >
@@ -1015,8 +1054,8 @@ export default function BoardBuilder({
                 )}
                 <button
                   className="ghost"
-                  disabled={busy || library.length === 0 || Boolean(libraryError)}
-                  onClick={() => { setUndo(null); onReshuffleBoard(); }}
+                  disabled={busy || noCatalogue}
+                  onClick={randomize}
                   title={library.length === 0
                     ? 'The catalogue has no tiles to deal'
                     : 'Clears the board and draws a new one from the catalogue.'}
@@ -2267,14 +2306,11 @@ function BuilderGrid({
   return (
     <div className="tile-board-wrap">
       <div
-        className={`tile-board builder-board${snakes ? ' snakes-path' : ''}`}
+        className={['tile-board builder-board', snakes && 'snakes-path', size !== GRID && 'small-card',
+          size > 5 && 'many'].filter(Boolean).join(' ')}
         ref={gridRef}
         onKeyDown={onKeyDown}
-        // Only a smaller card overrides the stylesheet's ten columns, and it
-        // drops the minimum width that keeps ten of them legible.
-        style={size !== GRID
-          ? { gridTemplateColumns: `1.4rem repeat(${size}, minmax(88px, 1fr))`, minWidth: 0 }
-          : undefined}
+        style={{ '--cols': size }}
       >
         {snakes && boardOrder().map((position) => {
           const { row, col } = fromPosition(position);

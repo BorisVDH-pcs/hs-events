@@ -68,14 +68,12 @@ export default function ChallengeRsnField({
 
       {saved.length === 0 ? (
         <p className="muted">
-          Wise Old Man matches this exactly. Get it wrong and the hiscores have
-          nothing to match, so a week of play scores nothing.{' '}
+          Spell it exactly as on the hiscores, or nothing is counted.{' '}
           {onOpenAccounts && (
             <button className="link" type="button" onClick={onOpenAccounts}>
               Save it to My accounts
             </button>
-          )}{' '}
-          and every event after this one will start from it.
+          )}
         </p>
       ) : onOpenAccounts ? (
         <p className="muted">

@@ -1,7 +1,7 @@
 /**
  * Configure -> Teams: put everybody who signed up on a team in one press
- * (admin_deal_signups). Even in numbers and random in who; the Roster below is
- * where an organiser then moves people by hand.
+ * (admin_deal_signups). Even in numbers and random in who; an
+ * organiser can still move people by hand.
  *
  * Nothing to show once the game has started, or while nobody has signed up.
  */
@@ -15,35 +15,31 @@ export default function DealTeams({ game, teams, members, signups, busy, confirm
     && signedUp.has(m.profile_id)).length;
   const people = (n) => `${n} player${n === 1 ? '' : 's'}`;
 
+  const again = movable > 0 && teams.length > 1;
+  if (teams.length === 0 || (waiting === 0 && !again)) return null;
+
   return (
-    <section className="card">
-      <h2>Fair teams</h2>
-      <p className="muted">
-        Deals the sign-ups over the teams at random, so every team ends up about the same size.
-        It looks at numbers, not at how strong anybody is. You can still move people by hand below.
-      </p>
-      {teams.length === 0 ? <p className="muted">Add a team first.</p> : (
-        <div className="row">
-          <button disabled={busy || waiting === 0} onClick={() => onDeal(false)}>
-            {waiting === 0 ? 'Everybody is placed' : `Deal ${people(waiting)} over ${teams.length} team${teams.length === 1 ? '' : 's'}`}
-          </button>
-          {movable > 0 && teams.length > 1 && (
-            <button
-              className="ghost" disabled={busy}
-              onClick={async () => {
-                if (!(await confirm(
-                  `${people(movable)} who signed up come off their team and are dealt again. `
-                  + 'Captains stay, and so does anybody who never signed up.',
-                  { title: 'Deal the teams again?', confirmLabel: 'Deal again', danger: true },
-                ))) return;
-                onDeal(true);
-              }}
-            >
-              Deal again
-            </button>
-          )}
-        </div>
+    <div className="row">
+      {waiting > 0 && (
+        <button disabled={busy} onClick={() => onDeal(false)}>
+          Deal {people(waiting)} over {teams.length} team{teams.length === 1 ? '' : 's'}
+        </button>
       )}
-    </section>
+      {again && (
+        <button
+          className="ghost" disabled={busy}
+          onClick={async () => {
+            if (!(await confirm(
+              `${people(movable)} who signed up come off their team and are dealt again at random. `
+              + 'Captains stay, and so does anybody who never signed up.',
+              { title: 'Deal the teams again?', confirmLabel: 'Deal again', danger: true },
+            ))) return;
+            onDeal(true);
+          }}
+        >
+          Deal everyone again
+        </button>
+      )}
+    </div>
   );
 }

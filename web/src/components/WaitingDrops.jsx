@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { waitingDrops } from '../lib/supabase.js';
 import { handInWaitingDrop, signedUrls } from '../lib/evidence.js';
 import { evidenceSource } from '../lib/evidenceSource.js';
-import { choiceLabel, clock, waitsUntil, WAIT_MINUTES } from '../lib/waitingDrops.js';
+import { choiceLabel, clock, minutesLeft, waitsUntil, WAIT_MINUTES } from '../lib/waitingDrops.js';
+import { useNarrow } from './PhoneSheet.jsx';
 import { useConfirm } from './ConfirmDialog.jsx';
 
 /**
@@ -19,6 +20,9 @@ import { useConfirm } from './ConfirmDialog.jsx';
  * Hidden while there is nothing waiting, and on a database without the
  * functions (the live project today).
  *
+ * On a phone it folds to one line with the first deadline in it, so the board
+ * keeps the screen; pressing the line opens the drops.
+ *
  * A drop arrives without anything in the feed, so the list is asked again
  * every half minute while the page is in view, and whenever the feed moves (a
  * teammate chose, a tile filled up).
@@ -33,6 +37,8 @@ export default function WaitingDrops({ gameId, events, onHandedIn }) {
   const [message, setMessage] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [confirm, confirmDialog] = useConfirm();
+  const phone = useNarrow();
+  const [open, setOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -96,13 +102,24 @@ export default function WaitingDrops({ gameId, events, onHandedIn }) {
   const shown = (drops ?? []).filter((d) => Date.parse(d.expires_at) > now && d.choices?.length);
   if (!shown.length && !message) return confirmDialog;
 
+  const title = shown.length === 1 ? 'A drop is waiting for a tile' : `${shown.length} drops are waiting for a tile`;
+  const folded = phone && !open;
+  const first = Math.min(...shown.map((d) => minutesLeft(d.expires_at, now)));
+
   return (
-    <section className="waiting-drops" aria-labelledby="waiting-drops-title">
-      {shown.length > 0 && (
+    <section className="waiting-drops" aria-label="Drops waiting for a tile">
+      {shown.length > 0 && phone && (
+        <button type="button" className="waiting-drops-fold" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span>
+            <strong>{title}</strong>
+            <span className="muted">{shown.length > 1 ? 'First one runs out' : 'Runs out'} in {first} min</span>
+          </span>
+          <span className="waiting-drops-go">{open ? 'Close' : 'Choose ›'}</span>
+        </button>
+      )}
+      {shown.length > 0 && !folded && (
         <>
-          <h2 id="waiting-drops-title">
-            {shown.length === 1 ? 'A drop is waiting for a tile' : `${shown.length} drops are waiting for a tile`}
-          </h2>
+          {!phone && <h2>{title}</h2>}
           <p className="muted waiting-drops-intro">
             Dink sent a drop that more than one of your tiles wants. Anyone on the team can choose
             where it counts, within {WAIT_MINUTES} minutes of the drop. After that it no longer counts.
@@ -114,7 +131,7 @@ export default function WaitingDrops({ gameId, events, onHandedIn }) {
           {message.text}
         </p>
       )}
-      {shown.length > 0 && (
+      {shown.length > 0 && !folded && (
         <ul className="waiting-drops-list">
           {shown.map((d) => {
             const sent = evidenceSource({ source: d.detail?.source === 'plugin' ? 'plugin' : 'dink', detail: d.detail });

@@ -20,6 +20,8 @@ import { previewGames, challengeFixtures, accountFixtures } from './stub-supabas
 import { evidenceHandlers } from './stub-evidence.js';
 import { RAIDS } from '../lib/challenge.js';
 import '../styles.css';
+import '../admin.css';
+import '../player.css';
 import '../seasons.css';
 import '../lib/season.js';
 

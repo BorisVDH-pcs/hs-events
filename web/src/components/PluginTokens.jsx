@@ -20,9 +20,11 @@ import {
  *
  * HIDDEN, NOT BROKEN, while the database has no plugin tokens: pluginTokens()
  * answers null until the plugin migrations are applied, and then this renders
- * nothing at all.
+ * nothing at all, and My accounts shows no tab for it (onAvailable).
+ *
+ * It stays mounted behind the other tab: a new link is shown only once.
  */
-export default function PluginTokens() {
+export default function PluginTokens({ hidden = false, onAvailable }) {
   const [tokens, setTokens] = useState(undefined);
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,12 +36,15 @@ export default function PluginTokens() {
 
   const load = useCallback(async () => {
     try {
-      setTokens(await pluginTokens());
+      const rows = await pluginTokens();
+      setTokens(rows);
+      onAvailable(rows !== null);
     } catch (err) {
       setError(err.message);
       setTokens([]);
+      onAvailable(true);
     }
-  }, []);
+  }, [onAvailable]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -90,8 +95,7 @@ export default function PluginTokens() {
   }
 
   return (
-    <section className="plugin-tokens" aria-labelledby="plugin-tokens-title">
-      <h4 id="plugin-tokens-title">Plugin tokens</h4>
+    <section className="plugin-tokens" role="tabpanel" aria-label="Plugin tokens" hidden={hidden}>
       <p className="confirm-message">
         A token lets Dink, a RuneLite plugin, hand in your drops for you: loot
         and pets, for tiles your team has opened. Anyone who has it can hand in
@@ -135,7 +139,7 @@ export default function PluginTokens() {
           </ol>
           <p className="muted">
             A drop counts when it is for a tile your team has opened and comes
-            from one of the names above. Drops on Leagues worlds don&apos;t count.
+            from one of your RuneScape names. Drops on Leagues worlds don&apos;t count.
             Lost the link? Revoke this token and make a new one.
           </p>
         </div>

@@ -24,9 +24,11 @@ import { SectionTitle } from '../Icon.jsx';
  * the Week is the kills on Wise Old Man and the loot the player typed. The
  * deciding figure is the big number; the other sits on the quiet line under
  * the name, with the entrant count in a team event.
+ *
+ * `heading` replaces the title line, for a page that has its own kind.
  */
 export default function ChallengeLadder({
-  standings = [], setup, myProfileId = null, myTeamId = null, title = 'Ranking',
+  standings = [], setup, myProfileId = null, myTeamId = null, title = 'Ranking', heading = null,
 }) {
   const hasWom = Boolean(setup?.wom_metric);
   const hasDeclared = Boolean(setup?.declared_label);
@@ -73,13 +75,13 @@ export default function ChallengeLadder({
   const top = rows.reduce((m, r) => Math.max(m, r.value), 0);
 
   return (
-    <section className="card challenge-ladder" id="challenge-ladder-section" aria-labelledby="challenge-ladder-title">
-      <div className="challenge-ladder-head">
-        <h2 id="challenge-ladder-title"><SectionTitle icon="standings">{title}</SectionTitle></h2>
+    <section className="card challenge-ladder" id="challenge-ladder-section" aria-label={title}>
+      {heading ?? <div className="challenge-ladder-head">
+        <h2><SectionTitle icon="standings">{title}</SectionTitle></h2>
         {(hasWom || hasDeclared) && (
           <p className="ladder-by">Ranked by <strong>{rankedLabel(setup)}</strong></p>
         )}
-      </div>
+      </div>}
 
       {rows.length === 0 ? (
         <p className="muted">
