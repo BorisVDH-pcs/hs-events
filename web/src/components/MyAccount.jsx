@@ -8,6 +8,7 @@ import {
 } from '../lib/accounts.js';
 import MoreMenu from './MoreMenu.jsx';
 import PluginTokens from './PluginTokens.jsx';
+import PushSettings from './PushSettings.jsx';
 
 /**
  * My Account: the RuneScape names this player plays under.
@@ -28,14 +29,14 @@ import PluginTokens from './PluginTokens.jsx';
  * their alts, and a settings screen should not publish them. The primary name
  * is as public as it always was, through profiles.
  */
-export default function MyAccount({ profileId, onClose }) {
+export default function MyAccount({ profileId, onClose, page = 'names' }) {
   const [accounts, setAccounts] = useState(null);
   const [rsn, setRsn] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [confirming, setConfirming] = useState(null);
-  const [tab, setTab] = useState('names');
+  const [tab, setTab] = useState(page);
   const [hasTokens, setHasTokens] = useState(false);
   const inputRef = useRef(null);
 
@@ -105,20 +106,20 @@ export default function MyAccount({ profileId, onClose }) {
     >
       <div className="confirm my-account" role="dialog" aria-modal="true" aria-labelledby="my-account-title">
         <h3 id="my-account-title">My accounts</h3>
-        {hasTokens && (
-          <div className="account-tabs" role="tablist" aria-label="My accounts">
-            {[['names', 'RuneScape names'], ['tokens', 'Plugin tokens']].map(([key, label]) => (
-              <button
-                key={key} type="button" role="tab" aria-selected={tab === key}
-                className={tab === key ? 'on' : ''} onClick={() => setTab(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="account-tabs" role="tablist" aria-label="My accounts">
+          {[
+            ['names', 'Names'], hasTokens && ['tokens', 'Plugin'], ['push', 'Notifications'],
+          ].filter(Boolean).map(([key, label]) => (
+            <button
+              key={key} type="button" role="tab" aria-selected={tab === key}
+              className={tab === key ? 'on' : ''} onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-        <div role={hasTokens ? 'tabpanel' : undefined} aria-label="RuneScape names" hidden={tab !== 'names'}>
+        <div role="tabpanel" aria-label="RuneScape names" hidden={tab !== 'names'}>
           <p className="confirm-message">Spell each name exactly as the hiscores do.</p>
 
           {error && <p className="error">{error}</p>}
@@ -220,6 +221,10 @@ export default function MyAccount({ profileId, onClose }) {
 
         {/* Renders nothing until the database has plugin tokens. */}
         <PluginTokens hidden={tab !== 'tokens'} onAvailable={setHasTokens} />
+
+        {tab === 'push' && (
+          <div role="tabpanel" aria-label="Notifications"><PushSettings profileId={profileId} /></div>
+        )}
 
         <div className="confirm-actions">
           <button className="ghost" onClick={onClose} disabled={busy}>Done</button>

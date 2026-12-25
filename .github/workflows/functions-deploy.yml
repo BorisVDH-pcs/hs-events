@@ -7,7 +7,8 @@ on:
       - "supabase/functions/**"
   workflow_dispatch:
 
-# The `intake` function receives drops from Dink (runelite-plugin/README.md).
+# The `push` function sends notifications to players' phones. The `intake`
+# function receives drops from Dink (runelite-plugin/README.md).
 # It calls functions that db-push.yml makes, and both run on the same merge.
 # A Dink request that arrives before the migrations are in is answered 500,
 # and Dink sends it again; nothing is lost. Never two deploys at once.
@@ -36,3 +37,9 @@ jobs:
       # --use-api: bundled by Supabase, so the runner needs no Docker image.
       - name: Deploy intake
         run: supabase functions deploy intake --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
+
+      # Notifications on players' phones. No JWT here either: the database wakes
+      # it without one, and the function takes nothing from whoever calls it
+      # (supabase/functions/push/index.ts).
+      - name: Deploy push
+        run: supabase functions deploy push --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api

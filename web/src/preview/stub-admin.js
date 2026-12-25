@@ -620,6 +620,13 @@ export const adminRpc = {
       ...filled,
     };
   },
+  /** The call the page makes since 20261225140000: always the whole board here. */
+  board_if_new: ({ p_game_id, p_team_id }) => {
+    const board = p_team_id
+      ? adminRpc.admin_board_for_team({ p_game_id, p_team_id }) : adminRpc.board_for_me({ p_game_id });
+    const { tiles = [], ...parts } = board ?? {};
+    return { have: { stub: String(Math.random()) }, parts, tiles };
+  },
   /**
    * Game history: the finished battleships, as game_history() returns it.
    * The App harness signs in as nobody on a team, so it is somebody else's

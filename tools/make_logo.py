@@ -6,9 +6,18 @@
 
 Reads the two files committed at the repo root and writes to web/public/:
 
-    HSLogo_Larger.PNG  ->  logo.png             (header + sign-in wordmark)
+    HSLogo_Larger.PNG  ->  logo.webp            (header + sign-in wordmark)
+                       ->  app-192.png, app-512.png (the installed app's icon
+                           on Android, and the picture on a notification)
     HS Logo.png        ->  icon.png             (favicon)
                        ->  apple-touch-icon.png (home-screen icon, 180x180)
+
+It also rewrites web/public/battleships-wordmark.webp from the PNG master in
+tools/battleships-wordmark.png.
+
+WebP, not PNG: every first visit downloads the logo, and the same picture is
+243 KB as a PNG and under a quarter of that as a WebP. Every browser the site runs in
+reads it (Safari since 14).
 
 Two things the sources need fixing for.
 
@@ -30,7 +39,10 @@ try:
 except ImportError:
     sys.exit("Pillow is not installed:  pip install Pillow")
 
-LOGO_WIDTH = 480   # ~2x the widest it is ever drawn (sign-in, ~210px)
+LOGO_WIDTH = 420   # ~2x the widest it is ever drawn (sign-in, ~210px)
+# Lower alpha quality saves more and draws rings in the glow.
+WEBP = {"quality": 82, "alpha_quality": 80, "method": 6}
+SUBTITLE_WIDTH = 640  # ~2x the widest the Battleships lettering is drawn
 TOUCH = 180        # what iOS asks for
 BG = (7, 6, 10)    # --bg, for the one icon that cannot be transparent
 CROP_MARGIN = 0.01  # trim until only this fraction of the glow is outside
@@ -100,8 +112,23 @@ def main():
     logo = trim(luminance_alpha(src))
     h = round(logo.height * LOGO_WIDTH / logo.width)
     logo = logo.resize((LOGO_WIDTH, h), Image.LANCZOS)
-    logo.save("web/public/logo.png", optimize=True)
-    print(f"web/public/logo.png          {logo.size}")
+    logo.save("web/public/logo.webp", **WEBP)
+    print(f"web/public/logo.webp         {logo.size}")
+
+    sub = Image.open("tools/battleships-wordmark.png").convert("RGBA")
+    sub = sub.resize((SUBTITLE_WIDTH, round(sub.height * SUBTITLE_WIDTH / sub.width)), Image.LANCZOS)
+    sub.save("web/public/battleships-wordmark.webp", **WEBP)
+    print(f"web/public/battleships-wordmark.webp {sub.size}")
+
+    for side in (192, 512):
+        app = Image.new("RGBA", (side, side), BG + (255,))
+        fitted = logo.copy()
+        # Inside the middle 80%: Android cuts the corners off an icon.
+        width = round(side * 0.8)
+        fitted = fitted.resize((width, round(fitted.height * width / fitted.width)), Image.LANCZOS)
+        app.alpha_composite(fitted, ((side - fitted.width) // 2, (side - fitted.height) // 2))
+        app.convert("RGB").save(f"web/public/app-{side}.png", optimize=True)
+        print(f"web/public/app-{side}.png       {app.size}")
 
     icon = luminance_alpha(Image.open("HS Logo.png"))
     icon.save("web/public/icon.png", optimize=True)

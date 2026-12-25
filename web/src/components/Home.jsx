@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { buyinDue, challengeTick, myAccounts } from '../lib/supabase.js';
 import { clockLine, groupGames, isOverdueChallenge, pickLead, splitFinished } from '../lib/homeGames.js';
 import { modeLabel } from '../lib/site.js';
 import { CLOCK_TICK_MS, metricLabel, rankedLabel } from '../lib/challenge.js';
 import { useCountdown, pad } from '../lib/countdown.js';
 import GameArt from './GameArt.jsx';
-import GameHistory from './GameHistory.jsx';
+import part from './part.jsx';
 import { SectionTitle } from './Icon.jsx';
+
+// It draws a finished board of every kind of game, so it comes by itself,
+// after the events this page is for.
+const GameHistory = part(() => import('./GameHistory.jsx'));
 
 /**
  * Where a player lands, and the one screen reachable from everywhere else.
@@ -189,7 +193,7 @@ export default function Home({
           rest finished. Below what there is to do, because it is a place to go
           and look rather than something to act on. */}
 
-      <GameHistory games={past} onPick={onPick} onSpectate={onSpectate} />
+      <Suspense fallback={null}><GameHistory games={past} onPick={onPick} onSpectate={onSpectate} /></Suspense>
 
       {/* ---- Your accounts ----
           A strip on a hairline rather than a third section of cards. It is

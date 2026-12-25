@@ -309,6 +309,13 @@ players on a local copy (2026-12-24):
   `team_members (profile_id)` made it slower with every event ever held, until
   Realtime timed out and nothing arrived (`20261225120200`).
 
+- **A page asks only for what changed.** `board_if_new` (`20261225140000`) is
+  `board_for_me` or `admin_board_for_team` with fingerprints: the page sends the
+  ones it has, and gets the parts, and the tiles, that differ. A quiet re-read
+  is 25 bytes instead of 200 KB. It runs with the caller's rights and only
+  leaves things out, so it changes nothing about who sees what. `lib/boardDelta.js`
+  puts the board together again. Something new in a board needs nothing here.
+
 Reloads go through `lib/refreshGate.js`, on the organiser's screens as well as
 the players': one for a burst of rows, and further apart while the server is slow.
 
@@ -359,6 +366,34 @@ Bingo at their end time. It holds no rules: it calls `challenge_tick` and the
 `*_settle` functions, which open pages call as well and which do each thing
 once. Each event has its own exception block, so one that fails is a warning in
 the log and the rest go on. Without pg_cron the pages still do it.
+
+## Notifications on a phone
+
+`20261225140200`, `supabase/functions/push`, `web/src/lib/push.js` and
+`web/public/sw.js`. Off until a player switches it on, per device. A trigger on
+`game_events` puts announcements, reminders and starts in `push_outbox`; pg_net
+wakes the function, which takes the messages, encrypts them per device and hands
+them to the phone maker's push service. pg_cron wakes it again (job `hs-push`)
+if one is left waiting. The signing key is made on first use and lives in
+`push_setup`, which only the function can read. The service worker shows
+notifications and caches nothing, so it is never why a page is old.
+
+An iPhone allows this only for an app on the Home Screen, which is what
+`manifest.webmanifest` is for.
+
+## Keeping it healthy
+
+- **Clan > Health** in the console (`Health.jsx`): the age of the nightly
+  backup, asked of GitHub itself; what each event's files take up, with a way to
+  clear the ones of a finished event through the Storage API (`old_files_delete`
+  allows an admin those files and no others); and the errors players ran into
+  (`report_error`), one line per fault.
+- **A new version**: the build writes its name into the page and into
+  `version.json`, and `NewVersion.jsx` offers a refresh when they differ.
+- **Parts on demand**: each kind of game, the console and the guide are files
+  of their own (`components/part.jsx`). A deploy removes the old files, so an
+  open page that misses one reloads once.
+- **Restoring a backup**: [restore.md](restore.md).
 
 ## Handing in a screenshot
 

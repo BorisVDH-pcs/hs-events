@@ -71,7 +71,7 @@ challengeFixtures.entries = [
     evidence: [
       { id: 's0', phase: 'start', url: '/icons/coins.png', note: 'Cropped wrong' },
       { id: 's1', phase: 'start', url: '/territory/osrs-world.webp', note: 'Bank before' },
-      { id: 's2', phase: 'finish', url: '/logo.png', note: null },
+      { id: 's2', phase: 'finish', url: '/logo.webp', note: null },
     ],
   },
   {
@@ -99,7 +99,7 @@ challengeFixtures.entries = [
     declared: 1840, wom_gained: 77, verified_at: null,
     altered_by: null, altered_by_name: null,
     evidence: [
-      { id: 's4', phase: 'start', url: '/logo.png', note: 'Loot tracker reset' },
+      { id: 's4', phase: 'start', url: '/logo.webp', note: 'Loot tracker reset' },
       { id: 's5', phase: 'finish', url: '/territory/osrs-world.webp', note: null },
     ],
   },

@@ -15,7 +15,7 @@ export const REPO_URL = 'https://github.com/BorisVDH-pcs/hs-events';
  * platform is.
  */
 const MODE_TITLES = {
-  battleships: { text: 'Battleships', image: 'battleships-wordmark.png' },
+  battleships: { text: 'Battleships', image: 'battleships-wordmark.webp' },
   bingo: { text: 'Bingo' },
   snakes: { text: 'Snakes & Ladders' },
   territory: { text: 'Territory' },

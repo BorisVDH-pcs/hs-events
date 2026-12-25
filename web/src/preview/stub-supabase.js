@@ -239,6 +239,15 @@ export const evidenceSources = () => new Promise((resolve, reject) => setTimeout
   else resolve(DEMO_SOURCES);
 }, 80));
 
+/** The "Checked" marks: kept while the preview is open. */
+const checkedRows = new Map([[DEMO[0].id, { checked_by_name: 'Vannaka', checked_at: new Date().toISOString() }]]);
+export const evidenceChecks = () => Promise.resolve([...checkedRows].map(([row_id, c]) => ({ row_id, ...c })));
+export const adminCheckEvidence = (gameId, ids, on) => {
+  ids.forEach((id) => (on
+    ? checkedRows.set(id, { checked_by_name: 'You', checked_at: new Date().toISOString() }) : checkedRows.delete(id)));
+  return Promise.resolve(ids.length);
+};
+
 /** admin_same_pictures: two of the demo rows are the same file. */
 export const samePictures = () => Promise.resolve(
   DEMO.slice(1, 3).map((r) => ({ row_id: r.id, picture: 'demo' })));

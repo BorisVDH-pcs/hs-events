@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { supabase, adminRevokeEvidence, evidenceSources, samePictures } from '../lib/supabase.js';
+import {
+  supabase, adminCheckEvidence, adminRevokeEvidence, evidenceChecks, evidenceSources, samePictures,
+} from '../lib/supabase.js';
 import { signedUrls } from '../lib/evidence.js';
 import { evidenceSource, withSources } from '../lib/evidenceSource.js';
+import { livePollMs } from '../lib/liveWatch.js';
 import { samePictureText, withSamePictures } from '../lib/samePictures.js';
 import { coordLabel, fromPosition } from '../lib/board.js';
 import { millionsLabel } from '../lib/millions.js';
@@ -262,6 +265,10 @@ export default function EvidenceReview({ gameId, mode }) {
   const [query, setQuery] = useState('');
   // Only screenshots whose file was handed in more than once.
   const [sameOnly, setSameOnly] = useState(false);
+  // Which rows a host has looked at: { row id: { by, at } }. Null while the
+  // database cannot say, and then nothing on the screen speaks of it.
+  const [checks, setChecks] = useState(null);
+  const [todoOnly, setTodoOnly] = useState(false);
   const [page, setPage] = useState(0);
   // Which team-and-tile groups are open, by key.
   const [open, setOpen] = useState(() => new Set());
@@ -319,6 +326,32 @@ export default function EvidenceReview({ gameId, mode }) {
     return () => { cancelled = true; };
   }, [gameId, mode, tick]);
 
+  // Asked again now and then: the point of the mark is what the OTHER host has
+  // already looked at. A failed read keeps what was there.
+  const loadChecks = useCallback(async () => {
+    if (!gameId) return;
+    try {
+      const list = await evidenceChecks(gameId);
+      setChecks(list && Object.fromEntries(list.map((c) => [c.row_id, { by: c.checked_by_name, at: c.checked_at }])));
+    } catch { /* the next look */ }
+  }, [gameId]);
+  useEffect(() => {
+    setChecks(null);
+    loadChecks();
+    const timer = setInterval(() => { if (!document.hidden) loadChecks(); }, livePollMs());
+    return () => clearInterval(timer);
+  }, [loadChecks]);
+
+  const check = useCallback(async (ids, on) => {
+    try {
+      await adminCheckEvidence(gameId, ids, on);
+      setActionError(null);
+    } catch (e) {
+      setActionError(e.message);
+    }
+    await loadChecks();
+  }, [gameId, loadChecks]);
+
   const teams = useMemo(
     () => [...new Set(rows.map((r) => r.team_name).filter(Boolean))].sort(),
     [rows]
@@ -332,18 +365,22 @@ export default function EvidenceReview({ gameId, mode }) {
   // Revoking the last one takes the filter's button away; let go of it too.
   const onlySame = sameOnly && sameCount > 0;
 
+  const todoCount = useMemo(() => (checks ? rows.filter((r) => !checks[r.id]).length : 0), [rows, checks]);
+  const onlyTodo = todoOnly && checks !== null;
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
       if (team && r.team_name !== team) return false;
       if (player && r.uploaded_by_name !== player) return false;
       if (onlySame && !r.same) return false;
+      if (onlyTodo && checks[r.id]) return false;
       if (!q) return true;
       // The coordinate is searched as well as the name, because a dispute
       // arrives as "what did they send for H7", not as a tile's wording.
       return `${r.tile_name ?? ''} ${squareLabel(r.tile_position, mode)}`.toLowerCase().includes(q);
     });
-  }, [rows, team, player, query, mode, onlySame]);
+  }, [rows, team, player, query, mode, onlySame, onlyTodo, checks]);
 
   /**
    * One group per team per tile, newest activity first. A tile that needs ten
@@ -374,7 +411,7 @@ export default function EvidenceReview({ gameId, mode }) {
 
   // A filter narrowing the list under a page you had scrolled to would leave
   // you on an empty page 4 of 1.
-  useEffect(() => { setPage(0); }, [team, player, query, onlySame]);
+  useEffect(() => { setPage(0); }, [team, player, query, onlySame, onlyTodo]);
 
   const pageCount = Math.max(1, Math.ceil(groups.length / PAGE));
   const shown = groups.slice(page * PAGE, page * PAGE + PAGE);
@@ -480,12 +517,30 @@ export default function EvidenceReview({ gameId, mode }) {
   if (loading) return <p className="muted">Loading evidence…</p>;
   if (!rows.length) return <p className="muted">No evidence submitted yet.</p>;
 
-  const filtering = Boolean(team || player || query.trim() || onlySame);
+  const filtering = Boolean(team || player || query.trim() || onlySame || onlyTodo);
   const groupWord = `${groups.length} team tile${groups.length === 1 ? '' : 's'}`;
 
   const thumb = (r, alt) => (urls[r.storage_path]
     ? <img src={urls[r.storage_path]} alt={alt} loading="lazy" />
     : <span className="evidence-pending" />);
+
+  // "Checked": a note for the other hosts, and nothing the game looks at.
+  const checkButton = (r) => {
+    if (!checks) return null;
+    const done = checks[r.id];
+    return (
+      <button
+        type="button"
+        className="ghost evidence-check"
+        aria-pressed={Boolean(done)}
+        title={done ? `Checked by ${done.by ?? 'a former host'}, ${new Date(done.at).toLocaleString()}` : undefined}
+        aria-label={`Checked: ${r.uploaded_by_name}'s submission for ${r.tile_name}`}
+        onClick={() => check([r.id], !done)}
+      >
+        {done ? `✓ ${done.by ?? 'Checked'}` : 'Mark checked'}
+      </button>
+    );
+  };
 
   const sameTag = (r) => {
     const s = samePictureText(r, (o) => squareLabel(o.tile_position, mode));
@@ -507,6 +562,7 @@ export default function EvidenceReview({ gameId, mode }) {
               Never counts towards the tile. To undo it, take the rollback back on the race table.
             </span>
           </div>
+          {checkButton(r)}
         </li>
       );
     }
@@ -539,6 +595,7 @@ export default function EvidenceReview({ gameId, mode }) {
           </span>
           {sent?.lines.map((line) => <span key={line} className="muted evidence-sent-detail">{line}</span>)}
         </div>
+        {checkButton(r)}
         <button
           className="ghost danger evidence-revoke"
           disabled={busy !== null}
@@ -583,10 +640,15 @@ export default function EvidenceReview({ gameId, mode }) {
             Same picture ({sameCount})
           </button>
         )}
+        {checks && (
+          <button className="ghost evidence-same-filter" aria-pressed={onlyTodo} onClick={() => setTodoOnly((v) => !v)}>
+            Not checked ({todoCount})
+          </button>
+        )}
         {filtering && (
           <button
             className="ghost"
-            onClick={() => { setTeam(''); setPlayer(''); setQuery(''); setSameOnly(false); }}
+            onClick={() => { setTeam(''); setPlayer(''); setQuery(''); setSameOnly(false); setTodoOnly(false); }}
           >
             Clear
           </button>
@@ -606,6 +668,7 @@ export default function EvidenceReview({ gameId, mode }) {
             {shown.map((g) => {
               const expanded = isOpen(g);
               const shots = g.items.length - g.pets;
+              const left = checks ? g.items.filter((r) => !checks[r.id]) : [];
               return (
                 <li key={g.key} className={expanded ? 'open' : undefined}>
                   <button
@@ -635,10 +698,16 @@ export default function EvidenceReview({ gameId, mode }) {
                       {!expanded && g.items.some((r) => r.same) && (
                         <span className="evidence-same">Same picture used twice</span>
                       )}
+                      {checks && left.length === 0 && <span className="evidence-done">✓ Checked</span>}
                     </span>
                     <span className="evidence-group-toggle" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
                   </button>
                   {expanded && <ul className="evidence-review">{g.items.map(item)}</ul>}
+                  {expanded && left.length > 1 && (
+                    <button type="button" className="ghost evidence-check-all" onClick={() => check(left.map((r) => r.id), true)}>
+                      Mark all {left.length} as checked
+                    </button>
+                  )}
                 </li>
               );
             })}
