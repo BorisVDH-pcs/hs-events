@@ -97,9 +97,8 @@ export default function PluginTokens({ hidden = false, onAvailable }) {
   return (
     <section className="plugin-tokens" role="tabpanel" aria-label="Plugin tokens" hidden={hidden}>
       <p className="confirm-message">
-        A token lets Dink, a RuneLite plugin, hand in your drops for you: loot
-        and pets, for tiles your team has opened. Anyone who has it can hand in
-        evidence as you, so keep it to yourself.
+        Dink, a RuneLite plugin, can hand in your drops for you. Keep your link to
+        yourself: anyone who has it can hand in drops as you.
       </p>
 
       {error && <p className="error">{error}</p>}
@@ -121,26 +120,24 @@ export default function PluginTokens({ hidden = false, onAvailable }) {
           </div>
           <ol className="token-once-steps">
             <li>
-              In RuneLite, open Dink&apos;s settings and paste the link into
-              {' '}<strong>Primary Webhook URLs</strong>, on a line of its own.
+              In Dink&apos;s settings, paste the link into
+              {' '}<strong>Primary Webhook URLs</strong>, on its own line.
             </li>
             <li>
               Turn on <strong>Enable loot</strong> and <strong>Enable pets</strong>,
-              and keep <strong>Send Image</strong> on for both.
+              with <strong>Send Image</strong> on for both.
             </li>
             {/* Both from Dink's own settings (DinkPluginConfig): a drop under
                 the minimum is never sent, and an override takes loot away
                 from the primary list altogether. */}
             <li>
-              Leave <strong>Min Loot value</strong> at 0, or drops worth less
-              than it never reach us, and leave <strong>Loot Webhook
-              Override</strong> empty, or Dink sends loot only there.
+              Keep <strong>Min Loot value</strong> at 0 and <strong>Loot Webhook
+              Override</strong> empty.
             </li>
           </ol>
           <p className="muted">
-            A drop counts when it is for a tile your team has opened and comes
-            from one of your RuneScape names. Drops on Leagues worlds don&apos;t count.
-            Lost the link? Revoke this token and make a new one.
+            Drops count for tiles your team has opened, on your own RuneScape names, not on
+            Leagues worlds. Lost the link? Revoke it and make a new one.
           </p>
         </div>
       )}

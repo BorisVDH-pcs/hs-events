@@ -85,7 +85,7 @@ export default function Login() {
           // No session means Supabase is still waiting on a confirmation it can
           // never deliver, because these addresses are synthetic.
           setMessage(
-            'Account created, but sign-in is blocked until an admin turns off ' +
+            'Account created, but sign-in is blocked until an organiser turns off ' +
               'email confirmation in Supabase.'
           );
         }
@@ -202,7 +202,7 @@ export default function Login() {
 
           {!signingUp && (
             <p className="login-help">
-              <span>Forgot password?</span> Contact an admin
+              <span>Forgot password?</span> Contact an organiser
             </p>
           )}
         </section>

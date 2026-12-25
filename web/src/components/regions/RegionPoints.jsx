@@ -189,11 +189,7 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
     <section className="card region-points">
       <CardHead
         title="Points"
-        lead="What each tile scores, and how much of a region a team needs to complete it."
-        more={'Harder tiles are worth more. A region’s points are its tiles added up; a team that reaches '
-          + 'the line in a region completes it and earns one pick, which opens any other region, near or '
-          + 'far. Score is every completed tile’s points, and most points wins. Points and the line are '
-          + 'fixed once the game starts.'}
+        lead="Most points wins. Fixed once the game starts."
       />
 
       {!editable && (
@@ -217,10 +213,9 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
           onChange={(e) => { setLine(Number(e.target.value)); setLineNote(null); setLineError(null); }}
         />
         <p className="muted">
-          A team completes a region at {line}% of its points, rounded up, and earns a pick
-          to open any other region.
+          A team that gets {line}% of a region’s points may open another.
           {loaded && example && (
-            <> {example.name} is worth {pts(example.total)}, so a team needs {needFor(example.total, line)} there.</>
+            <> In {example.name} that is {needFor(example.total, line)} of {pts(example.total)}.</>
           )}
         </p>
         {editable && lineChanged && (

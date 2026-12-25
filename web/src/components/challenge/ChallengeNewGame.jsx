@@ -165,13 +165,13 @@ export default function ChallengeNewGame({ busy, onCreate }) {
           name="challenge-kind" checked={!loot} disabled={busy}
           onChange={() => setKind('hiscores')}
           title="Most of what the hiscores count"
-          blurb="Kills, raids, clues or experience. Wise Old Man counts it, and there is nothing to hand in."
+          blurb="Kills, raids, clues or XP. Players send in nothing."
         />
         <Pick
           name="challenge-kind" checked={loot} disabled={busy}
           onChange={() => setKind('loot')}
           title="Most loot from doing it"
-          blurb="The count still runs and is still shown, but the loot wins it."
+          blurb="Players send in their loot, and that decides it."
         />
       </PickSet>
 
@@ -199,10 +199,8 @@ export default function ChallengeNewGame({ busy, onCreate }) {
             Count every account a player has
             <span className="muted">
               {allAccounts
-                ? 'Every account on an entrant’s list goes on the competition and '
-                  + 'their figures are added up. For a bingo, where people play alts.'
-                : 'One account each — the one they pick when they sign up. For a '
-                  + 'weekly event, where two accounts would be two chances at the same ranking.'}
+                ? 'All their accounts, added up. For events where people play alts.'
+                : 'Only the account they sign up with.'}
             </span>
           </span>
           <label className="switch">
@@ -247,8 +245,7 @@ export default function ChallengeNewGame({ busy, onCreate }) {
           Create
         </button>
         <span className="muted">
-          Sign-ups open the moment it is created and stay open while it runs.
-          You can still start or end it by hand.
+          Sign-ups open right away.
         </span>
       </div>
     </>

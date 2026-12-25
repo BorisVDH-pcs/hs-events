@@ -121,8 +121,8 @@ export default function WaitingDrops({ gameId, events, onHandedIn }) {
         <>
           {!phone && <h2>{title}</h2>}
           <p className="muted waiting-drops-intro">
-            Dink sent a drop that more than one of your tiles wants. Anyone on the team can choose
-            where it counts, within {WAIT_MINUTES} minutes of the drop. After that it no longer counts.
+            More than one tile wants this. Anyone on the team can choose, within {WAIT_MINUTES} minutes
+            of the drop. After that it no longer counts.
           </p>
         </>
       )}

@@ -22,6 +22,7 @@ import { ProofThumb, ShotDrop } from '../ShotDrop.jsx';
 import ChallengeLadder from './ChallengeLadder.jsx';
 import ChallengeRsnField from './ChallengeRsnField.jsx';
 import ChallengeWho from './ChallengeWho.jsx';
+import { TOUCH } from '../../lib/touch.js';
 
 /**
  * The player's view of a challenge.
@@ -342,8 +343,8 @@ export default function ChallengeGame({
         opens={words.opens}
         startsAt={game.starts_at}
         lead={joined
-          ? 'You are in. The ranking opens the moment an admin starts the event.'
-          : 'Nobody gets picked for this one — put your hand up and you are in.'}
+          ? 'You are in. The ranking opens when the event starts.'
+          : 'Sign up and you are in.'}
       >
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p className="muted notice" role="status">✓ {notice}</p>}
@@ -377,9 +378,7 @@ export default function ChallengeGame({
             still take it off the list. */}
         {needsName && setup.all_accounts && !joined && (
           <p className="muted waiting-account-note">
-            Every account on your My accounts list counts in this one, and their
-            figures are added together. The name above is just the one the
-            ranking shows you under.
+            All your names under My accounts count, added together. The ranking shows the name above.
           </p>
         )}
 
@@ -593,9 +592,7 @@ export default function ChallengeGame({
                     while they can still take it off the list. */}
                 {setup.all_accounts && (
                   <p className="muted">
-                    Every account on your My accounts list counts in this one, and
-                    their figures are added together. The name above is just the
-                    one the ranking shows you under.
+                    All your names under My accounts count, added together. The ranking shows the name above.
                   </p>
                 )}
               </>
@@ -850,13 +847,13 @@ function ProofStatus({ state }) {
 const PROOF_COPY = {
   start: {
     title: 'Starting evidence',
-    what: (label) => `The "before" picture. Your ${label} is measured from what this shows.`,
-    open: (label) => `Before you start, open whatever shows your ${label} right now: the RuneLite loot tracker, your bank, or the collection log.`,
+    what: (label) => `Shows your ${label} before you begin.`,
+    open: (label) => `Open your loot tracker, bank or collection log.`,
   },
   finish: {
     title: 'Finishing evidence',
-    what: (label) => `The "after" picture. An organiser compares it with your starting evidence: the difference between the two is your ${label}.`,
-    open: () => 'When you are done, open the same screen you used for your starting evidence.',
+    what: (label) => `Shows your ${label} at the end. The difference is what counts.`,
+    open: () => 'Open the same screen as in your first picture.',
   },
 };
 
@@ -987,11 +984,10 @@ function ProofDialog({ phase, label, shots, urls, max, busy, closed, error, onAd
             <ol className="proof-steps">
               <li>{copy.open(thing)}</li>
               <li>
-                Take a screenshot. On Windows, <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>{' '}
-                puts it straight on your clipboard.
+                Take a screenshot.{!TOUCH && <> On Windows: <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></>}
               </li>
               <li>
-                Paste it below with <kbd>Ctrl</kbd> + <kbd>V</kbd>, drag it in, or pick the file.
+                {TOUCH ? 'Add it below.' : <>Paste it below with <kbd>Ctrl</kbd> + <kbd>V</kbd>, or pick the file.</>}
               </li>
             </ol>
 

@@ -10,6 +10,7 @@ import {
   unavailableSetOptionIds,
 } from '../lib/tileProgress.js';
 import { useConfirm } from './ConfirmDialog.jsx';
+import { TOUCH } from '../lib/touch.js';
 
 /**
  * Attaching proof to an active tile.
@@ -429,17 +430,17 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
               >
                 📸 Upload proof
               </button>
-              <span>or drop or paste a screenshot here</span>
+              {!TOUCH && <span>or drop or paste a screenshot here</span>}
             </>
           ) : (
             <>
-              Drop a screenshot, paste, or{' '}
+              {!TOUCH && <>Drop a screenshot, paste, or{' '}</>}
               <button
                 type="button"
                 className="link"
                 onClick={() => { inputRef.current?.click(); }}
               >
-                choose a file
+                {TOUCH ? 'Choose a picture' : 'choose a file'}
               </button>
             </>
           )}

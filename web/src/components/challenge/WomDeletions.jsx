@@ -122,11 +122,8 @@ export default function WomDeletions({ refreshKey = 0, confirm }) {
     <section className="card wom-deletions">
       <CardHead
         title="Wise Old Man deletes"
-        lead="Deleting an event deletes its Wise Old Man competition too. This is what Wise Old Man answered."
-        more={'The answer arrives after the event is already gone here, so it cannot be shown in the '
-          + 'delete dialog. A refused or unanswered delete stays on this list until it is tried again '
-          + 'or set aside; the rest drop off after a day. The verification code is kept only until '
-          + 'Wise Old Man confirms the competition is gone.'}
+        lead="What Wise Old Man answered after you deleted an event."
+        more="A refused or unanswered delete stays here until you try again or set it aside. The rest drop off after a day."
       />
       <ul className="wom-deletion-list">
         {rows.map((r) => {

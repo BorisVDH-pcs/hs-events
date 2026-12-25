@@ -38,13 +38,8 @@ const QA_ITEMS = [
 const TOUR_STEPS = [
   {
     targetId: 'app-header',
-    title: '🎯 Battleships, Played on a Task Grid',
-    body: 'Two teams, each with a hidden 10×10 fleet. The enemy grid is also a '
-      + '100-tile task board — every tile hides both an OSRS task <em>and</em> a '
-      + 'square of the enemy\'s ships.<br><br>'
-      + 'There is <strong>no turn order</strong>. Your team plays whenever it has a '
-      + 'free slot — claim a tile, complete its task, and the shot resolves the '
-      + 'moment you do.',
+    title: '🎯 Battleships',
+    body: "Two teams, each with a hidden fleet. Every tile on the enemy grid has an OSRS task, and may hide a ship.<br><br><strong>No turns.</strong> Claim a tile, finish its task, and your shot is fired.",
   },
   {
     targetId: 'fleet-placer-section',
@@ -52,89 +47,48 @@ const TOUR_STEPS = [
     // id, and App renders that only while the game is in `placement`.
     phase: 'placement',
     title: '⚓ Placing Your Fleet',
-    body: 'Before the game starts, your <strong>captain</strong> places your team\'s fleet — '
-      + 'ships of size <strong>2, 3, 3, 4, 5</strong> — on your own board.<br><br>'
-      + 'Pick a hull, click its top-left cell, press <strong>R</strong> to rotate. '
-      + '<strong>Ships may not touch, not even at the corners</strong> — every ship needs '
-      + 'at least one clear cell around it.<br><br>'
-      + 'Fleets <strong>freeze the moment the game starts</strong> — for players, captains '
-      + 'and admins alike.',
+    body: "Your <strong>captain</strong> places five ships: <strong>2, 3, 3, 4, 5</strong>. Pick a ship, press its top-left cell, and use <strong>Rotate</strong> to turn it.<br><br><strong>Ships may not touch, not even at the corners.</strong> The fleet locks when the game starts.",
   },
   {
     targetId: 'enemy-board-section',
-    title: '🌊 Enemy Waters — Claiming a Tile',
-    body: 'This is the enemy\'s 100-tile grid, labelled <strong>A1..J10</strong>. Every tile\'s '
-      + 'task is hidden until your team claims it — picking is blind, there is no '
-      + 'question to weigh first.<br><br>'
-      + 'Click any unclaimed tile to <strong>lock it in</strong>. That reveals the task to your '
-      + 'team only, and takes one of your active slots.',
+    title: '🌊 Claiming a Tile',
+    body: "Press a tile to <strong>lock it in</strong>. Only then do you see its task, and only your team sees it. It takes one of your active slots.",
   },
   {
     targetId: 'active-tiles-section',
-    title: '🗂️ Active Tiles — Your Slots',
-    body: 'A team can hold at most <strong>{maxActive}</strong> claimed tiles at once. '
-      + 'No new tile can be claimed until one of the current ones is fired.<br><br>'
-      + 'Each card shows the task for a tile you have locked in. An empty slot '
-      + 'means you are free to claim another tile on the enemy board.',
+    title: '🗂️ Your Active Tiles',
+    body: "Your team can hold <strong>{maxActive}</strong> tiles at once. Finish one to free its slot.",
   },
   {
     targetId: 'active-tiles-section',
-    title: '📸 Firing — Submit Proof to Shoot',
-    body: 'Complete the tile\'s in-game task, then attach a screenshot — drop a file, '
-      + 'paste from your clipboard, or choose one from disk.<br><br>'
-      + 'Click anywhere on a tile\'s card to <strong>select it</strong> (it lights up) — '
-      + 'that is where the next <strong>Ctrl+V</strong> lands, so this matters when you '
-      + 'have more than one active tile.<br><br>'
-      + 'The submission that meets the required count <strong>is</strong> the shot: '
-      + 'there is no separate "mark complete" button. HIT or MISS resolves immediately '
-      + 'against the enemy\'s hidden placement, and the slot frees up.',
+    title: '📸 Firing',
+    body: "Do the task and add a screenshot to the tile’s card. The last one it needs <strong>fires the shot</strong>: HIT or MISS, straight away.<br><br>Pasting with Ctrl+V? Click the right card first.",
   },
   {
     targetId: 'fleet-board-section',
     tab: 'fleet',
-    title: '🛡️ Your Fleet — Taking the Damage',
-    body: 'Switch to the <strong>Your fleet</strong> tab to see your own board: where your '
-      + 'ships sit, and where the enemy has fired back.<br><br>'
-      + 'A hit here is <strong>damage</strong>, always shown in red. Once every cell of a ship '
-      + 'has been hit it goes dark — the ship, not just the square, is gone. When every '
-      + 'ship on a team\'s board is sunk, that team loses.',
+    title: '🛡️ Your Fleet',
+    body: "The <strong>Your fleet</strong> tab shows where the enemy has hit you, in red. A sunk ship goes dark. Lose all five and you lose the game.",
   },
   {
     targetId: 'pet-jar-section',
     title: '🐾 Pet / Jar — Preview a Tile',
-    body: 'Got a pet or jar drop that is not tied to any tile? Submit a screenshot of it '
-      + 'here to earn a <strong>preview charge</strong>.<br><br>'
-      + 'Spend a charge on any tile you have not yet claimed to see its <strong>task and '
-      + 'artwork</strong> ahead of time — without revealing whether it hides a ship. '
-      + 'Scouting ahead costs a charge either way.',
+    body: "Got a pet or jar that no tile asks for? Upload it for a <strong>preview</strong>: see the task of any unclaimed tile. It does not show whether a ship is there.",
   },
   {
     targetId: 'event-feed-section',
     title: '📰 Activity Feed',
-    body: 'A live log of everything happening in the game — claims, shots, sinks, and '
-      + 'more.<br><br>'
-      + 'Most lines (a shot, a sunk ship, the game ending) are visible to both teams. Lines '
-      + 'marked <strong>Team only</strong> — like evidence being submitted, or an organiser '
-      + 'taking a submission back — are only ever shown to your own team. If a withdrawn submission takes '
-      + 'a shot off the board, the other team is told that much and no more: never '
-      + 'which square or which tile.',
+    body: "Every claim, shot and sunk ship, live. Lines marked <strong>Team only</strong> are seen by your team alone.",
   },
   {
     targetId: 'stats-panel-section',
     title: '📊 Stats',
-    body: 'Live numbers for both teams: shots fired, hits, misses, accuracy, tiles '
-      + 'claimed, and ships sunk. Click <strong>edit</strong> to choose which rows show.<br><br>'
-      + '<strong>Every hit is worth exactly one point</strong> — so the Hits row doubles as the '
-      + 'score. Nothing else on this panel affects the outcome; it is here to help you '
-      + 'read the game, not to keep score in a second place.',
+    body: "Shots, hits, misses and ships sunk, for both teams. <strong>Every hit is one point.</strong>",
   },
   {
     targetId: 'app-header',
     title: '🏆 Winning',
-    body: 'The game ends the moment one team\'s entire fleet — all five ships — has '
-      + 'been sunk. The other team wins.<br><br>'
-      + 'You now know everything there is to know. Jump into enemy waters, or open the '
-      + '<strong>Quick Reference</strong> any time you need a reminder.',
+    body: "Sink all five enemy ships and you win.",
   },
 ];
 
@@ -150,89 +104,52 @@ const SNAKES_STEPS = [
   {
     targetId: 'app-header',
     title: '🐍 Snakes and Ladders',
-    body: 'Every team races along the same <strong>100-tile path</strong>. Each tile is an '
-      + 'OSRS task: roll the die, complete the tile you land on, roll again.<br><br>'
-      + 'There is <strong>no turn order</strong> between teams. Your team rolls as soon as '
-      + 'its tile is done, and <strong>anyone on the team</strong> can roll or upload proof.',
+    body: "Every team races along the same <strong>100 tiles</strong>. Roll the die, do the task you land on, roll again.<br><br><strong>No turns.</strong> Anyone on the team can roll or upload proof.",
   },
   {
     targetId: 'snakes-board-section',
     title: '🗺️ The Board',
-    body: 'Tiles 1 to 100 wind up the board, with every team\'s marker on it.<br><br>'
-      + 'Land at the <strong>foot of a ladder</strong> 🪜 and you climb to its top. Land on '
-      + 'a <strong>snake\'s head</strong> 🐍 and you slide down to its tail. They only work '
-      + 'when you <strong>land</strong> on them; passing over does nothing.<br><br>'
-      + 'Once the game runs, press any tile to read its task. Tiles your team has '
-      + 'completed turn green.',
+    body: "Land at the <strong>foot of a ladder</strong> 🪜 and you climb. Land on a <strong>snake’s head</strong> 🐍 and you slide down. Passing over them does nothing.<br><br>Press any tile to read its task. Green tiles are done.",
   },
   {
     targetId: 'snakes-turn-section',
     phase: LIVE,
     title: '🎲 Rolling the Die',
-    body: 'Press <strong>Roll the die</strong> to move 1–6 tiles. You can roll from Start, '
-      + 'or once the tile you stand on is <strong>complete</strong>.<br><br>'
-      + 'Tiles your team already completed are <strong>skipped</strong>, so you always land '
-      + 'on new work. Overshoot 100 and you <strong>bounce back</strong> by the extra.<br><br>'
-      + 'Every roll shows here under the die, whoever on the team made it.',
+    body: "You can roll when your tile is <strong>complete</strong>. You move 1 to 6 tiles and skip the ones you already did.<br><br>Go past 100 and you <strong>bounce back</strong> by the extra.",
   },
   {
     targetId: 'snakes-task-section',
     phase: LIVE,
     title: '📸 Completing a Tile',
-    body: 'Your current tile and its task. Press the <strong>?</strong> next to the name '
-      + 'for the full details.<br><br>'
-      + 'Press <strong>Upload proof</strong>, drop a screenshot on it, or just '
-      + '<strong>paste</strong> (Ctrl+V). Some tiles need more than one screenshot; the '
-      + 'counter shows how far you are.<br><br>'
-      + 'The screenshot that meets the requirement <strong>completes the tile</strong>. '
-      + 'There is no separate button. Then you roll again.',
+    body: "Press <strong>Upload proof</strong> and add your screenshot. The counter shows how many the tile needs.<br><br>The last one <strong>completes the tile</strong>. Then you roll again.",
   },
   {
     targetId: 'snakes-rollback-section',
     phase: LIVE,
     title: '⏪ Rollbacks',
-    body: 'Stuck on a tile you would rather not do? Press <strong>Use a rollback</strong> '
-      + 'to move your team back and land on another tile.<br><br>'
-      + 'The first rollback goes back <strong>1–3 tiles</strong>, the second '
-      + '<strong>one die</strong>, and after that <strong>the higher of two dice</strong>. '
-      + 'Completed tiles are skipped on the way, and snakes still bite.',
+    body: "Stuck? <strong>Use a rollback</strong> to go back and land on another tile: first <strong>1 to 3 tiles</strong>, then <strong>one die</strong>, after that <strong>the higher of two dice</strong>.<br><br>Snakes still bite.",
   },
   {
     targetId: 'snakes-rollback-section',
     phase: LIVE,
     title: '🐾 Earning Rollbacks',
-    body: 'Two ways to get one:<br><br>'
-      + '<strong>Pass tile 40.</strong> The first tile your team completes at 40 or '
-      + 'higher earns a free rollback, once per game.<br><br>'
-      + '<strong>Trade a pet.</strong> Got a pet while working on a tile? Press '
-      + '<strong>Got a pet? Trade it for a rollback</strong> and upload the screenshot. '
-      + 'Your team gets <strong>+1 rollback</strong>, but the tile is <strong>not</strong> '
-      + 'completed. A pet counts for the tile <em>or</em> a rollback, never both. One '
-      + 'trade per tile, and not on tile 100.',
+    body: "<strong>Reach tile 40.</strong> The first tile you complete at 40 or higher earns one.<br><br><strong>Trade a pet.</strong> Got a pet while on a tile? Trade it for a rollback. The tile stays open, and that pet cannot count for it too. Once per tile, not on tile 100.",
   },
   {
     targetId: 'snakes-standings-section',
     phase: LIVE,
     title: '🏁 Standings',
-    body: 'Every team, furthest along first, with the tile it is on.<br><br>'
-      + 'Press a team to find its tile on the board.',
+    body: "Furthest along first. Press a team to find it on the board.",
   },
   {
     targetId: 'event-feed-section',
     title: '📰 Activity Feed',
-    body: 'A live log of the race: every roll, ladder, snake, completed tile and '
-      + 'rollback, for every team.<br><br>'
-      + 'Your own team\'s uploads show here too, for your team only.',
+    body: "Every roll, ladder, snake and completed tile, live. Your own team’s uploads show too, for your team only.",
   },
   {
     targetId: 'app-header',
     title: '🏆 Winning',
-    body: 'The first team to <strong>complete tile 100</strong> wins. Landing on it is not '
-      + 'enough: the task has to be done.<br><br>'
-      + 'If the organiser ends the game before anyone finishes, the team furthest along '
-      + 'wins.<br><br>'
-      + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
-      + 'reminder.',
+    body: "The first team to <strong>complete tile 100</strong> wins. Landing on it is not enough.<br><br>If the organiser ends the game early, the team furthest along wins.",
   },
 ];
 
@@ -245,64 +162,40 @@ const TERRITORY_STEPS = [
   {
     targetId: 'app-header',
     title: '⚔️ Territory',
-    body: 'The whole of Gielinor, carved into <strong>64 places</strong>, from Varlamore to '
-      + 'Morytania. Every place has an OSRS task. Finish it and the place is '
-      + '<strong>yours</strong>.<br><br>'
-      + 'Every team starts on its <strong>home</strong>. A home has no task and can never '
-      + 'be taken. <strong>Anyone on the team</strong> can work on places and upload proof.',
+    body: "The map has <strong>64 places</strong>, each with an OSRS task. Finish it and the place is <strong>yours</strong>.<br><br>You start at your <strong>home</strong>, which can never be taken. Anyone on the team can upload proof.",
   },
   {
     targetId: 'territory-map-section',
     title: '🗺️ The Map',
-    body: 'Each place is coloured by the team that holds it. Lines join places that '
-      + '<strong>border</strong> each other; dashed lines are boat and other travel routes.'
-      + '<br><br>'
-      + 'You can only go for a place <strong>linked to land you hold</strong>. Those glow '
-      + 'gold. Drag to move around the map and use the buttons to zoom.',
+    body: "You can take places <strong>linked to land you hold</strong>. They glow gold. Dashed lines are boats and other travel routes, and count too.",
   },
   {
     targetId: 'territory-place-section',
     phase: LIVE,
     title: '📸 Taking a Place',
-    body: 'Press a place to read its task. Upload, drop or <strong>paste</strong> (Ctrl+V) a '
-      + 'screenshot to start on it.<br><br>'
-      + 'Your team can work on <strong>2 places at a time</strong>. The screenshot that meets '
-      + 'the task <strong>captures the place</strong>. There is no separate button.<br><br>'
-      + 'Changed your mind? <strong>Give up this place</strong> frees the slot. Your '
-      + 'screenshots are kept for if you come back to it.',
+    body: "Press a place, read its task and add your screenshot. The last one it needs <strong>captures the place</strong>.<br><br>You can work on <strong>2 places at a time</strong>. <strong>Give up this place</strong> frees one, and keeps your screenshots.",
   },
   {
     targetId: 'territory-place-section',
     phase: LIVE,
     title: '🗡️ Stealing',
-    body: 'A place another team holds is taken the same way: <strong>do its task</strong>, at '
-      + 'the same target. They keep it until you finish.<br><br>'
-      + 'Your first screenshot on it tells everyone you are <strong>attacking</strong>, so '
-      + 'they see it coming. Lose a place and your old screenshots for it no longer count: '
-      + 'taking it back starts from zero.',
+    body: "Do the task of another team’s place to take it. They keep it until you finish, and your first screenshot tells everyone you are <strong>attacking</strong>.<br><br>Lose a place and your old screenshots for it no longer count.",
   },
   {
     targetId: 'territory-standings-section',
     phase: LIVE,
     title: '👑 Score',
-    body: 'One point for every place you hold, plus a <strong>bonus</strong> for every region '
-      + 'you hold <strong>whole</strong> (Misthalin, Asgarnia, Kandarin and the rest).<br><br>'
-      + 'Press a team to find its home on the map.',
+    body: "One point per place, plus a <strong>bonus</strong> for every <strong>whole region</strong> you hold. Press a team to find its home.",
   },
   {
     targetId: 'event-feed-section',
     title: '📰 Activity Feed',
-    body: 'Every capture, steal and attack, for every team.<br><br>'
-      + 'Your own team\'s uploads show here too, for your team only.',
+    body: "Every capture and attack, live. Your own team’s uploads show too, for your team only.",
   },
   {
     targetId: 'app-header',
     title: '🏆 Winning',
-    body: 'When the timer runs out, the <strong>highest score wins</strong>. On a tie, the '
-      + 'team whose last capture came <strong>first</strong> wins.<br><br>'
-      + 'The organiser can also end the game early; the score at that moment counts.'
-      + '<br><br>That is everything. Open the <strong>Quick Reference</strong> any time you '
-      + 'need a reminder.',
+    body: "The <strong>highest score</strong> when time runs out, or when the organiser ends the game. On a tie, the team whose last capture came <strong>first</strong> wins.",
   },
 ];
 
@@ -314,54 +207,35 @@ const BINGO_STEPS = [
   {
     targetId: 'app-header',
     title: '🎯 Bingo',
-    body: 'Every team plays the <strong>same card</strong>. Each tile is an OSRS task, and each '
-      + 'completed tile is worth <strong>one point</strong>.<br><br>'
-      + 'The card stays hidden until the organiser starts the game. From then on '
-      + '<strong>every tile is open</strong>, in any order, and <strong>anyone on the '
-      + 'team</strong> can upload proof.',
+    body: "Every team plays the <strong>same card</strong>. Each tile is an OSRS task, worth <strong>one point</strong>.<br><br>Once the game starts <strong>every tile is open</strong>, and anyone on the team can upload proof.",
   },
   {
     targetId: 'bingo-card-section',
     phase: LIVE,
     title: '🗂️ Your Card',
-    body: 'Press a tile to read its task.<br><br>'
-      + 'A <strong>green</strong> tile with a tick is done. A <strong>dashed gold</strong> edge '
-      + 'means your team has sent something in, but not enough yet.<br><br>'
-      + 'There is nothing to claim and no limit: work on as many tiles at once as you like.',
+    body: "Press a tile to read its task. <strong>Green</strong> is done. A <strong>dashed gold</strong> edge is started, not finished.<br><br>Work on as many as you like.",
   },
   {
     targetId: 'bingo-tile-section',
     phase: LIVE,
     title: '📸 Completing a Tile',
-    body: 'Press a tile, then upload, drop or <strong>paste</strong> (Ctrl+V) your screenshot. '
-      + 'Press the <strong>?</strong> next to the name for the full details.<br><br>'
-      + 'Some tiles need more than one screenshot; the counter shows how far you are. The '
-      + 'screenshot that meets the task <strong>completes the tile</strong>. There is no '
-      + 'separate button.',
+    body: "Press a tile and add your screenshot. The counter shows how many it needs, and the last one <strong>completes the tile</strong>.",
   },
   {
     targetId: 'bingo-standings-section',
     phase: LIVE,
     title: '🏁 Standings',
-    body: 'Every team, most tiles first.<br><br>'
-      + 'Press a team to see <strong>which</strong> tiles it has finished. Its screenshots and '
-      + 'its half-done tiles stay private, and so do yours.',
+    body: "Most tiles first. Press a team to see which tiles it has finished. Screenshots and half-done tiles stay private.",
   },
   {
     targetId: 'event-feed-section',
     title: '📰 Activity Feed',
-    body: 'Every completed tile, for every team.<br><br>'
-      + 'Your own team\'s uploads show here too, marked <strong>Team only</strong>.',
+    body: "Every completed tile, live. Lines marked <strong>Team only</strong> are seen by your team alone.",
   },
   {
     targetId: 'app-header',
     title: '🏆 Winning',
-    body: 'The game ends when a team <strong>fills the whole card</strong>, when the timer runs '
-      + 'out, or when the organiser ends it.<br><br>'
-      + 'The <strong>most completed tiles</strong> wins. On a tie, the team that got there '
-      + '<strong>first</strong> wins. If the organiser set a <strong>line bonus</strong>, full rows and columns score extra and most points wins.<br><br>'
-      + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
-      + 'reminder.',
+    body: "The first team to <strong>fill the card</strong>, or the <strong>most tiles</strong> when the game ends. On a tie, whoever got there <strong>first</strong> wins.<br><br>With a <strong>line bonus</strong>, full rows and columns score extra and most points wins.",
   },
 ];
 
@@ -370,59 +244,39 @@ const REGIONS_STEPS = [
   {
     targetId: 'app-header',
     title: '🌍 Region Bingo',
-    body: 'Gielinor is split into <strong>11 regions</strong>, each with its own tasks. '
-      + 'Score points in a region to open the next one.<br><br>'
-      + 'Every team plays the same tasks with <strong>its own progress</strong>. No team can '
-      + 'take or block a region for another.',
+    body: "Gielinor has <strong>11 regions</strong>, each with its own tasks. Score points in one to open the next.<br><br>Every team has <strong>its own progress</strong>, so nobody can block you.",
   },
   {
     targetId: 'regions-map-section',
     title: '🗺️ The Map',
-    body: 'When the game starts, your <strong>captain</strong> picks your first region. '
-      + 'You can start on its tasks from that moment.<br><br>'
-      + 'Press a region you have opened to zoom in on its tasks. <strong>World map</strong> takes '
-      + 'you back. The tasks of a region you have not opened stay hidden.',
+    body: "Your <strong>captain</strong> picks the first region when the game starts. Press an open region to see its tasks, and <strong>World map</strong> to go back.",
   },
   {
     targetId: 'regions-side-section',
     phase: LIVE,
     title: '📸 Completing a Task',
-    body: 'Press a task in an open region, then upload, drop or <strong>paste</strong> (Ctrl+V) '
-      + 'your screenshot. Work on as many as you like, in any order.<br><br>'
-      + 'Harder tasks are worth <strong>more points</strong>. You get the points when the task is '
-      + 'complete; a half-done task scores nothing.',
+    body: "Press a task and add your screenshot. Harder tasks are worth <strong>more points</strong>, and you get them when the task is complete.",
   },
   {
     targetId: 'regions-map-section',
     title: '🔓 Opening Another Region',
-    body: 'Reach <strong>{threshold}%</strong> of a region\'s points and that region is complete. '
-      + 'Every completed region earns your team <strong>one pick</strong>.<br><br>'
-      + '<strong>Anyone on the team</strong> can spend it, on <strong>any region</strong>: it does '
-      + 'not have to be next door. You are asked to confirm first, and you can save a pick for '
-      + 'later.<br><br>'
-      + 'Regions you have opened stay open, and their unfinished tasks still count.',
+    body: "Reach <strong>{threshold}%</strong> of a region’s points and your team earns <strong>one pick</strong>: open <strong>any region</strong> you like.<br><br>Anyone on the team can use it, now or later. Open regions stay open.",
   },
   {
     targetId: 'regions-standings-section',
     phase: LIVE,
     title: '🏁 Standings',
-    body: 'Every team, most points first, with the regions it has opened. A tick marks a '
-      + 'complete one.<br><br>Press a region there to look at it on the map.',
+    body: "Most points first. A tick marks a complete region. Press a region to see it on the map.",
   },
   {
     targetId: 'event-feed-section',
     title: '📰 Activity Feed',
-    body: 'Every region opened and every task completed, for every team. A task in a region you '
-      + 'have not opened is not named, so nothing is given away.<br><br>'
-      + 'Your own team\'s uploads show here too, marked <strong>Team only</strong>.',
+    body: "Every region opened and task completed, live. Tasks in regions you have not opened are not named. Lines marked <strong>Team only</strong> are seen by your team alone.",
   },
   {
     targetId: 'app-header',
     title: '🏆 Winning',
-    body: 'When the timer runs out or the organiser ends the game, the <strong>most points</strong> '
-      + 'wins. On a tie, the team that got there <strong>first</strong> wins.<br><br>'
-      + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
-      + 'reminder.',
+    body: "The <strong>most points</strong> when the game ends. On a tie, whoever got there <strong>first</strong> wins.",
   },
 ];
 
@@ -435,47 +289,31 @@ const CHALLENGE_STEPS = [
   {
     targetId: 'app-header',
     title: '⏱️ Challenges',
-    body: 'A short event, such as Boss or Skill of the Week. It has a start, an end and '
-      + '<strong>one ranking</strong>. There is no board.',
+    body: "A short event, such as Boss or Skill of the Week, with <strong>one ranking</strong> and no board.",
   },
   {
     targetId: 'challenge-head-section',
     phase: LIVE,
     title: '📋 What Counts',
-    body: 'The card at the top names the boss, skill or activity, says how it is '
-      + '<strong>counted</strong>, and shows the time left.<br><br>'
-      + '<strong>Hiscores:</strong> your progress is counted for you. You send nothing in.<br>'
-      + '<strong>Loot value:</strong> you send in the number yourself, with two screenshots.',
+    body: "<strong>Hiscores:</strong> counted for you, nothing to send in.<br><strong>Loot value:</strong> you send in the number, with two screenshots.",
   },
   {
     targetId: 'challenge-signup-section',
     phase: ['setup', 'placement', 'active'],
     title: '✍️ Signing Up',
-    body: 'Press <strong>Sign me up</strong>. If the event reads the hiscores, it needs your '
-      + '<strong>RuneScape name</strong>, exactly as it is in the game.<br><br>'
-      + 'You can still join after the start. The hiscores count from the start of the event, '
-      + 'not from when you joined.',
+    body: "Give your <strong>RuneScape name</strong> exactly as on the hiscores.<br><br>You can join after the start. Hiscores events still count from the beginning.",
   },
   {
     targetId: 'challenge-mine-section',
     phase: LIVE,
     title: '📸 Your Event',
-    body: 'Your own figures. The one with the <strong>gold edge</strong> decides the ranking.'
-      + '<br><br>'
-      + 'In a loot event, add a screenshot <strong>before you begin</strong> and one '
-      + '<strong>when you are done</strong>, and send in your loot value in millions. You can '
-      + 'update it until the event ends or an organiser has checked it.',
+    body: "The figure with the <strong>gold edge</strong> decides the ranking.<br><br>In a loot event, add a screenshot <strong>before you begin</strong> and one <strong>when you are done</strong>, and fill in your loot. You can change it until the event ends or an organiser has checked it.",
   },
   {
     targetId: 'challenge-ladder-section',
     phase: LIVE,
     title: '🏆 The Ranking',
-    body: 'The <strong>highest figure</strong> when the event ends wins. In a team event, the '
-      + 'figures of everyone on the team are added together.<br><br>'
-      + 'Hiscores figures come from <strong>Wise Old Man</strong> and can run a little behind '
-      + 'the game.<br><br>'
-      + 'That is everything. Open the <strong>Quick Reference</strong> any time you need a '
-      + 'reminder.',
+    body: "The <strong>highest figure</strong> at the end wins. In a team event, everyone’s figures are added up.<br><br>Hiscores figures can run a little behind the game.",
   },
 ];
 
@@ -694,16 +532,15 @@ const Guide = forwardRef(function Guide({
             <h2>How to Play</h2>
             <p className="muted">
               {isFirstWelcome
-                ? 'New here? The guided tour walks through every part of the app with '
-                  + 'live highlights, so you always know exactly where to look.'
-                : 'Welcome back! Take the guided tour again or browse the quick reference.'}
+                ? 'A short tour of the screen, or just the rules.'
+                : 'Take the tour again, or just read the rules.'}
             </p>
             <button onClick={startTour}>
               {isFirstWelcome ? '▶ Start Guided Tour' : '▶ Take the Tour Again'}
             </button>
             <div className="guide-or">— or —</div>
             <button className="ghost" onClick={() => setPhase('reference')}>Browse Quick Reference →</button>
-            <button className="ghost" onClick={() => setPhase('qa')}>❓ Q&amp;A</button>
+            {QA_ITEMS.length > 0 && <button className="ghost" onClick={() => setPhase('qa')}>❓ Q&amp;A</button>}
           </div>
         </div>
       )}
@@ -744,8 +581,7 @@ const Guide = forwardRef(function Guide({
                 <span className="guide-tour-badge">Tour Complete!</span>
               </div>
               <h3>🎉 You&rsquo;re Ready to Play</h3>
-              <p>You now know every part of the app. Jump into the game, or open the Quick
-                Reference any time you need a reminder about a specific feature.</p>
+              <p>Read the rules again any time under How to Play.</p>
               <div className="guide-tour-actions">
                 <button className="ghost" onClick={endTour}>Start Playing</button>
                 <button onClick={() => setPhase('reference')}>Open Quick Reference</button>
@@ -797,8 +633,6 @@ const Guide = forwardRef(function Guide({
                 </div>
               ))}
             </div>
-
-            <button className="ghost guide-qa-link" onClick={() => setPhase('qa')}>❓ Open Q&amp;A →</button>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import { uploadPetJar } from '../lib/petJar.js';
 import { NoAnswer } from '../lib/sendOnce.js';
 import { fromPosition, coordLabel } from '../lib/board.js';
 import TileIcon from './TileIcon.jsx';
+import { TOUCH } from '../lib/touch.js';
 
 /**
  * The pet jar: a second, smaller submission flow alongside proof evidence.
@@ -123,13 +124,13 @@ export default function PetJar({
             stage(e.dataTransfer.files);
           }}
         >
-          Drop a pet/jar screenshot, paste, or{' '}
+          {!TOUCH && <>Drop a pet/jar screenshot, paste, or{' '}</>}
           <button
             type="button"
             className="link"
             onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}
           >
-            choose a file
+            {TOUCH ? 'Choose a picture' : 'choose a file'}
           </button>
           <input
             ref={inputRef}

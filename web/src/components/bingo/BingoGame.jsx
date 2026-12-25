@@ -82,8 +82,7 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
         <section className="card">
           <h2>{game.name}</h2>
           <p className="muted">
-            A {game.grid_size}×{game.grid_size} bingo. The card is revealed the moment the
-            organiser starts the game — every tile is open at once, in any order.
+            A {game.grid_size}×{game.grid_size} card. Every tile opens when the game starts.
           </p>
         </section>
         <EventFeed events={events} teams={teams} myTeamId={myTeamId} />

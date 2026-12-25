@@ -85,9 +85,8 @@ export default function TileSuggestionReview({
     <section className="card suggestions">
       <CardHead
         title={pending.length ? `Tile suggestions (${pending.length})` : 'Tile suggestions'}
-        lead="Tiles players have asked for in the catalogue."
-        more={'Accepting copies the tile — as you have edited it — into the catalogue, credited to the '
-          + 'player. Refusing keeps it on record with your note, which the player can read.'}
+        lead="Tile ideas from players."
+        more="Accepting adds the tile to the catalogue, as you edited it. A refusal shows the player your note."
       />
 
       {error && <p className="error">{error}</p>}

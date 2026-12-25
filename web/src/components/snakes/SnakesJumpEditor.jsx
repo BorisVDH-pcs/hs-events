@@ -30,8 +30,8 @@ export default function SnakesJumpEditor({ jumps, busy, onSave, edit }) {
         {rows.length === 0 && editable
           ? 'None yet. Start from the standard board, or add your own.'
           : `${ladders} ladder${ladders === 1 ? '' : 's'} and ${snakes} snake${snakes === 1 ? '' : 's'}.`}
-        {' '}A ladder goes up, a snake goes down. Their starting squares need no task.
-        {editable && ' Drag their ends on the board below, or edit them as a list.'}
+        {' '}Their starting squares need no task.
+        {editable && ' Drag their ends on the board below.'}
         {!editable && ' Fixed now the game has started.'}
       </p>
 

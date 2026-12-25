@@ -121,11 +121,8 @@ export default function RegionsGame({
         <section className="card">
           <h2>{game.name}</h2>
           <p className="muted">
-            Region Bingo: every region of Gielinor holds its own tasks, each worth points.
-            When the game starts, {myRole === 'captain' ? 'you pick' : 'your captain picks'} your
-            team&rsquo;s first region. Score {game.region_threshold ?? view.threshold}% of a region&rsquo;s
-            points to earn a pick and open another — any region you like. Most points when the
-            timer runs out wins. The tasks stay hidden until your team opens their region.
+            Score points in a region to open the next one. {myRole === 'captain' ? 'You pick' : 'Your captain picks'} the
+            first when the game starts. Most points wins.
           </p>
         </section>
         <section className="boards" id="regions-map-section">{map}</section>

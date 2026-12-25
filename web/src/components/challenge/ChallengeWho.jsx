@@ -89,17 +89,13 @@ export default function ChallengeWho({
               nothing for a week. */}
           {entry.wom_found === false && (
             <p className="error">
-              Wise Old Man has <strong>{entry.rsn}</strong> on the competition,
-              but has never found that name on the hiscores — so it is being
-              counted as zero. Either it is spelled differently in game, or the
-              account is too new to be ranked. Correct it below and it will be
-              swapped over.
+              <strong>{entry.rsn}</strong> was not found on the hiscores, so it scores
+              nothing. It is misspelled or too new to be ranked. Correct it below.
             </p>
           )}
           {entry.wom_added === false && (
             <p className="error">
-              Wise Old Man has not taken {entry.rsn} yet, so nothing is being
-              counted for you. It is tried again every minute.
+              {entry.rsn} is not counted yet. It is tried again every minute.
             </p>
           )}
 

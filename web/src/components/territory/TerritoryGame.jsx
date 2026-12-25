@@ -93,10 +93,8 @@ export default function TerritoryGame({
         <section className="card">
           <h2>{game.name}</h2>
           <p className="muted">
-            Territory: the whole of Gielinor, from Varlamore to Morytania, carved into places.
-            Every team starts at home and conquers outward — finish a place&rsquo;s task to take it,
-            even from another team. Hold whole regions for bonus points. When the timer runs out,
-            the biggest empire wins. The tasks are revealed when the organiser starts the game.
+            Start at home and conquer outward: finish a place’s task to take it, even from another
+            team. Whole regions give bonus points. The highest score wins.
           </p>
         </section>
         <section className="boards" id="territory-map-section">

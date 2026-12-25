@@ -54,10 +54,8 @@ export default function AnnounceCard({ game, hasWebhook = null }) {
       {confirmDialog}
       <CardHead
         title="Announce"
-        lead="A message to everybody in this event, on every open screen and in Discord."
-        more={'Players see it across the top of the site until they press Got it, for a day at most. It stays '
-          + 'in the activity feed. Only the newest one is shown at the top. Taking one down removes it from '
-          + 'the site; what Discord already posted stays there.'}
+        lead="Goes to every open screen of this event, and to Discord."
+        more="Players see the newest one until they press Got it, for a day at most. Taking one down does not remove it from Discord."
       />
       <label className="announce-field">
         <span className="muted">Message</span>

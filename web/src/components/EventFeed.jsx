@@ -119,7 +119,7 @@ export default function EventFeed({ events, teams, myTeamId }) {
       case 'claim_released':
         // Says an organiser did it, because a tile going back on the board with
         // no explanation reads like a bug to whoever is watching the feed.
-        return `An admin released ${who}'s tile${at ? ` at ${at}` : ''}.`;
+        return `An organiser released ${who}'s tile${at ? ` at ${at}` : ''}.`;
       case 'shot_fired':
         return `${who} fired${at ? ` at ${at}` : ''} — ${e.payload?.result === 'hit' ? 'HIT' : 'miss'}.`;
       case 'ship_sunk':
@@ -153,7 +153,7 @@ export default function EventFeed({ events, teams, myTeamId }) {
           p.game_reopened && 'The game has been reopened.',
           p.winner_changed && 'The winner has changed.',
         ].filter(Boolean).join(' ');
-        return `An admin withdrew ${p.submitted_by_name ?? who}'s submission for `
+        return `An organiser withdrew ${p.submitted_by_name ?? who}'s submission for `
           + `${p.tile_name ?? 'a tile'}${what} — now ${revokedProgressText(p)}.`
           + (undone ? ` ${undone}` : '');
       }
@@ -175,7 +175,7 @@ export default function EventFeed({ events, teams, myTeamId }) {
         const preview = p.preview_withdrawn
           ? ` and the preview of ${p.tile_name ?? 'a tile'}${at ? ` at ${at}` : ''}`
           : '';
-        return `An admin withdrew ${p.submitted_by_name ?? who}'s pet/jar submission${preview}`
+        return `An organiser withdrew ${p.submitted_by_name ?? who}'s pet/jar submission${preview}`
           + ` — ${p.pet_jar_count} pet jar preview${p.pet_jar_count === 1 ? '' : 's'} now.`;
       }
       case 'slot_freed':

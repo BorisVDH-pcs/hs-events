@@ -1007,7 +1007,7 @@ export default function App() {
       {error && <p className="error">{error}</p>}
       {notice && <p className="error">{notice}</p>}
 
-      {!loading && !game.game && <p>No game yet. An admin needs to create one.</p>}
+      {!loading && !game.game && <p>No game yet. An organiser needs to create one.</p>}
 
       {/* The buy-in, for every mode and every phase, above whatever the game
           is showing. Draws nothing for an event without one. Not while an

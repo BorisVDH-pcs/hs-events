@@ -105,8 +105,7 @@ export default function TileSuggestions({ onClose }) {
         {onClose && <button className="ghost" onClick={onClose}>← Back to the game</button>}
       </div>
       <p className="muted">
-        Got an idea for a tile? Describe it here and an organiser will review it.
-        If it is accepted it goes into the tile catalogue, and future boards can use it.
+        Got an idea for a tile? An organiser will review it for future boards.
       </p>
 
       {error && <p className="error" role="alert"><span aria-hidden="true">✗ </span>{error}</p>}

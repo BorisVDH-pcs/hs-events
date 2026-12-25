@@ -201,10 +201,8 @@ export default function BuyInReview({ data, busy, onMark, onRefuse, onUndo }) {
       <CardHead
         title="Buy-ins"
         lead={setup ? `${gp(setup.amount)} each. ${payInstruction(setup)}` : 'This event has no buy-in now.'}
-        more={'Open a player to see their screenshot, write down what actually arrived, and mark it paid. '
-          + 'More than the buy-in counts as a donation; less shows as short. "Not received" sends it back '
-          + 'to the player with your reason, and they can send it again. A player who paid you in person '
-          + 'can be recorded from their line, with no screenshot.'}
+        more={'Open a player to see the screenshot and fill in what arrived. More than the buy-in is a donation. '
+          + '“Not received” sends it back with your reason. Paid in person? Record it without a screenshot.'}
       />
 
       <div className="buyin-totals">

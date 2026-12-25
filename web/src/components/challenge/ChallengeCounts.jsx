@@ -34,12 +34,9 @@ export default function ChallengeCounts({ setup, status, busy = false, onSave })
         <CardHead
           title="What is counted"
           lead={metrics.length > 1
-            ? 'Added together: each player’s figure is the sum of these.'
-            : 'One thing. Add more and they are added together.'}
-          more={'Change it before the start or while the event runs. Wise Old Man keeps everybody’s '
-            + 'numbers from the moment the event began, so whatever you add counts from then, not '
-            + 'from when you added it — everyone is measured over the same window. One group at a '
-            + 'time: raids with raids, bosses with bosses.'}
+            ? 'Added together.'
+            : 'Add more and they are added together.'}
+          more="Something you add later still counts from the start of the event. One group at a time: raids with raids, bosses with bosses."
         />
         {!finished && (
           <button className="ghost" disabled={busy} onClick={() => setOpen(true)}>
@@ -126,8 +123,7 @@ function CountsSheet({ initial, running, busy, onClose, onSave }) {
       >
         <h3 id="counts-title">What this event counts</h3>
         <p className="confirm-message">
-          Pick one, or several to add together — Theatre of Blood and its Hard Mode,
-          say, or every raid.
+          Pick one, or several to add together.
         </p>
 
         <MetricPicker multiple value={draft} disabled={busy} onChange={setDraft} />
