@@ -7,6 +7,12 @@
 // last one: a row that arrives while a load is waiting or running is always
 // followed by a load that starts after it.
 //
+// A slow answer stretches the gap: no page starts another load within SLOW
+// times as long as the last one took. On a healthy server that changes
+// nothing (an answer takes a tenth of a second). On one that cannot keep up,
+// sixty pages asking every two seconds is what keeps it from catching up --
+// rehearsed on a one-processor database, where every load ended up taking ten.
+//
 // The first load is spread over JITTER_MS, so sixty pages hearing the same
 // row do not all ask in the same instant.
 
@@ -15,6 +21,8 @@ export const JITTER_MS = 800;
 // A phone that slept can leave a request that never answers. After this long the
 // gate stops waiting for it, so one lost reply cannot freeze the board.
 export const STUCK_MS = 8000;
+export const SLOW = 3;
+export const MAX_GAP_MS = 12000;
 
 /**
  * `load` is the reload; it may return a promise, and the next one is not
@@ -33,12 +41,13 @@ export function createRefreshGate(load, {
   let timer = null;       // { id, at } of the load that is waiting
   let needed = -Infinity; // a load must start at or after this moment
   let last = -Infinity;   // when the last load started
+  let wait = gap;         // from one start to the next; longer after a slow one
   let running = false;
   let closed = false;
 
   function arm() {
     if (closed || running || needed === -Infinity) return;
-    const at = Math.max(needed + random() * jitter, last + gap, now());
+    const at = Math.max(needed + random() * jitter, last + wait, now());
     if (timer && timer.at <= at) return;
     if (timer) clearTimer(timer.id);
     timer = { at, id: setTimer(fire, at - now()) };
@@ -58,6 +67,7 @@ export function createRefreshGate(load, {
       over = true;
       clearTimer(giveUp);
       running = false;
+      wait = Math.max(gap, Math.min(MAX_GAP_MS, (now() - at) * SLOW));
       arm();
     };
     const giveUp = setTimer(done, stuck);
@@ -70,7 +80,7 @@ export function createRefreshGate(load, {
       const from = now() + delay;
       // Two moments may be owed at once -- a claim now and a shot's reveal in
       // a few seconds. The timer takes the nearer one, `needed` the later.
-      const soonest = Math.max(from + random() * jitter, last + gap);
+      const soonest = Math.max(from + random() * jitter, last + wait);
       needed = Math.max(needed, from);
       if (closed || running || (timer && timer.at <= soonest)) return;
       if (timer) clearTimer(timer.id);

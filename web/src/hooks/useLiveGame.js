@@ -5,9 +5,9 @@ import { watchGame } from '../lib/liveWatch.js';
 /**
  * Keeps a screen about one game up to date, and says when it cannot.
  *
- * `refresh` is called on every game event, on every (re)connect, on coming
- * back to the tab and, while the channel is down, every 15 seconds -- see
- * lib/liveWatch.js for why each. Returns 'connecting', 'live' or 'offline';
+ * `refresh` is called after game events (once for a burst), on every
+ * (re)connect, on coming back to the tab, every half minute or so, and every
+ * 15 seconds while the channel is down -- see lib/liveWatch.js for why each. Returns 'connecting', 'live' or 'offline';
  * hand it to <LiveWarning> so an organiser can tell a quiet game from a dead
  * socket.
  *

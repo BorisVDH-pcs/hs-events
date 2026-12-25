@@ -295,11 +295,36 @@ waiting for spreadsheet formulas to recalculate. Here `fire_tile()` returns the
 result directly, and every other client learns about it through Supabase Realtime
 subscribed to `game_events`.
 
+Two limits sit behind that, both found by rehearsing an event with 60 simulated
+players on a local copy (2026-12-24):
+
+- **Realtime drops rows above its messages-a-second cap**, averaged over about a
+  minute, and the channel goes on saying it is live. One public row is one
+  message for every open page. So every page also re-reads by itself every 30 to
+  40 seconds (`livePollMs` in `lib/liveWatch.js`), and that is what guarantees a
+  board is never older than that.
+- **Realtime runs the read policy on `game_events` once per row per open page.**
+  Whatever that policy calls has to be quick: a missing index on
+  `team_members (profile_id)` made it slower with every event ever held, until
+  Realtime timed out and nothing arrived (`20261225120200`).
+
+Reloads go through `lib/refreshGate.js`, on the organiser's screens as well as
+the players': one for a burst of rows, and further apart while the server is slow.
+
 ## Discord relay
 
 `game_events` rows are written first and relayed second, with `relayed_at` marking
 what has been sent. A failed webhook therefore leaves a replayable backlog instead of
-losing the message. Webhook URLs live in server-side env vars — never in source,
+losing the message.
+
+Discord takes about thirty messages a minute per channel, so a channel is posted
+to at most every 2.5 seconds (`20261225120100`). The first event after a quiet
+moment goes out at once. What follows is sent by `relay_sweep()`, which pg_cron
+runs every ten seconds (job `hs-relay`), up to twenty lines in one message. The
+sweep also puts back what Discord refused. Lines older than an hour are not sent.
+Without pg_cron nothing is paced, and every event is posted as it happens.
+
+Webhook URLs live in server-side env vars — never in source,
 which is how the originals leaked.
 
 ## Group fun and hosting

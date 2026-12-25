@@ -22,15 +22,31 @@
 //     `focus` and `visibilitychange` together and only one of each pair
 //     covers each case;
 //   - every `pollMs` while the channel is not live, so a screen that cannot
-//     hear events still moves. Never while it is live -- every change already
-//     arrives then -- and never while the tab is hidden: nobody is reading it,
-//     and coming back refreshes it anyway.
+//     hear events still moves. Never while the tab is hidden: nobody is
+//     reading it, and coming back refreshes it anyway.
+//
+// A slower poll runs while the channel IS live, too (LIVE_POLL_MS). Realtime
+// has a cap on messages a second, averaged over about a minute, and above it
+// it drops the rows without telling anybody: the socket stays up, the status
+// stays SUBSCRIBED, and every screen stands still while looking live. Sixty
+// open pages reach the smallest cap at about a hundred public rows a minute
+// (rehearsed 2026-12-24). Nothing but asking again can notice that.
+//
+// Rows and reconnects go through the gate the player's board uses
+// (lib/refreshGate.js): one completion is two rows, and forty completions
+// landing together made one open console ask the server 880 things.
 //
 // CLOSED is not a fault. It arrives once per mount under StrictMode and on
 // every teardown, so reading it as "offline" would raise the warning on an
 // ordinary switch between games.
 
+import { createRefreshGate } from './refreshGate.js';
+
 export const OFFLINE_POLL_MS = 15000;
+// Up to a third longer, at random for each page, so sixty pages that
+// reconnected in the same second do not go on asking in the same second.
+export const LIVE_POLL_MS = 30000;
+export const livePollMs = (random = Math.random) => Math.round(LIVE_POLL_MS * (1 + random() / 3));
 export const RECHECK_THROTTLE_MS = 1500;
 
 /**
@@ -57,23 +73,32 @@ export function watchGame({
   doc = globalThis.document,
   timers = globalThis,
   now = Date.now,
+  random = Math.random,
 }) {
   if (!gameId || !subscribe || !refresh) return () => {};
 
   let stopped = false;
   let live = null;
   let poll = null;
+  let pollEvery = null;
   let lastRecheck = -Infinity;
 
+  const gate = createRefreshGate(refresh, {
+    random,
+    now,
+    setTimer: (fn, ms) => timers.setTimeout(fn, ms),
+    clearTimer: (id) => timers.clearTimeout(id),
+  });
   const run = () => { if (!stopped) refresh(); };
 
   const setLive = (next) => {
     if (next === live) return;
     live = next;
-    if (next === 'live') {
-      if (poll) { timers.clearInterval(poll); poll = null; }
-    } else if (!poll) {
-      poll = timers.setInterval(() => { if (!doc?.hidden) run(); }, pollMs);
+    const every = next === 'live' ? livePollMs(random) : pollMs;
+    if (every !== pollEvery) {
+      if (poll) timers.clearInterval(poll);
+      pollEvery = every;
+      poll = timers.setInterval(() => { if (!doc?.hidden) run(); }, every);
     }
     onLive(next);
   };
@@ -82,10 +107,10 @@ export function watchGame({
 
   const unsubscribe = subscribe(
     gameId,
-    () => run(),
+    () => gate.request(),
     (status) => {
       if (stopped) return;
-      if (status === 'SUBSCRIBED') { setLive('live'); run(); }
+      if (status === 'SUBSCRIBED') { setLive('live'); gate.request(); }
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setLive('offline');
     },
   );
@@ -104,6 +129,7 @@ export function watchGame({
 
   return () => {
     stopped = true;
+    gate.close();
     if (typeof unsubscribe === 'function') unsubscribe();
     if (poll) { timers.clearInterval(poll); poll = null; }
     if (recheckOnFocus) {

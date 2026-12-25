@@ -181,8 +181,10 @@ refuse them.
 **No game rule runs on a schedule.** The page that is open calls
 an idempotent function when its own countdown reaches zero, and every page after
 it is a no-op. That is how a bingo's end time, the Wise Old Man figures and a
-challenge's start and finish all work. The one scheduled job, `hs-reminders`
-(pg_cron, every five minutes), only sends the reminders an organiser switched on.
+challenge's start and finish all work. Two scheduled jobs
+(pg_cron) run beside that, and neither decides anything about a game:
+`hs-reminders`, every five minutes, sends the reminders an organiser switched
+on, and `hs-relay`, every ten seconds, sends what is waiting for Discord.
 
 Deeper detail lives in [docs/](docs/): the shape of the whole thing in
 [architecture.md](docs/architecture.md), how a tile decides it is finished in
