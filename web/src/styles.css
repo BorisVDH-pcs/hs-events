@@ -50,19 +50,23 @@
   color-scheme: dark;
 
   /* ---- system backgrounds (Apple dark) ---- */
-  --bg:        #000000;
-  --bg-lift:   #0b0b0d;
+  /* Just off black: on pure black every card edge is the strongest contrast on
+     the page, and the cards look heavier than what is in them. */
+  --bg:        #0e0e11;
+  --bg-lift:   #141418;
+  /* The bar along the bottom of a phone, opaque because content runs under it. */
+  --bar:       #17171b;
   /* The card material: a translucent grey that blurs what is behind it. The
      solid twin exists for anything nested inside another material — stacking
      two translucent surfaces is the one thing that reliably destroys
      legibility, so nested surfaces go opaque. */
-  --panel:     rgba(28, 28, 30, .72);
-  --panel-2:   rgba(44, 44, 46, .72);
+  --panel:     rgba(34, 34, 38, .82);
+  --panel-2:   rgba(50, 50, 55, .80);
   /* Opaque, for a surface that floats ABOVE a card: the cards are glass,
      and glass on glass stops being readable. */
-  --panel-raise: #2a2a2d;
-  --panel-solid:   #1c1c1e;
-  --panel-2-solid: #2c2c2e;
+  --panel-raise: #303035;
+  --panel-solid:   #222226;
+  --panel-2-solid: #323237;
 
   /* System fills — the grey Apple uses for an unfilled control, a segmented
      track, a text field. Neutral on purpose, so the tint is the only colour. */
@@ -73,13 +77,13 @@
      needs an opaque fill: the platform draws its popup with the control's own
      background, and a translucent one composites over the platform's white
      sheet rather than over the card behind it. */
-  --fill-3-solid: #252526;
+  --fill-3-solid: #2b2b2f;
 
   /* Hairlines, not borders. Apple's separator is barely there; what actually
      divides regions is the change in material either side of it. */
   --line:      rgba(84, 84, 88, .48);
   --line-lit:  rgba(84, 84, 88, .80);
-  --hairline:  rgba(255, 255, 255, .09);
+  --hairline:  rgba(255, 255, 255, .11);
 
   /* ---- tint ----
      The clan gold, kept as the app's accent. Spent where iOS spends a tint:
@@ -92,13 +96,17 @@
   --on-gold:   #241a02;
 
   /* ---- labels ----
-     Apple's four label levels. Hierarchy comes from opacity against one text
-     colour, not from four different greys, so it stays correct on any surface
-     the labels land on. */
+     Four label levels. Hierarchy comes from opacity against one text colour,
+     not from four different greys, so it stays correct on any surface the
+     labels land on. Levels 2 and 3 are brighter than Apple's: both carry words
+     people have to read, so both stay above 4.5:1 on a card. */
   --text:    rgba(255, 255, 255, .96);
-  --label-2: rgba(235, 235, 245, .60);
-  --label-3: rgba(235, 235, 245, .32);
+  --label-2: rgba(235, 235, 245, .74);
+  --label-3: rgba(235, 235, 245, .58);
   --label-4: rgba(235, 235, 245, .20);
+  /* A button that cannot be pressed yet. Its own level, so that brightening
+     the words above does not make a dead button look like a live one. */
+  --label-off: rgba(235, 235, 245, .38);
   --muted:   var(--label-2);
 
   /* ---- game state (Apple system colours, dark variants) ---- */
@@ -1684,7 +1692,7 @@ button:hover:not(:disabled) { filter: brightness(1.08); }
 button:active:not(:disabled) { transform: scale(.96); filter: brightness(.92); transition-duration: .08s; }
 button:not(.cell):disabled {
   background: var(--fill-2);
-  color: var(--label-3);
+  color: var(--label-off);
   opacity: 1;
   cursor: default;
   box-shadow: none;
@@ -1692,15 +1700,15 @@ button:not(.cell):disabled {
 button.link:not(.cell):disabled { background: none; }
 button.cell:disabled { opacity: 1; cursor: default; }
 
-/* The grey button. Tinted label on a neutral fill: present, clearly pressable,
-   and unmistakably not the primary action. */
+/* The grey button. White label on a neutral fill: present, clearly pressable,
+   and unmistakably not the primary action, which is the only gold one. */
 button.ghost {
   background: var(--fill);
-  color: var(--gold);
+  color: var(--text);
   border: none;
   font-weight: 600;
 }
-button.ghost:hover:not(:disabled) { background: var(--fill-2); filter: none; color: var(--gold-lit); }
+button.ghost:hover:not(:disabled) { background: var(--fill-2); filter: none; color: #fff; }
 
 /* Destructive. Red on a red fill rather than red on nothing, so it reads as a
    button first and a warning second. */
@@ -2164,12 +2172,12 @@ label {
   padding: .95rem 1.15rem;
   border: 1px solid rgba(242, 193, 78, .28);
   border-radius: var(--r-xl);
-  background: linear-gradient(105deg, rgba(242, 193, 78, .12), rgba(28, 28, 30, .72) 48%);
+  background: linear-gradient(105deg, rgba(242, 193, 78, .12), var(--panel) 48%);
   box-shadow: var(--shadow-sm);
 }
 .next-move h2 { margin: 0; font-size: 1.08rem; letter-spacing: -.01em; }
 .next-move p { max-width: 38rem; margin: 0; color: var(--label-2); font-size: .875rem; line-height: 1.4; }
-.next-move-finished { border-color: rgba(48, 209, 88, .3); background: linear-gradient(105deg, rgba(48, 209, 88, .1), rgba(28, 28, 30, .72) 48%); }
+.next-move-finished { border-color: rgba(48, 209, 88, .3); background: linear-gradient(105deg, rgba(48, 209, 88, .1), var(--panel) 48%); }
 .next-move-finished .eyebrow { color: var(--strike-lit); }
 
 /* The admin header keeps phase, scope and blockers visible while the selected
@@ -2913,13 +2921,14 @@ button.cell.picked:not(.hit):not(.miss) { background: rgba(242, 193, 78, .14); }
    stop relying on opacity to say how important they are. */
 @media (prefers-contrast: more) {
   :root {
-    --panel: #1c1c1e;
-    --panel-2: #2c2c2e;
+    --panel: #222226;
+    --panel-2: #323237;
     --hairline: rgba(255, 255, 255, .35);
     --line: rgba(235, 235, 245, .55);
     --label-2: rgba(235, 235, 245, .85);
-    --label-3: rgba(235, 235, 245, .60);
+    --label-3: rgba(235, 235, 245, .75);
     --label-4: rgba(235, 235, 245, .45);
+    --label-off: rgba(235, 235, 245, .55);
     --fill:   rgba(120, 120, 128, .40);
     --fill-2: rgba(120, 120, 128, .30);
     --fill-3: rgba(120, 120, 128, .22);
@@ -3363,7 +3372,7 @@ p.challenge-delete-wom { margin: 0; }
 
 /* Reference rather than work: still readable, but it should not compete with
    the group that still needs doing. */
-.check-group.quiet { opacity: .68; }
+.check-group.quiet { opacity: .85; }
 
 .check-group ul { list-style: none; margin: 0; padding: 0; }
 
@@ -3392,12 +3401,6 @@ p.challenge-delete-wom { margin: 0; }
   font-size: var(--t-caption);
   white-space: nowrap;
 }
-
-/* A gold button on an optional row would be the loudest thing on the pane
-   after Open preparation, which is the one control that should be. Gold is
-   for the rows that are still work. */
-.check-group li.optional .check-go { color: var(--label-2); }
-.check-group li.optional .check-go:hover:not(:disabled) { color: var(--gold); }
 
 /* A set inside the "?" panel: its name and how many of it are in, then its
    pieces. Only drawn when the options actually carry groups — an ungrouped
@@ -4541,7 +4544,7 @@ button.bingo-cell.clickable:active { transform: scale(.95); transition-duration:
 
 /* ---- admin ---- */
 
-.mode-pill { color: var(--gold-lit); background: rgba(242, 193, 78, .14); }
+.mode-pill { color: var(--label-2); background: var(--fill); }
 
 .team-name-field { display: flex; gap: .3rem; align-items: center; }
 .team-name-field input { flex: 1; min-width: 0; }
