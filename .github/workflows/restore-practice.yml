@@ -61,4 +61,7 @@ jobs:
       - name: Restore
         env:
           HIDE_DETAILS: 1
+          # Made by hand in the live project once, not by a migration, and not
+          # used by the site.
+          LEAVE_OUT: tiles_backup_demo_match_pre_import
         run: scripts/restore-backup.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres "$RUNNER_TEMP/backup"

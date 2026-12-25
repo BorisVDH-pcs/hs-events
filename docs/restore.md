@@ -29,6 +29,9 @@ Into a **new, empty** Supabase project, never over the old one:
 4. Get `data.sql` from the backup repository and run
    `scripts/restore-backup.sh <database URL> <folder>`. It refuses a project
    that already has accounts in it, and puts in everything or nothing.
+   If it stops at a table that was made by hand, put
+   `LEAVE_OUT="name_of_the_table"` in front of the command. The practice
+   workflow names the ones known today.
 5. Check out the newest version again and `supabase db push` once more.
 6. Point the site at the new project: `web/.env.production`, and the
    `SUPABASE_*` secrets of this repository. Deploy the functions
