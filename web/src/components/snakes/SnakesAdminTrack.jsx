@@ -141,9 +141,8 @@ export default function SnakesAdminTrack({ game, tiles, jumps, busy, run, confir
         <section className="card">
           <h2>Organiser controls</h2>
           <p className="muted">
-            One row per team. Moving, punishing and completing work while the
-            game runs; rollbacks and undoing a completion work until it is over
-            (undoing one after the finish can reopen the game).
+            Move, punish or complete a tile while the game runs. Undoing a completion after the
+            finish can reopen the game.
           </p>
           <div className="columns">
             {standings.map((s) => (

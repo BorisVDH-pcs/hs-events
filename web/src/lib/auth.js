@@ -60,10 +60,10 @@ export function friendlyAuthError(message) {
     return 'That username contains characters we cannot use. Try letters and numbers only.';
   }
   if (/signups not allowed|signup is disabled/i.test(message)) {
-    return 'Sign-ups are currently closed — ask an admin to create your account.';
+    return 'Sign-ups are currently closed — ask an organiser to create your account.';
   }
   if (/confirm/i.test(message) && /email/i.test(message)) {
-    return 'This account needs email confirmation turned off in Supabase — tell an admin.';
+    return 'This account needs email confirmation turned off in Supabase — tell an organiser.';
   }
   return message;
 }

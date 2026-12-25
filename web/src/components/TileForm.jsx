@@ -375,11 +375,8 @@ export default function TileForm({
                 down the very box being typed in. */}
             {anyUnknown && (
               <p className="muted tile-form-hint drop-warn-hint">
-                <span className="drop-warn-mark" aria-hidden="true">⚠</span> marks a drop that
-                is not in the item list (everything the Grand Exchange trades, plus
-                pets and untradeable raid drops). That is fine for a drop like “Any
-                Barrows piece”, which players upload by hand. A single item needs the
-                game’s own name, or Dink cannot hand it in.
+                <span className="drop-warn-mark" aria-hidden="true">⚠</span> not in the item list. Fine for “Any Barrows piece”. A single item needs
+                its exact game name, or Dink cannot hand it in.
               </p>
             )}
           </>
@@ -401,12 +398,9 @@ export default function TileForm({
             />
           </label>
           <p className="muted tile-form-hint">
-            Monsters or bosses, separated by commas, e.g. <b>Kalphite Queen</b>. A drop
-            sent by Dink then counts only if it came from one of them. Empty: from any
-            monster. A name covers what starts with it, so <b>Tombs of Amascut</b> covers
-            every mode. A pet always counts (Dink does not say where it came from), and
-            an upload on the site is not checked. Players do not see this list, so name
-            the monster in the tile too.
+            Separate names with commas. <b>Tombs of Amascut</b> covers every mode. Leave empty
+            for any monster. Pets and uploads on the site always count. Players do not see
+            this, so name the monster in the tile too.
           </p>
         </>
       )}

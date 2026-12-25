@@ -84,10 +84,8 @@ export default function SnakesGame({
         <section className="card">
           <h2>{game.name}</h2>
           <p className="muted">
-            Snakes and Ladders: 100 tiles along a winding path. Roll the die, do the tile you
-            land on, roll again. Land at the foot of a ladder and you climb it; land on a
-            snake&rsquo;s head and you slide down to its tail. The tasks are revealed when the
-            organiser starts the game.
+            Roll the die, do the task you land on, roll again. Ladders take you up, snakes take you
+            down. The first to complete tile 100 wins.
           </p>
         </section>
         <section className="boards snakes-prep" id="snakes-board-section">{board(false)}</section>

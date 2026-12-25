@@ -81,23 +81,23 @@ const STEP_LINE = {
     active: 'Running.',
   },
   bingo: {
-    placement: 'Players can see their team and the countdown. Starting reveals the card.',
-    active: 'Running. It ends when a team fills the card, or at the end time.',
+    placement: 'Players see the countdown. Starting reveals the card.',
+    active: 'Running until a card is full or the time is up.',
   },
   snakes: {
-    placement: 'Players can see their team and the countdown. Starting reveals the board.',
-    active: 'Running. It ends when a team completes tile 100, or when you end it.',
+    placement: 'Players see the countdown. Starting reveals the board.',
+    active: 'Running until a team completes tile 100.',
   },
   territory: {
-    placement: 'Players can see their team, their home and the countdown. Starting opens the map.',
+    placement: 'Players see the countdown. Starting opens the map.',
     active: 'Running. It ends at the end time, or when you end it.',
   },
   regions: {
-    placement: 'Players can see their team and the countdown. After the start, captains pick a first region.',
+    placement: 'Players see the countdown. After the start, captains pick a region.',
     active: 'Running. It ends at the end time, or when you end it.',
   },
   challenge: {
-    active: 'Running. It settles itself at the end time. Check the numbers and screenshots under Run.',
+    active: 'Running. It ends by itself. Check the entries under Run.',
   },
 };
 const FLEETS_NEXT = 'Open preparation, so each captain can place their fleet.';
@@ -113,7 +113,7 @@ function stepLine(game, missing) {
   }
   if (game.status === 'setup') {
     return isChallengeGame(game) && game.starts_at
-      ? 'Ready. It starts itself at the start time, or start it now.'
+      ? 'Ready. It starts by itself, or start it now.'
       : 'Ready to start.';
   }
   return STEP_LINE[game.mode]?.[game.status] ?? 'Ready to start.';
@@ -1996,10 +1996,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
             // that tells you whether you are about to empty the right one.
             onClearBoard={() =>
               confirm(
-                `All ${tiles.length} square${tiles.length === 1 ? '' : 's'} on this `
-                + 'board are removed. The catalogue is untouched, so anything that '
-                + 'came from it can be placed again — but a one-off tile typed '
-                + 'straight onto a square is gone.'
+                `All ${tiles.length} squares are emptied. Tiles from the catalogue can be placed again, one-off tiles are gone.`
                 + '\n\nThis cannot be undone.',
                 {
                   title: `Remove every tile from "${game.name}"?`,
@@ -2142,19 +2139,12 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
               const pool = library.length;
               const short = tiles.length - pool;
               return confirm(
-                `All ${tiles.length} square${tiles.length === 1 ? '' : 's'} are cleared and filled `
-                + 'again at random from the catalogue, so the board comes back different.'
-                + '\n\nThe deal never uses a catalogue tile twice'
+                `All ${tiles.length} squares are filled again at random from the catalogue. `
+                + 'Tiles you placed by hand are replaced too, and one-off tiles are gone.'
                 + (short > 0
-                  ? `, and there ${pool === 1 ? 'is' : 'are'} only ${pool} tile`
-                    + `${pool === 1 ? '' : 's'} it can draw from — so about ${short} square`
-                    + `${short === 1 ? '' : 's'} will come back empty. To keep these tiles `
-                    + 'and only move them around, use the shuffle button beside this one.'
-                  : ', so any task this board holds more than once comes back only once.')
-                + '\n\nSquares placed by hand go with them — a square does not '
-                + 'record whether it was dealt or chosen — and a one-off tile '
-                + 'typed straight onto the board cannot come back, because it '
-                + 'was never in the catalogue.'
+                  ? `\n\nThere are only ${pool} tiles to draw from, so about ${short} squares stay empty. `
+                    + 'To keep these tiles, use Shuffle instead.'
+                  : '')
                 + '\n\nThis cannot be undone.',
                 {
                   // Named for the button that opened it, not for what it does
@@ -2353,11 +2343,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                         ChallengeWom's own card directly below this one. */}
                     <CardHead
                       title="The figures"
-                      lead="Read them off the hiscores again now, instead of waiting for the next pass."
-                      more={'The figures are read every ten minutes, and every minute while a player has the '
-                        + 'event open. This is the same ask by hand. Reading WOM is '
-                        + 'two steps — the request goes out, the reply lands a moment later — so a first press '
-                        + 'that changes nothing is normal. Press it again.'}
+                      lead="Read every ten minutes by themselves. Press twice if nothing changes: the answer takes a moment."
                     />
                     <div className="row">
                       <button
@@ -2375,7 +2361,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                       </button>
                       {challengeSetup?.ranked_by === 'wom' && game.status === 'active' && (
                         <span className="muted">
-                          This event is scored on them, so it cannot be ended while they are stale.
+                          You can only end the event with fresh figures.
                         </span>
                       )}
                     </div>
@@ -2409,8 +2395,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                   <section className="card">
                     <CardHead
                       title="Cards"
-                      lead="Every team’s card, with what it has completed and what it is part-way through."
-                      more="Pick a team to see its card; a tile in progress shows its evidence count."
+                      lead="Pick a team to see its card."
                     />
                     <BingoOverview game={game} teams={gameTeams} artwork={tiles} />
                   </section>
@@ -2431,10 +2416,7 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                   <section className="card">
                     <CardHead
                       title="Boards"
-                      lead="One board per team, showing the game from that team’s side."
-                      more={'The opponent’s ships they are hunting, and their own locked-in tiles and shots on '
-                        + 'top. A locked-in square shows its evidence count — 1/3 is a team mid-task — and '
-                        + 'clicking one opens what they have submitted for it.'}
+                      lead="The game as each team sees it. Press a locked-in tile for its screenshots."
                     />
                     <AdminOverview gameId={game.id} teams={gameTeams} />
                   </section>
@@ -2450,9 +2432,8 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
                   <section className="card">
                     <CardHead
                       title="Pets and jars"
-                      lead="Every pet or jar screenshot, newest first."
-                      more={'Each one earned its team a tile preview. Revoking one takes that preview back. '
-                        + 'If the team has already spent it, their latest preview is hidden again.'}
+                      lead="Each one gave its team a tile preview."
+                      more="Revoking one takes a preview back. If it was already used, their latest preview is hidden again."
                     />
                     <PetJarReview gameId={game.id} />
                   </section>
@@ -2520,9 +2501,7 @@ function TeamScreens({ game, teams, onViewAs }) {
     <section className="card team-screens">
       <h2>Team screens</h2>
       <p className="muted">
-        Open the game exactly as a team sees it, without signing in as one of
-        its players. It opens read only; to press the team&rsquo;s buttons for
-        them, choose &ldquo;Act for&rdquo; on that screen.
+        See the game as a team sees it. Read only, unless you choose &ldquo;Act for&rdquo; there.
       </p>
       <div className="row">
         {sorted.map((t) => (
@@ -2579,9 +2558,7 @@ function RegionsAdminTrack({ game }) {
       )}
       {loadError && <p className="error">{loadError}</p>}
       <p className="muted">
-        A team scores the points of every tile it completes. Under each team: the regions it has
-        opened, a tick on those it has completed ({game.region_threshold ?? 50}% of their points),
-        and any pick it has not spent. A tie goes to the team that reached its score first.
+        ✓ marks a completed region ({game.region_threshold ?? 50}% of its points). On a tie, the first to reach the score wins.
       </p>
     </section>
   );
@@ -2689,16 +2666,11 @@ function trackTabsFor(game, { hasWom, hasScreens, hasBuyin = false }) {
  * a bingo tile comes back off a count, a territory place changes hands.
  */
 const EVIDENCE_RULE = {
-  battleships: 'There is nothing to approve — attaching the required number is what lets a team fire. '
-    + 'This is for settling a dispute, or catching one.',
-  bingo: 'There is nothing to approve — attaching the required number is what completes a tile. '
-    + 'Revoking one can take a tile back off a team’s count.',
-  snakes: 'There is nothing to approve — attaching what the tile asks for is what completes it. '
-    + 'Revoking one can take a tile back off a team.',
-  territory: 'There is nothing to approve — the screenshot that meets a task is what captures the place. '
-    + 'Revoking one can hand a place back.',
-  regions: 'There is nothing to approve — attaching what the tile asks for is what completes it and scores '
-    + 'its points. Revoking one takes those points back, and can drop a region below the line.',
+  battleships: 'Shots fire by themselves. Revoking one can take a shot back.',
+  bingo: 'Tiles complete by themselves. Revoking one can take a tile back off a team.',
+  snakes: 'Tiles complete by themselves. Revoking one can take a tile back off a team.',
+  territory: 'Places change hands by themselves. Revoking one can hand a place back.',
+  regions: 'Tiles complete by themselves. Revoking one takes the points back, and can drop a region below the line.',
 };
 
 /**
@@ -2712,8 +2684,7 @@ function EvidenceCard({ gameId, mode }) {
     <section className="card">
       <CardHead
         title="Evidence"
-        lead="Every screenshot submitted, newest first, with who submitted it."
-        more={EVIDENCE_RULE[mode]}
+        lead={`Nothing to approve. ${EVIDENCE_RULE[mode] ?? ''}`}
       />
       <EvidenceReview gameId={gameId} mode={mode} />
     </section>
@@ -3024,27 +2995,22 @@ function NewGame({ busy, onCreate, onCancel, modeChoices = MODES }) {
                 beside the times rather than at the foot of the whole form. */}
             {bingo && (
               <p className="muted new-game-note">
-                Without an end time, the game runs until a team fills the card.
+                Without an end time, it runs until a card is full.
               </p>
             )}
             {territory && (
               <p className="muted new-game-note">
-                The whole OSRS map: 64 places, one task each, starting empty. Up to six
-                teams, each with its own home. The biggest empire at the end time wins.
+                64 places, one task each. Up to six teams. The highest score wins.
               </p>
             )}
             {snakes && (
               <p className="muted new-game-note">
-                Always the 100-tile board. It ends when a team completes tile 100, or
-                when you end it from its Overview page.
+                100 tiles. It ends when a team completes tile 100, or when you end it.
               </p>
             )}
             {regions && (
               <p className="muted new-game-note">
-                The OSRS map in its 11 regions, each holding as many tiles as you like, worth the points
-                you give them. Each team&rsquo;s captain picks a first region; scoring enough in
-                a region opens another. Most points at the end time wins — without one, it
-                runs until you end it.
+                11 regions, with as many tiles as you like. Most points wins. Without an end time, it runs until you end it.
               </p>
             )}
 
@@ -3054,8 +3020,7 @@ function NewGame({ busy, onCreate, onCancel, modeChoices = MODES }) {
               <span className="switch-label">
                 Hidden
                 <span className="muted">
-                  For a test game: only organisers and the players you put on its roster come
-                  across it. It stays off the login page and the sign-up list.
+                  For a test game. Only organisers and its own players see it.
                 </span>
               </span>
               <label className="switch">
@@ -3112,8 +3077,7 @@ function NewGame({ busy, onCreate, onCancel, modeChoices = MODES }) {
             </div>
             {regions && (
               <p className="muted new-game-note">
-                Every team needs a captain before the start: the captain picks the team&rsquo;s
-                first region. You choose them under Teams once the event exists.
+                Every team needs a captain before the start. Choose them later under Teams.
               </p>
             )}
             {duplicate && <p className="error">Two teams have the same name.</p>}
@@ -3275,10 +3239,7 @@ function Accounts({ profiles, busy, confirm, onReset, onDelete, resets, deletion
     <section className="card">
       <CardHead
         title="Accounts"
-        lead="Every player and the RuneScape names they play under. Reset a password, or remove an account entirely."
-        more={'Deleting takes their profile, their team membership and any locked-in tiles with it, and it '
-          + 'cannot be undone — which is what it is for: a troll signup with no place in a game. The confirm '
-          + 'asks you to type the name before it will go through.'}
+        more="Deleting removes the profile, its team place and its locked-in tiles, for good."
       />
 
       <input
@@ -3427,7 +3388,7 @@ function ModeratorRoles({ profiles, moderators, busy, confirm, onSave }) {
     <section className="card">
       <CardHead
         title="Who runs what"
-        lead="A moderator runs events of the modes you tick, with the same console you are looking at."
+        lead="Moderators run the kinds of event you tick."
         more={(
           <>
             Making them, starting them, judging the evidence and ending them. They

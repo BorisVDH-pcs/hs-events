@@ -45,7 +45,7 @@ export default function CaptainPlacement({
         <>
           <p className="muted">
             All {total} hulls are on the board. Your ships are shown under
-            <strong> Your fleet</strong> below. They lock the moment the admin
+            <strong> Your fleet</strong> below. They lock the moment the organiser
             starts the game.
           </p>
           <button className="ghost" onClick={() => setRepositioning(true)}>

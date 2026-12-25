@@ -139,10 +139,8 @@ function consequences(p) {
     // below the line is not in the preview, so it is said as what would follow.
     const region = squareLabel(p.position, p.mode);
     if (p.uncompleted) {
-      out.push(`The tile is no longer complete — ${p.team_name} loses its points and can submit against it again.`);
-      out.push(`If that takes ${p.team_name} below the line in ${region}, the region is no longer complete: `
-        + 'a pick it earned and they have not spent yet is taken back. A region they already opened with it '
-        + 'stays open.');
+      out.push(`The tile is no longer complete — ${p.team_name} loses its points and can do it again.`);
+      out.push(`If that drops ${region} below the line, a pick they have not used yet is taken back. Regions they opened stay open.`);
     } else if (p.was_completed) {
       out.push('The tile still meets its target without this piece, so it stays completed and keeps its points.');
     }

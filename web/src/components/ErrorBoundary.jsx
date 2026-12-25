@@ -49,13 +49,11 @@ export default class ErrorBoundary extends Component {
         <section className="card boundary">
           <h2>Something broke on this page</h2>
           <p>
-            The game itself is fine — nothing you did was lost, and no shot or
-            screenshot goes missing because of this. Reloading almost always
-            fixes it.
+            Nothing you did was lost. Reloading almost always fixes it.
           </p>
           <button onClick={() => window.location.reload()}>Reload the page</button>
           <p className="muted">
-            The organisers can see that this happened. If it keeps happening, send them this line:
+            Keeps happening? Send an organiser this line:
           </p>
           <code className="boundary-detail">{String(error?.message ?? error)}</code>
         </section>

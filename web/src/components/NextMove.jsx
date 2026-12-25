@@ -30,10 +30,10 @@ export default function NextMove({ activeCount, maxActive, canClaim, isFinished 
   const detail = activeCount > maxActive
     ? `You are holding ${activeCount} tiles, over the usual limit of ${maxActive}. Finish one before claiming again.`
     : full
-    ? `All ${maxActive} active slots are in use. Upload the required evidence, then fire a shot.`
+    ? `All ${maxActive} slots are in use. Finish a tile to fire.`
     : activeCount > 0
-      ? `${activeCount} of ${maxActive} active slots are in progress. ${canClaim ? 'You can still claim another square.' : 'Complete one before taking another.'}`
-      : 'Choose a coordinate on Enemy waters to reveal its task and reserve the slot for your team.';
+      ? `${activeCount} of ${maxActive} slots in use.`
+      : 'You see its task once you lock it in.';
 
   return (
     <section className="next-move" aria-label="Your next move">

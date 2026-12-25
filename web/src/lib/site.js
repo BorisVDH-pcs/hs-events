@@ -42,38 +42,38 @@ export function modeLabel(mode) {
 const WAITING_WORDS = {
   battleships: {
     title: 'Please await orders',
-    assigned: (team) => `You're aboard ${team}. Keep this channel open — the board opens once an admin gives the order.`,
+    assigned: (team) => `You're aboard ${team}. The board opens when the game starts.`,
     opens: 'Battle stations open',
     soon: 'Battle stations in',
-    standby: 'Battle stations: waiting on an admin to start',
+    standby: 'Battle stations: waiting for the organiser',
   },
   bingo: {
     title: 'Eyes down soon',
-    assigned: (team) => `You're on ${team}. The card is revealed the moment an admin starts the game.`,
+    assigned: (team) => `You're on ${team}. The card opens when the game starts.`,
     opens: 'The card is revealed',
     soon: 'The card is revealed in',
-    standby: 'Card ready: waiting on an admin to start',
+    standby: 'Card ready: waiting for the organiser',
   },
   snakes: {
     title: 'Lining up at the start',
-    assigned: (team) => `You're on ${team}. The board opens and the first die is rolled once an admin starts the game.`,
+    assigned: (team) => `You're on ${team}. The board opens when the game starts.`,
     opens: 'The first roll is',
     soon: 'First roll in',
-    standby: 'Everyone at Start: waiting on an admin to start',
+    standby: 'Everyone at Start: waiting for the organiser',
   },
   territory: {
     title: 'Gathering at home',
-    assigned: (team) => `You're on ${team}. The map opens and the conquest begins once an admin starts the game.`,
+    assigned: (team) => `You're on ${team}. The map opens when the game starts.`,
     opens: 'The conquest begins',
     soon: 'The conquest begins in',
-    standby: 'Every team at home: waiting on an admin to start',
+    standby: 'Every team at home: waiting for the organiser',
   },
   regions: {
     title: 'The regions are locked',
-    assigned: (team) => `You're on ${team}. Once an admin starts the game, your captain picks your first region.`,
+    assigned: (team) => `You're on ${team}. Your captain picks the first region when the game starts.`,
     opens: 'The regions open',
     soon: 'The regions open in',
-    standby: 'Every region locked: waiting on an admin to start',
+    standby: 'Every region locked: waiting for the organiser',
   },
   // A challenge has no board to open and nobody to be picked by: what is
   // waiting is the hiscores window itself, so the words are a starting
@@ -81,18 +81,18 @@ const WAITING_WORDS = {
   // challenge, where sides really were drawn up before the gun.
   challenge: {
     title: 'On your marks',
-    assigned: (team) => `You're on ${team}. The ranking opens the moment an admin starts the event.`,
+    assigned: (team) => `You're on ${team}. The ranking opens when the event starts.`,
     opens: 'The event starts',
     soon: 'Starts in',
-    standby: 'Waiting on an admin to start',
+    standby: 'Waiting for the organiser',
   },
 };
 const WAITING_DEFAULT = {
   title: 'Waiting for the game to start',
-  assigned: (team) => `You're on ${team}. The game opens once an admin starts it.`,
+  assigned: (team) => `You're on ${team}. The game has not started yet.`,
   opens: 'The game starts',
   soon: 'Starts in',
-  standby: 'Waiting on an admin to start',
+  standby: 'Waiting for the organiser',
 };
 
 export function waitingWords(mode) {

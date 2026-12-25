@@ -47,9 +47,9 @@ export default function NoTeamWaiting({
         ? words.assigned(teamName ?? 'your team')
         : canSignUp
           ? (signedUp
-              ? 'You are on the list. The organiser builds the teams from it before the game starts.'
-              : 'The teams have not been made yet. Put your hand up and the organiser will count you in.')
-          : "You haven't been placed on a team yet. An admin will assign you once the teams are formed."}
+              ? 'You are on the list. Teams are made before the start.'
+              : 'Sign up to play. Teams are made before the start.')
+          : "You are not on a team yet. An organiser will add you."}
     >
       {canSignUp && (
         <div className="waiting-signup">

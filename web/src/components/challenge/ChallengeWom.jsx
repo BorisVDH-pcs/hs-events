@@ -86,7 +86,7 @@ export default function ChallengeWom({
         <span className={stateTone ? `pill ${stateTone}` : 'pill'}>{stateLabel}</span>
       </div>
       <p className="muted challenge-wom-lead">
-        The competition this event made on Wise Old Man counts{' '}
+        Counts{' '}
         {metricLabel(setupMetrics(setup))}.
       </p>
 
@@ -120,8 +120,7 @@ export default function ChallengeWom({
 
           {wom.has_code === false ? (
             <p className="muted challenge-wom-caution">
-              Wise Old Man sent no verification code back when this competition
-              was made, so it cannot be edited from here.
+              Its code never came back, so it cannot be edited from here.
             </p>
           ) : (
             <>
@@ -151,26 +150,21 @@ export default function ChallengeWom({
               </div>
 
               <p className="muted challenge-wom-caution">
-                The code lets anyone edit or delete the competition on Wise Old
-                Man, and it cannot be replaced — treat it like a password.
-                Taking a participant off by hand is safe. Changing the metric or
-                the dates is not: nothing here reads those back, so the event
-                and the competition would be counting different things.
+                Treat the code like a password: with it, anyone can delete the competition.
+                Do not change the dates or what is counted over there. This site will not notice.
               </p>
             </>
           )}
         </>
       ) : wom?.pending ? (
         <p className="muted">
-          Wise Old Man has been asked for a competition and has not answered
-          yet. It is tried again every minute.
+          No competition yet. It is asked for again every minute.
         </p>
       ) : wom?.tried ? (
         <>
           <p className="error">
-            Wise Old Man was asked for a competition and the reply never came
-            back. It has very likely made one anyway — look for this event by
-            name on Wise Old Man before you make a second.
+            Wise Old Man never answered, but probably did make the competition. Look for this
+            event there by name before you make a second one.
           </p>
 
           <div className="challenge-wom-fields">
@@ -209,11 +203,7 @@ export default function ChallengeWom({
           </div>
 
           <p className="muted challenge-wom-caution">
-            Without the code the standings are still read — that part of Wise
-            Old Man is public — but nobody can be added to or taken off the
-            competition afterwards. The code is only ever shown in the reply to
-            the request that made the competition, so a lost reply loses it for
-            good.
+            Without the code you still get the standings, but nobody can be added or taken off.
           </p>
         </>
       ) : (

@@ -10,6 +10,7 @@ import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
 import Dice from './Dice.jsx';
+import { TOUCH } from '../../lib/touch.js';
 
 // The die tumbles at least this long, so a fast answer still reads as a roll.
 const MIN_ROLL_MS = 900;
@@ -103,7 +104,7 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
 
   const earnText = team.auto_rollback_earned
     ? 'Trade in a pet to get another.'
-    : 'Earn one by finishing a tile at 40 or higher (once per game), or by trading in a pet.';
+    : 'Earn one: finish a tile at 40 or higher (once), or trade in a pet.';
 
   return (
     <section className="bingo-tile-panel snakes-turn" id="snakes-turn-section" aria-labelledby="snakes-turn-title">
@@ -274,9 +275,8 @@ const PetTrade = forwardRef(function PetTrade({ game, team, tile, confirm, onClo
   return (
     <div className="snakes-pet">
       <p>
-        <strong>🐾 Trade a pet for a rollback.</strong> Got a pet while doing this tile? Hand in a
-        screenshot and your team gets <strong>1 rollback</strong>. The tile is <strong>not</strong>{' '}
-        completed, and a pet counts for the tile or a rollback, not both. Once per tile.
+        <strong>🐾 Trade a pet for a rollback.</strong> Got one on this tile? Send a
+        screenshot for 1 rollback. The tile stays open, and that pet cannot count for it too. Once per tile.
       </p>
       {file ? (
         <div className="row">
@@ -297,7 +297,7 @@ const PetTrade = forwardRef(function PetTrade({ game, team, tile, confirm, onClo
           />
         </div>
       )}
-      {!file && <p className="muted">Or paste it while this box is open.</p>}
+      {!file && !TOUCH && <p className="muted">Or paste it while this box is open.</p>}
       {error && <p className="error">{error}</p>}
     </div>
   );

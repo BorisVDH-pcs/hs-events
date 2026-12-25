@@ -67,9 +67,9 @@ export default function WaitingScreen({
       <p className="waiting-launch">
         <span className="launch-marker" aria-hidden="true">◆</span>
         {!remaining.set
-          ? 'An admin will announce a start time soon.'
+          ? 'The start time is not set yet.'
           : remaining.started
-            ? 'Standing by for an admin to start the game.'
+            ? 'Starting any moment.'
             : `${opens} ${DATE_FORMAT.format(new Date(startsAt))}`}
       </p>
       <footer className="waiting-credits">

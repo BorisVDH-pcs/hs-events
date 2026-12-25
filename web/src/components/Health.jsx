@@ -39,7 +39,7 @@ function Backup() {
       <CardHead
         title="Backup"
         lead="A copy of the database, made every night."
-        more="It holds accounts, events, scores and settings, not the screenshots themselves. It runs on GitHub, which is where a failed one is explained."
+        more="It holds accounts, events, scores and settings, not the screenshots."
       />
       {error && <p className="error">{error}</p>}
       {!data && !error && <p className="muted">Loading…</p>}
@@ -93,7 +93,7 @@ function Storage({ confirm }) {
       <CardHead
         title="Storage"
         lead="Screenshots stay until you clear them. When the storage is full, nobody can upload."
-        more="Only an event that is over can be cleared. Clearing takes its evidence, pet, challenge and buy-in screenshots, and nothing else."
+        more="Only events that are over can be cleared. The scores stay."
       />
       {error && <p className="error">{error}</p>}
       {failed && <p className="error">{failed}</p>}
@@ -158,7 +158,7 @@ function Errors({ confirm }) {
       <CardHead
         title="Errors"
         lead="What went wrong on players’ screens, newest first."
-        more="The same error is one line, however often it happens. Players without a connection are not counted, and neither are people who are not signed in."
+        more="The same error is one line. Lost connections and visitors who are not signed in are left out."
       />
       {error && <p className="error">{error}</p>}
       {failed && <p className="error">{failed}</p>}

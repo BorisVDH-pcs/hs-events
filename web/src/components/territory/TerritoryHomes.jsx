@@ -29,9 +29,7 @@ export default function TerritoryHomes({ teams, homes, editable, busy, onSave })
     <section className="card territory-homes">
       <h2>Homes</h2>
       <p className="muted">
-        Every team starts on its home: it holds it from the start, it needs no task and it can
-        never be taken. Because nobody can pass through another team&rsquo;s home, homes that would
-        cut any place off from any team are refused.
+        A home needs no task and can never be taken. A home that would block another team’s way is refused.
         {!editable && ' Fixed now the game has started.'}
       </p>
       {sorted.length === 0 && <p className="muted">Add teams first.</p>}

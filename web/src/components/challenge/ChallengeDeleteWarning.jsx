@@ -23,10 +23,8 @@ export default function ChallengeDeleteWarning({ wom }) {
   if (left.kind === 'waiting') {
     return (
       <p className="challenge-delete-wom">
-        Wise Old Man has been asked for a competition for this event and has not
-        answered yet. If it makes one after this event is gone, that competition
-        stays on wiseoldman.net and nobody can delete it. Wait for the answer
-        first, and the competition is deleted along with the event.
+        Wise Old Man has not answered about this event’s competition yet. Wait for
+        that first, or it may stay on wiseoldman.net for good.
       </p>
     );
   }
@@ -34,10 +32,8 @@ export default function ChallengeDeleteWarning({ wom }) {
   if (left.kind === 'lost') {
     return (
       <p className="challenge-delete-wom">
-        Wise Old Man was asked for a competition for this event and its answer
-        never arrived. If it made one anyway, that competition stays on
-        wiseoldman.net whatever happens here: this site never had its
-        verification code.
+        Wise Old Man may have made a competition for this event. If so, it stays on
+        wiseoldman.net: this site never got its code.
       </p>
     );
   }
@@ -45,18 +41,14 @@ export default function ChallengeDeleteWarning({ wom }) {
   if (left.kind === 'no-code') {
     return (
       <p className="challenge-delete-wom">
-        Its Wise Old Man {link} stays on wiseoldman.net. This site never had its
-        verification code, so it cannot ask for it to be deleted.
+        Its Wise Old Man {link} stays on wiseoldman.net. This site never got its code.
       </p>
     );
   }
 
   return (
     <p className="challenge-delete-wom">
-      <strong>Its Wise Old Man {link} is deleted too</strong>, standings and
-      all, and that cannot be undone either. Wise Old Man is asked as this
-      event goes; what it answers shows under <em>Wise Old Man deletes</em>{' '}
-      on this page.
+      <strong>Its Wise Old Man {link} is deleted too</strong>. The answer shows under <em>Wise Old Man deletes</em>.
     </p>
   );
 }

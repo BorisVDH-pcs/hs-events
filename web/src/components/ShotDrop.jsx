@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TOUCH } from '../lib/touch.js';
 
 // The picture-taking pieces of the challenge evidence sheet, shared since the
 // buy-in sheet (BuyIn.jsx) asks for a screenshot the same way.
@@ -93,12 +94,12 @@ export function ShotDrop({ file, onFile, disabled, label = 'Add a screenshot' })
           <>
             <img className="shot-drop-shot" src={preview} alt="" />
             <span className="shot-drop-say">
-              {file.name || 'That one'} — click to pick another
+              {file.name || 'That one'} — {TOUCH ? 'tap' : 'click'} to pick another
             </span>
           </>
         ) : (
           <span className="shot-drop-say">
-            Drop a screenshot here, paste one, or <u>pick a file</u>
+            {TOUCH ? <u>Choose a picture</u> : <>Drop or paste a screenshot, or <u>pick a file</u></>}
           </span>
         )}
         <input
