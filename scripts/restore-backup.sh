@@ -41,7 +41,8 @@ fi
 # version of Supabase to the next, so the copy can name something there that
 # this project does not have. Those lines are left out, and named. Something of
 # the site's own that is missing is another matter: then the migrations here are
-# older than the copy, and nothing is restored.
+# older than the copy, or somebody made it by hand, and nothing is restored
+# until it is named in LEAVE_OUT ("table_a table_b").
 #
 # A statement ends at a ";" at the end of a line, outside quotes: a text in a
 # row can hold line breaks, and lines that look like SQL.
@@ -60,18 +61,22 @@ statements='
     inside = odd || !/;$/
   }'
 names="$(awk -v list=1 "$statements" "$dir/data.sql" | sort -u)"
-missing=""
+missing="" ours=""
 while read -r name; do
   [ -n "$name" ] || continue
   [ "$(q -v name="$name" <<< "select to_regclass(:'name') is null")" = t ] || continue
-  case "$name" in
-    '"public".'*)
-      echo "The copy has $name and this project does not. Use the migrations of the day of the copy, or newer (docs/restore.md)." >&2
-      exit 1 ;;
-  esac
-  echo "Left out, this Supabase does not have it: $name"
   missing+="$name"$'\n'
+  plain="${name//\"/}"
+  case "$plain" in
+    public.*) [[ " ${LEAVE_OUT:-} " == *" ${plain#public.} "* ]] || { ours+=" ${plain#public.}"; continue; } ;;
+  esac
+  echo "Left out, this project does not have it: $plain"
 done <<< "$names"
+if [ -n "$ours" ]; then
+  echo "The copy has tables that this project does not:$ours" >&2
+  echo "Use the migrations of the day of the copy, or newer. If they were made by hand and may go, name them in LEAVE_OUT (docs/restore.md)." >&2
+  exit 1
+fi
 umask 077
 data="$(mktemp)"
 trap 'rm -f "$data"' EXIT
