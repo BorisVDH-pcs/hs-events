@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  bySoonest, gameUrgency, groupGames, isOver, isOverdueChallenge, pickLead, splitFinished,
+  bySoonest, clockLine, gameUrgency, groupGames, isOver, isOverdueChallenge, pickLead, splitFinished, timeLeft,
 } from '../src/lib/homeGames.js';
+import { viewForTarget } from '../src/lib/playerView.js';
 import { modeLabel } from '../src/lib/site.js';
 
 // ---- Which list a row belongs in ----
@@ -263,20 +264,13 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
 // word per line into the controls, and at 375px the page was 93px wider than
 // the screen with the sign-out off the right edge.
 //
-// THE NUMBER IS THE WHOLE FIX, and the first one was wrong. 960 was measured
-// on a challenge, where the wordmark is 262px. On a board game it is 394px,
-// because of the mode image beside the crest, so the collapse begins 130px
-// wider than the rule meant to prevent it -- an organiser at 1024 still had
-// the bug. Measured max-content widths, board game, from /preview-app.html:
+// The controls are a few buttons and one account menu now (App.jsx,
+// .console-who): 336px at most for a player, about 170 more with the way back
+// to the console. The wordmark is 394px at its widest, with a mode image
+// beside the crest. A name needs ~240px to read, so one row is only honest
+// from about 1220. Below 1100 a player gets the phone's header (player.css).
 //
-//               wordmark  controls   +gap  +padding = first pixel of name
-//   organiser      394      534       960     1008
-//   player         394      502       928      976
-//
-// A name needs ~240px to read, so one row is only honest from about 1250.
-//
-// Five things keep it fixed, and each one is a trap this header has already
-// fallen into.
+// What keeps it fixed, each one a trap this header has already fallen into.
 {
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 
@@ -285,10 +279,10 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
 
   // Held as arithmetic rather than as a number somebody can nudge: the
   // breakpoint has to clear what the two auto columns actually demand, plus
-  // a readable name. If a control is ever added to .who, this is the line
+  // a readable name. If a control is ever added to .console-who, this is the line
   // that should start failing.
   const WORDMARK = 394;
-  const CONTROLS = 534;
+  const CONTROLS = 506;
   const GAP = 16;
   const PAGE_PADDING = 24 * 2;
   const READABLE_NAME = 240;
@@ -308,15 +302,7 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
   // by collapse. `1fr` is `minmax(auto, 1fr)` and refuses to go under its own
   // content -- the same track behaviour that made .home-game overflow a phone.
   assert.ok(phone.includes('grid-template-columns: auto minmax(0, 1fr);'),
-    'below 960 the header is two columns, the second able to shrink');
-
-  // Pinned, not auto-placed. .who has no business being anywhere but the top
-  // right, and auto-placement has put it under the wordmark once already.
-  const who = phone.slice(phone.indexOf('.who {'));
-  assert.ok(who.includes('grid-column: 2;') && who.includes('grid-row: 1;'),
-    '.who stays top right rather than being auto-placed');
-  assert.ok(who.includes('flex-wrap: wrap;'),
-    'and the controls wrap onto a second line instead of running off the edge');
+    'below a desktop the header is two columns, the second able to shrink');
 
   // THE ONE THAT BIT. `@media` adds no specificity, so this override and the
   // base `.top .header-status { text-align: center }` weigh exactly the same
@@ -356,6 +342,62 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
     'the subtitle is dropped only inside .top, so the login lockup keeps it');
 }
 
+// ---- A player's header and the bar on a phone ----
+//
+// Below 1100px a game is three pages with a bar to move between them. The bar
+// and the rule that hides the other two pages have to arrive together: the
+// rule without the bar would leave standings nobody can reach.
+{
+  const css = readFileSync(new URL('../src/player.css', import.meta.url), 'utf8');
+  const PHONE = '@media (max-width: 1099.98px) {';
+  const at = css.indexOf(PHONE);
+  assert.ok(at !== -1, 'the player screens change below 1100px');
+  assert.ok(css.indexOf("[data-view='board'] .board-layout .feed-col") > at,
+    'nothing is hidden by page on a wide screen');
+  assert.ok(css.indexOf('.player-bar { display: none; }') < at
+    && css.indexOf('display: flex; padding-bottom: env(safe-area-inset-bottom') > at,
+    'the bar shows exactly where the pages are split, clear of the home indicator');
+  assert.ok(css.slice(at).includes('grid-template-columns: auto minmax(0, 1fr) auto;'),
+    'a long event name truncates instead of pushing the account button off the edge');
+
+  // Both entry points draw it, or the harness stops being the app.
+  for (const file of ['main.jsx', 'preview/app-main.jsx']) {
+    assert.ok(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').includes('player.css'),
+      `${file} loads player.css`);
+  }
+
+  // The guide's tour points at things on all three pages.
+  assert.equal(viewForTarget('event-feed-section'), 'activity');
+  assert.equal(viewForTarget('bingo-standings-title'), 'standings');
+  assert.equal(viewForTarget('stats-panel'), 'standings');
+  assert.equal(viewForTarget('anything-else'), 'board');
+}
+
+// ---- The clock on a card ----
+{
+  const now = Date.parse('2026-12-24T12:00:00Z');
+  const after = (min) => new Date(now + min * 60000).toISOString();
+  const date = () => 'Fri';
+
+  assert.equal(timeLeft(after(26 * 60), now), '1d 2h');
+  assert.equal(timeLeft(after(48 * 60), now), '2d', 'no "0h"');
+  assert.equal(timeLeft(after(185), now), '3h 5m');
+  assert.equal(timeLeft(after(120), now), '2h');
+  assert.equal(timeLeft(after(0.2), now), '1m', 'never "0m" while there is time');
+  assert.equal(timeLeft(after(0), now), null);
+  assert.equal(timeLeft(null, now), null);
+  assert.equal(timeLeft('nonsense', now), null);
+
+  const running = (endsAt) => ({ mode: 'challenge', status: 'active', startsAt: after(-900), endsAt });
+  assert.equal(clockLine(running(after(1560)), date, now), 'ends in 1d 2h');
+  assert.equal(clockLine(running(null), date, now), null, 'no end time, nothing to say');
+  assert.equal(clockLine(running(after(-5)), date, now), 'time is up');
+  assert.equal(clockLine({ status: 'setup', startsAt: after(180) }, date, now), 'starts in 3h · Fri');
+  assert.equal(clockLine({ status: 'setup', startsAt: after(-3) }, date, now), 'starting soon');
+  assert.equal(clockLine({ status: 'setup', startsAt: null }, date, now), null);
+  assert.equal(clockLine({ status: 'finished', endsAt: after(60) }, date, now), null);
+}
+
 // ---- The rail's game is read AFTER `game` exists ----
 //
 // `inGame` reads `game`, which is a const declared by useGame further down
@@ -392,7 +434,7 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
 // `minmax(0, 1fr)` is what lets the first column give way.
 //
 // That is the third grid track to misbehave on this screen -- the header's
-// `.who` block and the organiser console were both auto-placement -- so it is
+// controls and the organiser console were both auto-placement -- so it is
 // asserted here rather than remembered.
 {
   const sheet = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');

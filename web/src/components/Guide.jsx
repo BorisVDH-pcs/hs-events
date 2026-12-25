@@ -536,7 +536,7 @@ function scrollToTarget(el) {
 }
 
 const Guide = forwardRef(function Guide({
-  autoShow, onTabNeed, maxActive = 3, threshold = 50, status, mode = 'battleships', waiting = false,
+  autoShow, onTabNeed, onTargetNeed, maxActive = 3, threshold = 50, status, mode = 'battleships', waiting = false,
 }, ref) {
   const steps = useMemo(
     () => buildSteps({ mode, maxActive, threshold, status, waiting }),
@@ -586,6 +586,7 @@ const Guide = forwardRef(function Guide({
     if (!showingTour) return;
     const target = steps[step];
     if (target.tab) onTabNeed?.(target.tab);
+    onTargetNeed?.(target.targetId);
 
     function place() {
       const el = document.getElementById(target.targetId);
@@ -616,7 +617,7 @@ const Guide = forwardRef(function Guide({
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [phase, step, steps, onTabNeed]);
+  }, [phase, step, steps, onTabNeed, onTargetNeed]);
 
   function clearSpotlightRing() {
     const ring = document.getElementById('guide-spotlight-ring');
@@ -648,6 +649,7 @@ const Guide = forwardRef(function Guide({
   function spotlightFromReference(targetId, from) {
     setReturnPhase(from ?? 'reference');
     setPhase('spotlight');
+    onTargetNeed?.(targetId);
     clearTimeout(spotlightTimer.current);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.getElementById(targetId);

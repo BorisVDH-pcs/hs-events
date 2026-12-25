@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { gameAwards } from '../lib/supabase.js';
 import { awardsView } from '../lib/groupFun.js';
+import { SectionTitle } from './Icon.jsx';
 
 /**
  * Who deserves a mention once a game is over, whoever won it (game_awards).
@@ -23,7 +24,7 @@ export default function Awards({ gameId, refreshKey = null }) {
 
   return (
     <section className="card awards" aria-labelledby="awards-title">
-      <h2 id="awards-title">Awards</h2>
+      <h2 id="awards-title"><SectionTitle icon="award">Awards</SectionTitle></h2>
       <ul className="awards-list">
         {awards.map((a) => (
           <li key={a.key} className={a.mine ? 'mine' : ''}>

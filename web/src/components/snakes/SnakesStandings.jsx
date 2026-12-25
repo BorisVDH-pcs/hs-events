@@ -1,5 +1,6 @@
 import { teamInitials, LAST_TILE } from '../../lib/snakes.js';
 import TeamDot from './TeamDot.jsx';
+import { SectionTitle } from '../Icon.jsx';
 
 /**
  * Every team, furthest along first -- the server's order (snakes_standings),
@@ -12,7 +13,7 @@ export default function SnakesStandings({ standings, myTeamId, onFind }) {
   const initials = teamInitials(standings);
   return (
     <section className="bingo-standings snakes-standings stats-panel" aria-labelledby="standings-title">
-      <h2 id="standings-title">Standings</h2>
+      <h2 id="standings-title"><SectionTitle icon="standings">Standings</SectionTitle></h2>
       {standings.length === 0 ? (
         <p className="muted">No teams yet.</p>
       ) : (

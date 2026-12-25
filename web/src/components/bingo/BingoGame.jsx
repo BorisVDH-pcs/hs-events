@@ -14,6 +14,8 @@ import PhoneSheet from '../PhoneSheet.jsx';
 import Awards from '../Awards.jsx';
 import useTileMarks from '../../hooks/useTileMarks.js';
 import { ordinal } from '../../lib/history.js';
+import GameHint from '../GameHint.jsx';
+import { usePlayerView } from '../../lib/playerView.js';
 
 /**
  * The player's view of a bingo game.
@@ -28,6 +30,7 @@ import { ordinal } from '../../lib/history.js';
  * (bingo_settle) when its countdown reaches zero -- see useSettleAtEnd.
  */
 export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh }) {
+  const { showBoard } = usePlayerView();
   const [selectedId, setSelectedId] = useState(null);
   const [viewTeamId, setViewTeamId] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -118,7 +121,7 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
                 lineBonus={lineBonus}
                 myTeamId={myTeamId}
                 viewingTeamId={viewTeamId}
-                onView={(id) => { setViewTeamId(id); setSelectedId(null); }}
+                onView={(id) => { setViewTeamId(id); setSelectedId(null); showBoard(); }}
               />
             </div>
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
@@ -168,20 +171,13 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
                   onClose={() => setSelectedId(null)}
                 />
               ) : (
-                <section className="bingo-tile-panel bingo-hint">
-                  <h2>{isFinished ? 'Final card' : 'Pick any tile'}</h2>
-                  <p className="muted">
-                    {isFinished
-                      ? 'Press a tile to see what was submitted for it.'
-                      : 'Every tile is open. Press one to read its task and submit your screenshots — '
-                        + 'work on as many as you like, in any order.'}
-                  </p>
-                  <p className="muted">
-                    Each completed tile is worth one point{lineBonus > 0
-                      ? `, and every full row or column ${lineBonus} extra` : ''}. The game ends when a team fills the
-                    whole card{game.ends_at ? ', or when the timer runs out' : ''}.
-                  </p>
-                </section>
+                <GameHint
+                  title={isFinished ? 'Final card' : 'Pick any tile'}
+                  text={isFinished
+                    ? 'Press a tile to see what was submitted for it.'
+                    : `Press one to read its task and hand in screenshots. Each tile is a point${
+                      lineBonus > 0 ? `, and every full row or column ${lineBonus} extra` : ''}.`}
+                />
               )}
             </PhoneSheet>
           </div>

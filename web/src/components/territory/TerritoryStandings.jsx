@@ -2,6 +2,7 @@ import { REGIONS } from '../../lib/territoryWorld.js';
 import { scoreLabel } from '../../lib/territory.js';
 import { markerColor } from '../../lib/snakes.js';
 import TeamCrest from './TeamCrest.jsx';
+import { SectionTitle } from '../Icon.jsx';
 
 const regionName = new Map(REGIONS.map((r) => [r.key, r.name]));
 
@@ -17,7 +18,7 @@ export default function TerritoryStandings({ rows, teams, myTeamId, onFind }) {
   const top = Math.max(1, ...rows.map((r) => r.score));
   return (
     <section className="bingo-standings territory-standings stats-panel" id="territory-standings-section" aria-labelledby="standings-title">
-      <h2 id="standings-title">Standings</h2>
+      <h2 id="standings-title"><SectionTitle icon="standings">Standings</SectionTitle></h2>
       <ol>
         {rows.map((r, i) => {
           const team = teamOf(r.team_id);

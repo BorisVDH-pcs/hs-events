@@ -5,6 +5,7 @@ import { territoryEventText } from '../lib/territory.js';
 import { regionsEventText } from '../lib/regions.js';
 import { groupFunEventText } from '../lib/groupFun.js';
 import { challengeEventText } from '../lib/challenge.js';
+import { SectionTitle } from './Icon.jsx';
 
 /**
  * The live feed. Most event types never name a tile: `game_events` is readable
@@ -220,7 +221,7 @@ export default function EventFeed({ events, teams, myTeamId }) {
 
   return (
     <section className="feed" id="event-feed-section">
-      <h2>Activity</h2>
+      <h2><SectionTitle icon="activity">Activity</SectionTitle></h2>
       <ul>
         {rows}
         {events.length === 0 && <li className="muted">Nothing has happened yet.</li>}
