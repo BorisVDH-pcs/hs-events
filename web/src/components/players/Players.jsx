@@ -7,7 +7,7 @@ import { ordinal } from '../../lib/history.js';
 import { modeLabel } from '../../lib/site.js';
 import GameArt from '../GameArt.jsx';
 import { SectionTitle } from '../Icon.jsx';
-import { Bar, Face, Medal, RankTabs, Ranking, ToEarn, Totals } from './parts.jsx';
+import { Bar, Medal, RankTabs, Ranking, ToEarn, Totals } from './parts.jsx';
 
 /**
  * The players: everybody who finished an event (`id` null), or one of them.
@@ -92,7 +92,6 @@ function PlayerPage({ player }) {
   return (
     <>
       <header className="ps-card ps-hero">
-        <Face name={player.name} />
         <div className="ps-who">
           <h2>{player.name}</h2>
           <span>{sums.since ? `Playing since ${MONTH.format(sums.since)}` : 'No finished events yet'}</span>

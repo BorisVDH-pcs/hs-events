@@ -36,8 +36,6 @@ export function ToEarn({ item, title = item.name }) {
   );
 }
 
-export const Face = ({ name }) => <span className="ps-face" aria-hidden="true">{[...name][0]?.toUpperCase() ?? '?'}</span>;
-
 export function RankTabs({ by, onChange }) {
   return (
     <div className="tabs home-tabs" role="tablist" aria-label="Rank by">
