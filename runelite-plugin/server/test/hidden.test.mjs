@@ -113,12 +113,14 @@ ok('and its players still get their board', boardTiles > 0, J(Object.keys(board)
 // Nothing else reads the column: the switch, the two sign-up functions,
 // Game history (20261207150000), which keeps a hidden game out of everybody's
 // history but its own people's by the same rule as the sign-up list, and
-// may_spectate_game (20261207190000), which keeps its boards to them too.
+// may_spectate_game (20261207190000), which keeps its boards to them too, and
+// event_results (20261225150000), which leaves a hidden game out of the player
+// stats.
 const readers = (await db.query(
   `select string_agg(proname, ',' order by proname) s from pg_proc
     where pronamespace = 'public'::regnamespace and prosrc ~ '\\mhidden\\M'`)).rows[0].s;
-ok('only the switch, the two sign-up functions, game history and spectating read it',
-   readers === 'admin_set_game_hidden,game_history,game_signup_join,game_signup_list,may_spectate_game', readers);
+ok('only the switch, the two sign-up functions, game history, spectating and player stats read it',
+   readers === 'admin_set_game_hidden,event_results,game_history,game_signup_join,game_signup_list,may_spectate_game', readers);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
