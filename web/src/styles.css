@@ -6147,6 +6147,17 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 .account-tabs button.on { color: var(--text); border-bottom-color: var(--gold); }
 
 /* Done stays in reach however long the list is. */
+/* Notifications: one line, then the button with room around it. */
+.push-settings { display: grid; gap: 1.1rem; align-content: start; }
+.push-settings p { margin: 0; line-height: 1.5; }
+.push-settings button { min-height: 44px; }
+.push-settings > button { justify-self: start; }
+.push-actions { display: flex; gap: .6rem; }
+@media (max-width: 600px) {
+  .push-settings > button { justify-self: stretch; }
+  .push-actions > button { flex: 1; }
+}
+
 .my-account .confirm-actions {
   position: sticky; bottom: -1.15rem;
   margin: 1rem -1.4rem -1.15rem; padding: .8rem 1.4rem;
