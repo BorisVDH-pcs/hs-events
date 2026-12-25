@@ -6683,14 +6683,42 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
 
 /* ---- No RuneScape name saved ----
 
-   One line under the greeting, only for a player it applies to. */
+   A warning card under the greeting, only for a player it applies to. Tinted
+   and edged in gold so it is seen before the event below it. */
 
 .home-no-rsn {
-  margin: var(--s-3) 0 var(--s-6);
-  padding-left: var(--s-3);
-  border-left: 2px solid var(--gold);
-  color: var(--label-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+  margin: var(--s-4) 0 var(--s-8);
+  padding: var(--s-5);
+  background: rgba(242, 193, 78, .16);
+  border: 2px solid var(--gold);
+  border-radius: var(--r-xl);
 }
+
+.home-no-rsn > svg { flex: none; color: var(--gold); }
+
+.home-no-rsn-words {
+  flex: 1 1 12rem;
+  display: grid;
+  gap: var(--s-1);
+}
+
+.home-no-rsn-words strong { font-size: var(--t-title3); line-height: var(--lh-tight); }
+
+.home-no-rsn button {
+  padding: var(--s-3) var(--s-6);
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: var(--t-body);
+  font-weight: 700;
+}
+
+.home-no-rsn button:hover { background: var(--gold-lit); }
 
 .home .error { margin-top: var(--s-4); }
 
@@ -6730,6 +6758,7 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   .home-countdown .countdown-value { font-size: var(--t-title3); }
   .home-countdown .countdown-label { font-size: .55rem; letter-spacing: .07em; }
   .home-lead-cta { width: 100%; justify-content: center; }
+  .home-no-rsn button { width: 100%; }
 }
 
 /* Reduced motion keeps the feedback and drops the movement. */

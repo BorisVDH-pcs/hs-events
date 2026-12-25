@@ -6,7 +6,7 @@ import { CLOCK_TICK_MS, metricLabel, rankedLabel } from '../lib/challenge.js';
 import { useCountdown, pad } from '../lib/countdown.js';
 import GameArt from './GameArt.jsx';
 import part from './part.jsx';
-import { SectionTitle } from './Icon.jsx';
+import Icon, { SectionTitle } from './Icon.jsx';
 
 // It draws a finished board of every kind of game, so it comes by itself,
 // after the events this page is for.
@@ -142,10 +142,14 @@ export default function Home({
           something to do. Everybody else reaches My accounts, and organisers
           the console, from the menu behind the person icon. */}
       {accounts?.length === 0 && (
-        <p className="home-no-rsn">
-          No RuneScape name saved yet. Events scored from the hiscores need one.{' '}
-          <button className="link" onClick={onOpenAccounts}>Add a RuneScape name</button>
-        </p>
+        <div className="home-no-rsn">
+          <Icon name="alert" size={32} />
+          <div className="home-no-rsn-words">
+            <strong>No RuneScape name saved</strong>
+            <span>Events scored from the hiscores need one.</span>
+          </div>
+          <button type="button" onClick={onOpenAccounts}>Add my name</button>
+        </div>
       )}
 
       {/* ---- The lead ---- */}
