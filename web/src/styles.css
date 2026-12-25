@@ -2472,44 +2472,57 @@ label {
 
 /* ---- discord webhooks ----
  *
- * A settings list: one row per destination, full width. Three destinations in a
- * two-column grid always left a hole under the third, and a webhook URL wants
- * the width anyway.
+ * A settings list per kind of channel. A row is one line: the name and what it
+ * is doing now, then a paste box or a switch.
  */
-.webhooks { display: grid; gap: .7rem; margin-top: .9rem; }
-.webhook {
-  display: grid;
-  gap: .7rem;
-  padding: .95rem 1rem;
+.webhook-group { margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--hairline); }
+.webhook-group h3 {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  margin: 0 0 var(--s-1);
+}
+.webhook-group > p { margin: 0 0 var(--s-3); }
+.webhook-count { color: var(--label-2); font-size: var(--t-footnote); font-weight: 500; }
+.webhook-group ul {
+  list-style: none; margin: 0; padding: 0; overflow: hidden;
   /* Solid: this sits inside .card, which is already a blurred material. */
   background: var(--fill-3);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--hairline); border-radius: var(--r-lg);
 }
-.webhook-head {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: .75rem;
+.webhook {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: var(--s-2) var(--s-4);
+  min-height: 64px; padding: .6rem 1rem;
 }
-.webhook-head h3 { margin: 0; }
-.webhook-note { margin: -.35rem 0 0; color: var(--label-2); font-size: .8125rem; line-height: 1.4; }
-.webhook-url { gap: .35rem; }
+.webhook + .webhook { border-top: 1px solid var(--hairline); }
+.webhook:has(.webhook-form) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.webhook-name { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.webhook-name > i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
+.webhook-name > div { min-width: 0; }
+.webhook-name strong { display: block; overflow-wrap: anywhere; }
 
 /* What is actually stored, in the three states it can be in. Green for live,
    orange for saved-but-muted — the one an organiser wondering why Discord has
    gone quiet needs to spot — and plain grey for never configured. */
-.pill.webhook-status.on   { color: var(--strike); background: rgba(48, 209, 88, .18); }
-.pill.webhook-status.off  { color: #ff9f0a; background: rgba(255, 159, 10, .18); }
-.pill.webhook-status.none { color: var(--label-2); background: var(--fill); }
+.webhook-status { display: flex; align-items: center; gap: .4rem; font-size: .8125rem; color: var(--label-2); }
+.webhook-status::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.webhook-status.on { color: var(--strike); }
+.webhook-status.off { color: #ff9f0a; }
 
-.webhook-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-.webhook-dirty { font-size: .8125rem; color: #ff9f0a; }
-.webhook-saved { font-size: .8125rem; color: var(--strike); }
-.webhook .error { margin: 0; font-size: .8125rem; }
+.webhook-controls { display: flex; align-items: center; gap: var(--s-2); }
+.webhook-form { display: flex; align-items: center; gap: var(--s-2); margin: 0; }
+.webhook-form input { flex: 1; min-width: 0; margin: 0; }
+.webhook-form button { flex: none; }
+.webhook > .error, .webhook-notice { grid-column: 1 / -1; margin: 0; font-size: .8125rem; }
+.webhook-notice { color: var(--strike); }
 
 @media (max-width: 620px) {
-  .webhook { padding: .8rem; }
-  .webhook-actions button { flex: 1 1 8rem; min-height: 44px; }
-  .webhook-dirty, .webhook-saved { flex-basis: 100%; }
+  .webhook:has(.webhook-form) { grid-template-columns: minmax(0, 1fr); }
+  /* With Cancel beside Save, the box needs a line of its own. */
+  .webhook-form:has(.ghost) { flex-wrap: wrap; }
+  .webhook-form:has(.ghost) input { flex-basis: 100%; }
+  .webhook-form:has(.ghost) button { flex: 1; }
 }
 
 /* ---- no-team waiting room ---- */

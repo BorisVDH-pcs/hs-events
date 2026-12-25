@@ -10,14 +10,14 @@
  * So the lead line stays and the rule goes one level down. Shut by default,
  * because the people who need it need it once.
  */
-export default function CardHead({ title, lead, more }) {
+export default function CardHead({ title, lead, more, moreLabel = 'How this works' }) {
   return (
     <header className="card-head">
       <h2>{title}</h2>
       {lead && <p className="muted card-lead">{lead}</p>}
       {more && (
         <details className="card-more">
-          <summary>How this works</summary>
+          <summary>{moreLabel}</summary>
           <p className="muted">{more}</p>
         </details>
       )}

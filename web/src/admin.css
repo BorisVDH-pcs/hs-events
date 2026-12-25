@@ -26,6 +26,9 @@
 /* Shared with the player's screens, where they are gold. */
 .admin .section-title { color: inherit; font: inherit; letter-spacing: inherit; }
 .admin .section-title svg { display: none; }
+/* Two groups inside one card are sections, and look like the side list's. */
+.admin .webhook-group .section-title { color: var(--gold); font-size: 1.125rem; font-weight: 700; }
+.admin .webhook-group .section-title svg { display: inline; }
 .page-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
   margin-bottom: var(--s-3);

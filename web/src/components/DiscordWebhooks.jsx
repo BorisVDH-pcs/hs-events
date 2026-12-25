@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminListWebhooks, adminSetWebhook, adminDeleteWebhook } from '../lib/supabase.js';
+import { markerColor } from '../lib/snakes.js';
+import CardHead from './CardHead.jsx';
+import { SectionTitle } from './Icon.jsx';
+import MoreMenu from './MoreMenu.jsx';
+import { useConfirm } from './ConfirmDialog.jsx';
 
 /**
- * One row for the general channel (both teams see: shot_fired, ship_sunk,
- * game_won, etc. — see is_team_private_event in 0036/0039) plus one row per
- * team (evidence_submitted and pet_jar_submitted route only there, images
- * included when imgbb is configured — see 0040).
+ * Set up -> Discord: where this event posts. One row for the channel everybody
+ * reads (shot_fired, ship_sunk, game_won, etc. — see is_team_private_event in
+ * 0036/0039) and one per team (evidence_submitted and pet_jar_submitted go
+ * only there — see 0040).
  *
- * Laid out as a settings list rather than a two-column grid: there are three
- * destinations, so two columns always left a hole under the third, and a
- * webhook URL is long enough to want the full width anyway.
+ * What a kind of channel is sent is said once, above its rows. A row is a
+ * paste box until it is connected; after that it is a switch, and the rest is
+ * behind the dots. So setting up a game is one paste per row, and the page
+ * says at a glance which channels are posting.
  *
  * `onChanged` fires after a webhook is saved or deleted. This panel owns its own
  * rows and reloads them itself, which was self-contained until the setup
@@ -25,44 +31,46 @@ import { adminListWebhooks, adminSetWebhook, adminDeleteWebhook } from '../lib/s
 // evidence everywhere, pet jars only in battleships, a place given up on only
 // in territory. A challenge sends nothing team-private at all, so it shows no
 // team channels (`team: null`).
-const SCREENSHOT = 'with the screenshot itself when an imgbb key is configured';
 const CHANNEL_NOTES = {
   battleships: {
-    general: 'Everything both teams can see: shots fired, ships sunk, and the win.',
-    team: (name) => `Only for ${name}: evidence and pet jar submissions, ${SCREENSHOT}.`,
+    general: 'Shots fired, ships sunk and the win.',
+    team: 'Only that team’s own evidence, pets and jars.',
   },
   bingo: {
-    general: 'Everything every team can see: the start, each tile a team completes, and the winner.',
-    team: (name) => `Only for ${name}: evidence submissions, ${SCREENSHOT}.`,
+    general: 'The start, each tile a team completes and the winner.',
+    team: 'Only that team’s own evidence.',
   },
   snakes: {
-    general: 'Everything every team can see: dice rolls, snakes and ladders, completed tiles, and the winner.',
-    team: (name) => `Only for ${name}: evidence submissions, ${SCREENSHOT}.`,
+    general: 'Dice rolls, snakes and ladders, completed tiles and the winner.',
+    team: 'Only that team’s own evidence.',
   },
   territory: {
-    general: 'Everything every team can see: attacks, captured places, and who rules the most land at the end.',
-    team: (name) => `Only for ${name}: evidence submissions, ${SCREENSHOT}, and places they gave up on.`,
+    general: 'Attacks, captured places and who rules the most land at the end.',
+    team: 'Only that team’s own evidence and the places it gave up on.',
   },
   challenge: {
-    general: 'Everything: the start, each figure a player submits or an organiser corrects, and the winner.',
+    general: 'The start, each figure a player submits or an organiser corrects, and the winner.',
     team: null,
   },
   // A region's tasks are secret from the teams that have not opened it, and
   // this channel is read by all of them, so a completed tile is announced by
   // its region and points, never by its name.
   regions: {
-    general: 'Everything every team can see: each region a team opens or completes, every tile completed '
-      + '(its region and points, never which tile), and the winner.',
-    team: (name) => `Only for ${name}: evidence submissions, ${SCREENSHOT}.`,
+    general: 'Regions opened and completed, the winner, and every completed tile by its region and points, '
+      + 'never which tile.',
+    team: 'Only that team’s own evidence.',
   },
 };
 
+// The modes that give a team a colour of its own on the board.
+const COLOURED = new Set(['snakes', 'territory', 'regions']);
+
 export default function DiscordWebhooks({ gameId, gameTeams, mode, onChanged }) {
   const notes = CHANNEL_NOTES[mode] ?? CHANNEL_NOTES.battleships;
-  const challenge = mode === 'challenge';
   const [rows, setRows] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -87,186 +95,185 @@ export default function DiscordWebhooks({ gameId, gameTeams, mode, onChanged }) 
 
   const byTeam = new Map(rows.filter((r) => r.team_id).map((r) => [r.team_id, r]));
   const general = rows.find((r) => !r.team_id) ?? null;
+  const connected = gameTeams.filter((t) => byTeam.has(t.id)).length;
+
+  const channel = (teamId, name, row, color = null) => (
+    <WebhookRow
+      // By game too: a half-pasted URL must not follow you to another event.
+      key={`${gameId}:${teamId ?? 'general'}`}
+      name={name}
+      color={color}
+      row={row}
+      confirm={confirm}
+      onSave={(url, enabled) => adminSetWebhook(gameId, teamId, url, enabled).then(refresh)}
+      onDelete={() => adminDeleteWebhook(row.id).then(refresh)}
+    />
+  );
 
   return (
-    <section className="card">
-      <h2>Discord webhooks</h2>
-      <p className="muted">
-        Optional. With none set, this {challenge ? 'event' : 'game'} posts nothing
-        to Discord — which is easy to mistake for a fault, so it is worth saying
-        out loud.
-        {!notes.team && ' A challenge sends everything to the one channel below.'}
-      </p>
+    <section className="card webhooks">
+      {confirmDialog}
+      <CardHead
+        title="Discord"
+        lead="Optional. Connect a channel and this event posts to it by itself."
+        moreLabel="How to get a webhook URL"
+        more={'In Discord, open the settings of the channel, then Integrations, Webhooks, New Webhook and Copy '
+          + 'Webhook URL. Paste it here. You need the Manage Webhooks permission in that server.'
+          + (notes.team ? ' Evidence is posted with the screenshot itself once an imgbb key is configured.' : '')}
+      />
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {!loaded ? (
         <p className="muted">Loading…</p>
       ) : (
-        <div className="webhooks">
-          <WebhookRow
-            title="General"
-            note={`${notes.general} Announcements and reminders go here too.`}
-            row={general}
-            onSave={(url, enabled) => adminSetWebhook(gameId, null, url, enabled).then(refresh)}
-            onDelete={general ? () => adminDeleteWebhook(general.id).then(refresh) : null}
-          />
-          {notes.team && gameTeams.map((team) => {
-            const row = byTeam.get(team.id) ?? null;
-            return (
-              <WebhookRow
-                key={team.id}
-                title={team.name}
-                note={notes.team(team.name)}
-                row={row}
-                onSave={(url, enabled) => adminSetWebhook(gameId, team.id, url, enabled).then(refresh)}
-                onDelete={row ? () => adminDeleteWebhook(row.id).then(refresh) : null}
-              />
-            );
-          })}
-        </div>
+        <>
+          <section className="webhook-group" aria-labelledby="webhooks-everyone">
+            <h3 id="webhooks-everyone"><SectionTitle icon="announce">Everyone’s channel</SectionTitle></h3>
+            <p className="muted">{notes.general} Announcements and reminders go here too.</p>
+            <ul>{channel(null, 'General', general)}</ul>
+          </section>
+
+          {notes.team && (
+            <section className="webhook-group" aria-labelledby="webhooks-teams">
+              <h3 id="webhooks-teams">
+                <SectionTitle icon="clan">Team channels</SectionTitle>
+                {gameTeams.length > 0 && (
+                  <span className="webhook-count">{connected} of {gameTeams.length} connected</span>
+                )}
+              </h3>
+              <p className="muted">{notes.team}</p>
+              {gameTeams.length === 0 ? (
+                <p className="muted">No teams yet. Each one gets a row here once it is on the Teams page.</p>
+              ) : (
+                <ul>
+                  {gameTeams.map((t) => channel(
+                    t.id, t.name, byTeam.get(t.id) ?? null, COLOURED.has(mode) ? markerColor(t.slot) : null,
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </>
       )}
     </section>
   );
 }
 
-function WebhookRow({ title, note, row, onSave, onDelete }) {
-  const [url, setUrl] = useState(row?.url ?? '');
-  const [enabled, setEnabled] = useState(row?.enabled ?? true);
+const STATUS = { none: 'Not connected', on: 'Posting', off: 'Paused' };
+
+/**
+ * One channel. The status line reports what is stored, never what is typed in
+ * the box: an organiser checking whether this event will post needs the saved
+ * state.
+ */
+function WebhookRow({ name, color, row, confirm, onSave, onDelete }) {
+  const [url, setUrl] = useState('');
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState(null);
 
-  useEffect(() => {
-    setUrl(row?.url ?? '');
-    setEnabled(row?.enabled ?? true);
-    setError(null);
-    setSaved(false);
-  }, [row?.id, row?.url, row?.enabled]);
-
-  // A channel with no URL cannot post anywhere, so the switch has nothing to be
-  // on about: it reads off and is inert until there is a URL to send to. It used
-  // to render on for an unconfigured channel -- `enabled` defaults to true so
-  // that pasting a URL and saving gives you a live webhook -- which invited
-  // "turn this one off", and saving that hit the "a webhook needs a URL" guard
-  // below. There was no way out of it either: with no URL there is nothing to
-  // save and no row to remove, so the switch could not actually be turned off.
-  const hasUrl = url.trim() !== '';
-  const enabledNow = hasUrl && enabled;
-
-  // What is actually stored, to compare the edits against. With no row nothing
-  // is delivered, so the stored state of the switch is off -- comparing against
-  // `?? true` instead made an untouched, unconfigured channel report unsaved
-  // changes it had no way to save.
-  const savedUrl = row?.url ?? '';
-  const savedEnabled = row ? row.enabled : false;
-  const changed = url.trim() !== savedUrl || enabledNow !== savedEnabled;
-
-  // The badge reports what is actually stored, not what is typed into the box —
-  // an organiser checking whether this game will post anything needs the saved
-  // state, and `changed` below is what speaks for the unsaved edit.
   const status = !row ? 'none' : row.enabled ? 'on' : 'off';
-  const statusLabel = { none: 'Not set', on: 'On', off: 'Paused' }[status];
 
-  async function save() {
-    if (!hasUrl) {
-      setError(onDelete
-        ? 'A webhook needs a URL. Use Remove to clear this channel.'
-        : 'A webhook needs a URL.');
-      return;
-    }
-    setBusy(true); setError(null); setSaved(false);
-    // admin_set_webhook posts a "Webhook connected" line when the channel
-    // starts pointing somewhere new: a new URL, or switched back on.
-    const hello = enabledNow && (url.trim() !== savedUrl || !savedEnabled);
+  async function act(fn, done = null) {
+    setBusy(true); setError(null); setNotice(null);
     try {
-      await onSave(url.trim(), enabledNow);
-      setSaved(hello ? 'hello' : true);
+      await fn();
+      setUrl(''); setEditing(false); setNotice(done);
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  // admin_set_webhook posts a "Webhook connected" line when the channel starts
+  // pointing somewhere new: a new URL, or switched back on.
+  const HELLO = 'A “Webhook connected” message should now be in that Discord channel.';
+
+  function connect(e) {
+    e.preventDefault();
+    const next = url.trim();
+    if (!next) return;
+    // A paused channel stays paused when its URL changes.
+    const enabled = row?.enabled ?? true;
+    act(() => onSave(next, enabled), enabled && next !== row?.url ? HELLO : 'Saved.');
   }
 
   async function remove() {
-    setBusy(true); setError(null);
-    try {
-      await onDelete();
-      setUrl(''); setEnabled(true); setSaved(false);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+    if (!(await confirm(
+      `${name} stops posting to Discord. To connect it again you need its webhook URL.`,
+      { title: 'Remove this webhook?', confirmLabel: 'Remove', danger: true },
+    ))) return;
+    act(onDelete);
   }
 
   return (
-    <article className="webhook">
-      <div className="webhook-head">
-        <h3>{title}</h3>
-        <span className={`pill webhook-status ${status}`}>{statusLabel}</span>
+    <li className="webhook">
+      <div className="webhook-name">
+        {color && <i style={{ background: color }} aria-hidden="true" />}
+        <div>
+          <strong>{name}</strong>
+          <span className={`webhook-status ${status}`}>{STATUS[status]}</span>
+        </div>
       </div>
-      <p className="webhook-note">{note}</p>
 
-      <label className="webhook-url">
-        Webhook URL
-        <input
-          type="password"
-          value={url}
-          placeholder="https://discord.com/api/webhooks/…"
-          autoComplete="off"
-          onChange={(e) => { setUrl(e.target.value); setSaved(false); }}
-        />
-      </label>
-
-      {/* A settings row: what it does on the left, the control on the trailing
-          edge. The switch is a checkbox underneath, so it keeps the keyboard
-          and screen-reader behaviour the platform already gives one. */}
-      <div className="switch-row">
-        <span className="switch-label">
-          Post to this channel
-          <span className="muted">
-            {!hasUrl
-              ? 'Add a URL above first — as it stands this channel is sent nothing.'
-              : enabledNow
-                ? 'Events are delivered here.'
-                : 'Nothing is sent while this is off.'}
-          </span>
-        </span>
-        <label className="switch">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={enabledNow}
-            disabled={busy || !hasUrl}
-            aria-label={`Post ${title} events to Discord`}
-            onChange={(e) => { setEnabled(e.target.checked); setSaved(false); }}
+      {row && !editing ? (
+        <div className="webhook-controls">
+          {/* A checkbox underneath, so it keeps the keyboard and screen-reader
+              behaviour the platform already gives one. */}
+          <label className="switch">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={row.enabled}
+              disabled={busy}
+              aria-label={`Post ${name} events to Discord`}
+              onChange={(e) => {
+                const on = e.target.checked;
+                act(() => onSave(row.url, on), on ? HELLO : null);
+              }}
+            />
+            <span className="switch-track" aria-hidden="true" />
+          </label>
+          <MoreMenu
+            label={`More for ${name}`}
+            title={name}
+            disabled={busy}
+            items={[
+              { key: 'url', label: 'Change URL', onSelect: () => { setEditing(true); setNotice(null); } },
+              { key: 'remove', label: 'Remove', danger: true, onSelect: remove },
+            ]}
           />
-          <span className="switch-track" aria-hidden="true" />
-        </label>
-      </div>
-
-      <div className="webhook-actions">
-        <button disabled={busy || !changed} onClick={save}>
-          {busy ? 'Saving…' : 'Save'}
-        </button>
-        {onDelete && (
-          <button className="danger" disabled={busy} onClick={remove}>
-            Remove
+        </div>
+      ) : (
+        <form className="webhook-form" onSubmit={connect}>
+          <input
+            type="password"
+            value={url}
+            placeholder={row ? 'Paste the new URL' : 'Paste the webhook URL'}
+            aria-label={`Webhook URL for ${name}`}
+            autoComplete="off"
+            autoFocus={editing}
+            onChange={(e) => { setUrl(e.target.value); setError(null); setNotice(null); }}
+          />
+          <button type="submit" disabled={busy || url.trim() === ''}>
+            {busy ? 'Saving…' : row ? 'Save' : 'Connect'}
           </button>
-        )}
-        {changed && !busy && <span className="webhook-dirty">Unsaved changes</span>}
-        {saved && !changed && (
-          <span className="webhook-saved">
-            {saved === 'hello'
-              ? 'Saved — a "Webhook connected" message should now be in that Discord channel.'
-              : 'Saved'}
-          </span>
-        )}
-      </div>
+          {row && (
+            <button
+              type="button" className="ghost" disabled={busy}
+              onClick={() => { setEditing(false); setUrl(''); setError(null); }}
+            >
+              Cancel
+            </button>
+          )}
+        </form>
+      )}
 
-      {error && <p className="error">{error}</p>}
-    </article>
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p className="webhook-notice" role="status">✓ {notice}</p>}
+    </li>
   );
 }
