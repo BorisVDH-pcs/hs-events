@@ -5555,7 +5555,7 @@ body.dragging-jump * { cursor: grabbing !important; user-select: none; }
 
 /* The one deadline in a loot event, for the quarter of an hour it matters. */
 .challenge-hand-in {
-  margin: 0;
+  margin: 0 0 var(--s-4);
   padding: .7rem .9rem;
   border: 1px solid var(--gold);
   border-radius: var(--r-md);
