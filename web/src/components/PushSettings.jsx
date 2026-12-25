@@ -32,37 +32,33 @@ export default function PushSettings({ profileId }) {
 
   return (
     <div className="push-settings">
-      <p className="confirm-message">
-        A notification on this device for your own events: when the host announces something, when it
-        starts, and when time is almost up. Nothing else.
-      </p>
+      <p>{state === 'on'
+        ? <><span className="rsn-ok" aria-hidden="true">✓ </span>Notifications are on for this device.</>
+        : 'Get a message about your events.'}</p>
       {error && <p className="error">{error}</p>}
       {notice && <p className="notice">{notice}</p>}
       {state === null && <p className="muted">Loading…</p>}
       {WORDS[state] && <p className="muted">{WORDS[state]}</p>}
       {state === 'ready' && (
         <button type="button" disabled={busy} onClick={() => run(async () => setState(await switchPushOn(profileId)))}>
-          {busy ? 'Switching on…' : 'Switch on for this device'}
+          {busy ? 'Switching on…' : 'Switch on'}
         </button>
       )}
       {state === 'on' && (
-        <>
-          <p><span className="rsn-ok" aria-hidden="true">✓ </span>On for this device.</p>
-          <div className="row">
-            <button
-              type="button" disabled={busy}
-              onClick={() => run(async () => { await testPush(); setNotice('Sent. It should arrive in a few seconds.'); })}
-            >
-              Send me a test
-            </button>
-            <button
-              type="button" className="ghost" disabled={busy}
-              onClick={() => run(async () => { await switchPushOff(); setState('ready'); })}
-            >
-              Switch off
-            </button>
-          </div>
-        </>
+        <div className="push-actions">
+          <button
+            type="button" disabled={busy}
+            onClick={() => run(async () => { await testPush(); setNotice('Sent. It should arrive in a few seconds.'); })}
+          >
+            Send me a test
+          </button>
+          <button
+            type="button" className="ghost" disabled={busy}
+            onClick={() => run(async () => { await switchPushOff(); setState('ready'); })}
+          >
+            Switch off
+          </button>
+        </div>
       )}
     </div>
   );
