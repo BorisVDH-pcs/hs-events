@@ -1,0 +1,218 @@
+/* ============================================================
+   Region Bingo -- its moments: a region opening on the map, a task
+   finished, a region earned, and the replay of a finished game.
+   (RegionMap, RegionMoments, RegionReplay)
+   ============================================================ */
+
+/* ---- a region opening ----
+   The map flies in (RegionMap), a gold line is drawn round the region while
+   it comes out of the dark, its name stands over it, and then its tasks are
+   turned over one by one. */
+.regions-map-view.opening .regions-area.focus { animation: moment-dawn 1.1s var(--ease-out) .7s both; }
+@keyframes moment-dawn { from { fill: rgba(6, 8, 16, .9); } to { fill: transparent; } }
+.regions-trace {
+  fill: none; stroke: #ffe08a; stroke-linejoin: round; pointer-events: none;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: moment-trace 1.2s ease-in-out .35s forwards, moment-cool .9s ease-out 1.7s forwards;
+}
+@keyframes moment-trace { to { stroke-dashoffset: 0; } }
+@keyframes moment-cool { to { opacity: 0; } }
+
+.regions-title {
+  position: absolute; inset: 0; z-index: 4;
+  display: grid; place-content: center; justify-items: center;
+  padding: 1rem;
+  background: none; border: 0;
+  text-align: center; text-transform: none;
+  cursor: pointer;
+  animation: moment-title 2.5s ease both;
+}
+.regions-title:hover { background: none; filter: none; }
+.regions-title span { font: 600 .95rem var(--body); letter-spacing: 0; color: #ffe9b8; text-shadow: 0 1px 6px #000; }
+.regions-title strong {
+  font: 700 clamp(2.1rem, 7vw, 4.4rem)/1.05 "Palatino Linotype", Palatino, Georgia, serif;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: #fff4d6;
+  text-shadow: 0 3px 24px #000, 0 0 30px color-mix(in srgb, var(--tint) 70%, transparent);
+}
+@keyframes moment-title {
+  0%, 18% { opacity: 0; transform: scale(.86); }
+  38%, 78% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.05); visibility: hidden; }
+}
+.regions-map-view.opening .regions-zoom-head { animation-delay: 2.2s; }
+.regions-map-view.opening .regions-zoom-tiles { perspective: 900px; }
+.regions-map-view.opening .regions-zoom-tile {
+  animation: moment-flip .6s cubic-bezier(.2, .9, .3, 1.15) both;
+  /* A region can hold a hundred tasks; past the first dozen they come together. */
+  animation-delay: calc(2.25s + min(var(--i, 0), 12) * 120ms);
+}
+@keyframes moment-flip {
+  from { opacity: 0; transform: rotateY(-95deg) translateY(10px); }
+  40% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+/* Pressed away: everything is where it ends up. */
+.regions-map-view.opening.skipped :is(.regions-area, .regions-zoom-head, .regions-zoom-tile) { animation: none; }
+
+/* ---- a task finished ---- */
+.moment {
+  position: fixed; inset: 0; z-index: 4000;
+  display: grid; place-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+.moment.big { background: rgba(4, 6, 12, .6); animation: moment-in .2s both; cursor: pointer; }
+.moment.big.line { background: rgba(4, 6, 12, .82); cursor: default; }
+.moment.slip { place-items: start center; pointer-events: none; }
+@keyframes moment-in { from { opacity: 0; } }
+.moment-card {
+  position: relative;
+  width: min(23rem, 100%);
+  padding: 1.6rem 1.4rem 1.3rem;
+  border-radius: 22px;
+  border: 1px solid rgba(242, 193, 78, .45);
+  background: #15171f;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .65);
+  text-align: center;
+  animation: moment-pop .45s cubic-bezier(.2, .9, .3, 1.3) both;
+}
+@keyframes moment-pop { from { opacity: 0; transform: translateY(26px) scale(.88); } }
+.moment-card h3 { margin: .1rem 0 1rem; font-size: 1.25rem; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
+.moment-kicker { margin: .8rem 0 0; font-size: .9rem; font-weight: 600; color: var(--gold-lit); }
+.moment-note { margin: .6rem 0 0; font-size: .9rem; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.moment-medal { position: relative; width: 6rem; height: 6rem; margin: 0 auto; }
+.moment-art {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  border-radius: 50%; border: 3px solid var(--gold);
+  background: radial-gradient(circle at 50% 35%, #3b3420, #1b1a18);
+  animation: moment-stamp .5s cubic-bezier(.2, .9, .3, 1.5) .15s both;
+}
+.moment-art img { width: 62%; height: 62%; object-fit: contain; }
+.moment-art b { font-size: 2.2rem; color: var(--gold-lit); }
+@keyframes moment-stamp { from { opacity: 0; transform: scale(2.1) rotate(-14deg); } }
+.moment-worth {
+  position: absolute; right: -.7rem; bottom: -.2rem;
+  padding: .1rem .6rem;
+  border-radius: var(--r-pill);
+  background: #6be38a; color: #04210c;
+  font-size: 1.1rem; font-weight: 800;
+  animation: moment-stamp .4s cubic-bezier(.2, .9, .3, 1.5) .5s both;
+}
+.moment-burst { position: absolute; left: 50%; top: 50%; }
+.moment-burst i {
+  position: absolute;
+  width: var(--s); height: var(--s); margin: calc(var(--s) / -2);
+  border-radius: 50%;
+  background: var(--gold-lit);
+  opacity: 0;
+  animation: moment-spark .95s cubic-bezier(.1, .7, .3, 1) calc(.35s + var(--t)) both;
+}
+.moment-burst i:nth-child(3n) { background: #fff; }
+.moment-burst i:nth-child(3n+1) { background: #ff9f43; }
+@keyframes moment-spark {
+  from { opacity: 1; transform: rotate(var(--a)) translateX(30px); }
+  to { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); }
+}
+.moment-bar { position: relative; height: .8rem; border-radius: var(--r-pill); background: rgba(255, 255, 255, .13); }
+.moment-bar .fill {
+  position: absolute; inset: 0 auto 0 0; width: var(--to);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold-lit));
+  animation: moment-fill 1s cubic-bezier(.3, 0, .2, 1) .75s both;
+}
+.moment.line .fill { background: linear-gradient(90deg, var(--gold), #30d158); }
+@keyframes moment-fill { from { width: var(--from); } }
+.moment-bar .mark {
+  position: absolute; left: var(--at); top: -.3rem; bottom: -.3rem;
+  width: 3px; margin-left: -1.5px;
+  border-radius: 2px; background: #fff;
+}
+.moment-rays {
+  position: absolute; left: 50%; top: 4.4rem; z-index: -1;
+  width: 60rem; height: 60rem; margin: -30rem;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 214, 110, .2) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 62%);
+  mask: radial-gradient(circle, #000 10%, transparent 62%);
+  pointer-events: none;
+  animation: moment-spin 26s linear infinite, moment-in .8s 1.5s both;
+}
+@keyframes moment-spin { to { rotate: 360deg; } }
+.moment-earned { display: grid; gap: .5rem; margin-top: 1.1rem; }
+.moment-earned strong { font: 700 1.5rem/1.2 "Palatino Linotype", Palatino, Georgia, serif; color: #ffe9b8; }
+.big .moment-earned { animation: moment-pop .5s cubic-bezier(.2, .9, .3, 1.3) 1.65s both; }
+
+/* What a teammate did: a slip along the top. */
+.slip .moment-card {
+  display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: 1.1rem; align-items: center;
+  padding: .8rem 1rem;
+  border-radius: 18px;
+  text-align: left;
+}
+.slip .moment-card > * { grid-column: 2; }
+.slip .moment-medal { grid-column: 1; grid-row: 1 / 6; width: 3.4rem; height: 3.4rem; }
+.slip .moment-art b { font-size: 1.4rem; }
+.slip .moment-worth { right: -.6rem; padding: 0 .45rem; font-size: .85rem; }
+.slip .moment-kicker { margin: 0; font-size: .82rem; }
+.slip .moment-card h3 { margin: 0 0 .45rem; font-size: 1rem; }
+.slip .moment-note { margin: .35rem 0 0; font-size: .8rem; }
+.slip .moment-bar { height: .5rem; }
+.slip button { pointer-events: auto; }
+.slip .moment-earned { margin-top: .5rem; }
+.slip .moment-earned strong { font-size: 1.1rem; }
+/* A region opened by a teammate has no medal: the words, and the way there. */
+.slip .moment-card:not(:has(.moment-medal)) { grid-template-columns: minmax(0, 1fr) auto; }
+.slip .moment-card:not(:has(.moment-medal)) > * { grid-column: 1; }
+.slip .moment-card:not(:has(.moment-medal)) > button { grid-column: 2; grid-row: 1 / 3; }
+.slip .moment-card:not(:has(.moment-medal)) h3 { margin: 0; }
+
+/* ---- the replay ---- */
+.replay { container-type: inline-size; margin-bottom: 1rem; }
+.replay-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .8rem; }
+.replay-head h2 { margin: 0; }
+.replay-day {
+  padding: .15rem .7rem;
+  border-radius: var(--r-pill);
+  background: rgba(242, 193, 78, .14); color: var(--gold-lit);
+  font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.replay-buttons { display: flex; gap: .5rem; margin-left: auto; }
+@container (max-width: 480px) { .replay-buttons button { padding: .4rem .7rem; font-size: .85rem; } }
+.replay-body { display: grid; gap: 1rem; }
+.replay-map { min-width: 0; }
+.replay-news { margin: .6rem 0 0; min-height: 1.5em; text-align: center; }
+.replay-race { --step: 2.3rem; position: relative; height: calc(var(--n) * var(--step)); margin: 0; padding: 0; list-style: none; }
+.replay-race li {
+  position: absolute; inset: 0 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .5rem;
+  font-size: .88rem;
+  transform: translateY(calc(var(--row) * var(--step)));
+  transition: transform .55s var(--ease-out);
+}
+.replay-race .team { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replay-race .mine .team { color: var(--gold-lit); font-weight: 600; }
+.replay-race .points { font-weight: 700; font-variant-numeric: tabular-nums; }
+.replay-race .bar { grid-column: 1 / -1; height: .5rem; min-width: .3rem; border-radius: var(--r-pill); transition: width .35s var(--ease-out); }
+/* On a phone the scores stand above the map, where both are in view. */
+@container (max-width: 759px) { .replay-race, .replay .podium { order: -1; } }
+@container (min-width: 760px) {
+  .replay-body { grid-template-columns: minmax(0, 1fr) 19rem; align-items: center; }
+  .replay-race { --step: 3.3rem; }
+  .replay-race li { font-size: 1rem; gap: .25rem .5rem; }
+  .replay-race .bar { height: .7rem; }
+}
+.regions-ping {
+  fill: none; stroke-width: 7; stroke-linejoin: round; pointer-events: none;
+  animation: moment-ping .9s ease-out both;
+}
+@keyframes moment-ping { 0% { opacity: 0; } 15% { opacity: 1; stroke-width: 12; } 100% { opacity: 0; stroke-width: 3; } }
+
+/* Less motion asked for: the news without the show. */
+@media (prefers-reduced-motion: reduce) {
+  .regions-title, .regions-trace, .regions-ping, .moment-burst, .moment-rays { display: none; }
+  .regions-map-view.opening :is(.regions-area, .regions-zoom-head, .regions-zoom-tile),
+  .moment, .moment-card, .moment :is(.moment-art, .moment-worth, .fill, .moment-earned) { animation: none; }
+  .replay-race li, .replay-race .bar { transition: none; }
+}

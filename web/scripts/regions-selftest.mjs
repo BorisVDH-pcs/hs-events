@@ -6,6 +6,8 @@ import {
   regionAt, regionStatus, regionsEventText, resultText, squaresOf, teamsWithoutCaptain, tilesIn,
 } from '../src/lib/regions.js';
 
+import { boardMark, momentsBetween } from '../src/lib/regionMoments.js';
+import { openedBy, replayFrames } from '../src/lib/regionReplay.js';
 import { EAST, LABEL_AT, WEST, WESTERN, WHOLE, WORLD, mainBox, pathBox } from '../src/lib/regionWorld.js';
 
 const migrations = new URL('../../supabase/migrations/', import.meta.url);
@@ -238,5 +240,61 @@ assert.deepEqual(
   teamsWithoutCaptain(teams, [{ team_id: 'red', role: 'captain' }, { team_id: 'blue', role: 'member' }]).map((t) => t.id),
   ['blue'],
 );
+
+// ---- The celebrations: what changed between two boards ----
+const boardOf = (opened, done, funds = []) => {
+  const all = [{ id: 'a', position: 1, worth: 3 }, { id: 'b', position: 2, worth: 2 }, { id: 'c', position: 101, worth: 4 }];
+  const inRegion = (key) => all.filter((t) => regionAt(t.position) === key);
+  return fromServer({
+    tiles: all.filter((t) => opened.includes(regionAt(t.position)))
+      .map((t) => ({ ...t, claim_status: done.includes(t.id) ? 'completed' : null })),
+    regions: {
+      regions: REGIONS.map((r) => {
+        if (!opened.includes(r.key)) return { key: r.key, opened: false };
+        const points = inRegion(r.key).filter((t) => done.includes(t.id)).reduce((n, t) => n + t.worth, 0);
+        const total = inRegion(r.key).reduce((n, t) => n + t.worth, 0);
+        const need = needFor(total, 50);
+        return {
+          key: r.key, opened: true, opened_at: `2026-12-26T1${opened.indexOf(r.key)}:00:00Z`,
+          points, total, need, complete: points >= need, funds: funds.includes(r.key),
+        };
+      }),
+    },
+  });
+};
+const between = (a, b) => momentsBetween(boardMark(a), b);
+assert.deepEqual(momentsBetween(null, boardOf(['misthalin'], ['a'])), [], 'the first board celebrates nothing');
+assert.deepEqual(between(boardOf(['misthalin'], ['a']), boardOf(['misthalin'], ['a'])), []);
+assert.deepEqual(between(boardOf(['misthalin'], ['a']), boardOf(['misthalin'], [])), [], 'nor does a revoke');
+const [small] = between(boardOf(['misthalin'], []), boardOf(['misthalin'], ['b']));
+assert.deepEqual([small.kind, small.tile.id, small.from, small.to, small.line], ['task', 'b', 0, 2, false]);
+const [over] = between(boardOf(['misthalin'], ['b']), boardOf(['misthalin'], ['a', 'b']));
+assert.deepEqual([over.tile.id, over.from, over.to, over.line], ['a', 2, 5, true], 'past the line earns a region');
+assert.equal(between(boardOf(['misthalin'], ['b']), boardOf(['misthalin'], ['a', 'b'], ['misthalin']))[0].line, false,
+  'not a second time after a revoke');
+const every = REGIONS.map((r) => r.key);
+assert.equal(between(boardOf(every, ['b']), boardOf(every, ['a', 'b']))[0].line, false, 'nor with every region open');
+const news = between(boardOf(['misthalin'], ['b']), boardOf(['misthalin', 'asgarnia', 'kandarin'], ['a', 'b', 'c']));
+assert.deepEqual(news.map((m) => m.kind), ['task', 'open'], 'after a while away: one of each');
+assert.equal(news[1].region.key, 'kandarin', 'the newest region');
+
+// ---- The replay ----
+assert.deepEqual(replayFrames([]), []);
+const rowsOf = [
+  { at: '2026-12-01T10:00:00Z', team_id: 'red', region: 'misthalin', worth: null },
+  { at: '2026-12-01T11:00:00Z', team_id: 'red', region: 'misthalin', worth: 5 },
+  { at: '2026-12-02T12:00:00Z', team_id: 'blue', region: 'karamja', worth: null },
+  { at: '2026-12-03T13:00:00Z', team_id: 'red', region: 'misthalin', worth: 2 },
+];
+const frames = replayFrames(rowsOf, '2026-12-01T09:00:00Z');
+assert.deepEqual(frames.map((f) => [f.day, f.opened?.region ?? null, f.points.red ?? 0]),
+  [[1, 'misthalin', 0], [2, 'karamja', 5], [3, null, 7]], 'an opening shows the points scored before it');
+assert.deepEqual(openedBy(frames, 2, teams, every).get('karamja'), [teams[1]]);
+assert.deepEqual(openedBy(frames, 1, teams, every).get('karamja'), [], 'not before its own frame');
+const long = [rowsOf[0], ...Array.from({ length: 1500 }, () => rowsOf[1]), rowsOf[2], rowsOf[3]];
+const many = replayFrames(long, '2026-12-01T09:00:00Z');
+assert.ok(many.length < 80, `a big game is told in few frames (${many.length})`);
+assert.equal(many.at(-1).points.red, 1500 * 5 + 2, 'and ends on the final score');
+assert.ok(many.reduce((n, f) => n + f.ms, 0) < 20000);
 
 console.log('regions self-test: all passed');

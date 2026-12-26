@@ -795,6 +795,9 @@ export const territoryStandings = (gameId) =>
 export const regionsStandings = (gameId) =>
   rpc('regions_standings', { p_game_id: gameId });
 
+/** Region Bingo: a finished game step by step, for the replay (lib/regionReplay.js). Empty until it is over. */
+export const regionsReplay = (gameId) => rpc('regions_replay', { p_game_id: gameId });
+
 /** Region Bingo: the % of a region's points that completes it (1-100). Before the start only. */
 export const adminSetRegionThreshold = (gameId, threshold) =>
   rpc('admin_set_region_threshold', { p_game_id: gameId, p_threshold: threshold });
