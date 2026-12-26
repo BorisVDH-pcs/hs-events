@@ -11,7 +11,9 @@ Knights' Outpost is on it. The outlines are worked out from two things:
      gives each ("leagueRegion" in its infobox), as [name, region, x, y] in
      game tiles. A mainland is shared out by growing every place over the land
      nearest to it, slowly across rivers, so borders settle on the rivers. An
-     island belongs whole to the region of the places on it.
+     island belongs whole to the region of the places on it. One place differs
+     from the wiki on purpose: Lone oak island, a rock off Rimmington nobody can
+     walk on, is Asgarnia's here and Misthalin's there.
 
 An island the wiki gives no region (the Sailing ones), or gives two (Lithkren),
 gets no outline. Territory keeps its own map and outlines: its places are game

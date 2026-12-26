@@ -70,6 +70,7 @@ const drawnAs = (p) => Object.keys(rings).filter((key) => rings[key].some((ring)
 for (const [name, x, y, key] of [
   ['Fossil Island', 3730, 3807, 'misthalin'], ['Isle of Souls', 2210, 2900, 'misthalin'],
   ['Void Knights\u2019 Outpost', 2656, 2656, 'asgarnia'], ['Entrana', 2840, 3358, 'asgarnia'],
+  ['Lone oak island, off Rimmington', 2924, 3219, 'asgarnia'],
   ['Ape Atoll', 2750, 2750, 'kandarin'], ['Crash Island', 2914, 2720, 'kandarin'],
   ['Crandor', 2836, 3271, 'karamja'], ['Miscellania', 2560, 3870, 'fremennik'],
   ['Ungael', 2272, 4064, 'fremennik'], ['Mos Le\u2019Harmless', 3735, 2999, 'morytania'],
