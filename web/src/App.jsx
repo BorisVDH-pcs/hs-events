@@ -60,6 +60,8 @@ const SnakesGame = part(GAME_PARTS.snakes);
 const TerritoryLive = part(GAME_PARTS.territory);
 const RegionsLive = part(GAME_PARTS.regions);
 const ChallengeGame = part(GAME_PARTS.challenge);
+// A made-up game an organiser tries things in, by mode (lib/practice.js).
+const PRACTICE_PARTS = { regions: part(() => import('./components/regions/RegionsPractice.jsx')) };
 const EnemyGrid = part(GAME_PARTS.battleships, 'EnemyGrid');
 const MyFleet = part(GAME_PARTS.battleships, 'MyFleet');
 const ActiveTiles = part(GAME_PARTS.battleships, 'ActiveTiles');
@@ -95,6 +97,9 @@ export default function App() {
   // Not persisted: a reload puts them back in the console, which is the
   // job, and is what an organiser who never touches this still gets.
   const [playing, setPlaying] = useState(false);
+  // The mode an organiser is playing a practice game of, or null. The game
+  // itself lives in its own screen and is gone when that closes.
+  const [practice, setPractice] = useState(null);
   // The View-as bar's secondary buttons, folded behind "More" on a phone.
   const [viewMore, setViewMore] = useState(false);
   // Which board is on screen. The two used to sit side by side, which cost
@@ -346,11 +351,12 @@ export default function App() {
   // sits on Home, because they are still in the event. This is a statement
   // about WHAT is on screen, and on Home the answer is no board, no waiting
   // countdown and no guide.
-  const showBoard = playerScreen && !home;
+  const showBoard = playerScreen && !home && !practice;
+  const Practice = practice ? PRACTICE_PARTS[practice] : null;
   // The organiser's console: not Home, and not a player screen. It brings its
   // own sidebar (.console-side), so the rail stands down for it rather than
   // asking which of two sidebars moves you.
-  const consoleScreen = isOrganiser && !home && !viewing && !playingOwn;
+  const consoleScreen = isOrganiser && !home && !viewing && !playingOwn && !practice;
   // Where the console puts its event switcher on a phone (AdminNav).
   const [headerSlot, setHeaderSlot] = useState(null);
 
@@ -600,7 +606,7 @@ export default function App() {
     // Picking the game already loaded still has to leave Home -- that is the
     // commonest press on the screen, somebody going back into the event they
     // were already in.
-    if (nextId === gameId) { setHome(false); setPlayers(null); window.scrollTo({ top: 0 }); return; }
+    if (nextId === gameId) { setPractice(null); setHome(false); setPlayers(null); window.scrollTo({ top: 0 }); return; }
     resetBoardState();
     setGameId(nextId);
     setHome(false); setPlayers(null);
@@ -686,6 +692,13 @@ export default function App() {
     setViewAs((v) => (v ? { ...v, acting: true } : v));
   }
 
+  /** Into a practice game from the console. Every other way on leaves it again. */
+  function startPractice(mode) {
+    resetBoardState();
+    setPractice(mode);
+    window.scrollTo({ top: 0 });
+  }
+
   function exitView() {
     resetBoardState();
     setViewAs(null);
@@ -701,6 +714,7 @@ export default function App() {
     setNotice(null);
     setPetPick(false);
     setPetPreview(null);
+    setPractice(null);
     setBoardTab('enemy');
     setView('board');
   }
@@ -767,8 +781,8 @@ export default function App() {
   const toggleSound = () => { const next = !muted; setMuted(next); writeMuted(next); };
 
   // The phone's pages. Standings and a feed exist once a game has started.
-  const hasGame = Boolean(inGame) && (!isOrganiser || canPlay || viewing);
-  const hasViews = hasGame && (isActive || isFinished) && !waitingForTeam;
+  const hasGame = Boolean(practice) || (Boolean(inGame) && (!isOrganiser || canPlay || viewing));
+  const hasViews = Boolean(practice) || (hasGame && (isActive || isFinished) && !waitingForTeam);
   const openView = (next) => {
     if (home) switchGame(gameId);
     setSuggesting(false);
@@ -778,7 +792,7 @@ export default function App() {
 
   // Whose announcements to show: on Home every event this player is in that is
   // not over, in a game that game's own.
-  const announceGames = home
+  const announceGames = practice ? [] : home
     ? myGames.filter((g) => g.status !== 'finished' && (g.teamId || g.joined))
       .map((g) => ({ id: g.gameId, name: g.gameName }))
     : game.game ? [{ id: game.game.id, name: game.game.name, endedAt: game.game.ended_at }] : [];
@@ -786,7 +800,7 @@ export default function App() {
   return (
     <main
       className={`app game-app${!home && (waitingScreen || challengeWaiting) ? ' waiting-app' : ''}`}
-      data-view={showBoard && hasViews ? view : undefined}
+      data-view={(showBoard || practice) && hasViews ? view : undefined}
     >
       <header className={`top console-top${consoleScreen ? '' : ' player-top'}`} id="app-header">
         {/* The wordmark is the way home, which is the web's own convention and
@@ -800,7 +814,7 @@ export default function App() {
           <Wordmark mode={null} />
         ) : (
           <button type="button" className="home-link" onClick={goHome} aria-label="Home">
-            <Wordmark mode={showBoard ? game.game?.mode ?? null : null} />
+            <Wordmark mode={practice ?? (showBoard ? game.game?.mode ?? null : null)} />
           </button>
         )}
         {/* THE GAME PICKER HAS MOVED. It used to live here as a <select>, and
@@ -808,7 +822,7 @@ export default function App() {
             running, which is finished, and which is an invitation rather than
             a game at all. What is left here is the name of the game you are
             in, and the one thing a header has to be able to shout. */}
-        {(!isOrganiser || playingOwn) && !home && game.game && (
+        {(!isOrganiser || playingOwn) && !home && !practice && game.game && (
           <p className="status header-status">
             <strong>{game.game.name}</strong>
             {myTeamId && (spectating && !ownBoard
@@ -831,7 +845,9 @@ export default function App() {
           <div className="console-slot" key="console" ref={setHeaderSlot} />
         ) : (
           <div className="console-slot" key="player">
-            {viewing ? (
+            {practice ? (
+              <p className="event-here">Practice game</p>
+            ) : viewing ? (
               // A team's screen, opened from the console or Game history: the
               // banner on it has the way out and the other teams.
               <p className="event-here">{game.game?.name}</p>
@@ -857,8 +873,8 @@ export default function App() {
           {!consoleScreen && !players && (
             <button className="ghost player-wide player-home" onClick={() => openPlayers()}>Players</button>
           )}
-          {!consoleScreen && playingOwn && !home && (
-            <button className="ghost player-wide player-home" onClick={playMine}>Back to the console</button>
+          {!consoleScreen && (playingOwn || practice) && !home && (
+            <button className="ghost player-wide player-home" onClick={practice ? openConsole : playMine}>Back to the console</button>
           )}
           {showBoard && (
             <button className="ghost player-wide" onClick={openGuide}>How to Play</button>
@@ -918,8 +934,8 @@ export default function App() {
           atHome={home && !players}
           atPlayers={home && Boolean(players)}
           onPlayers={() => openPlayers()}
-          gameName={inGame?.name ?? null}
-          gameMode={inGame?.mode ?? null}
+          gameName={practice ? 'Practice game' : inGame?.name ?? null}
+          gameMode={practice ?? inGame?.mode ?? null}
           onHome={goHome}
           // From Home, into the game. From the game, it is already the page
           // you are on, so it does what pressing the current item anywhere
@@ -981,9 +997,9 @@ export default function App() {
           ("View as team"). The console stays mounted while one is open, only
           hidden, so coming back finds it on the game and pane it was left on. */}
       {isOrganiser && (
-        <div hidden={viewing || playingOwn || home}>
+        <div hidden={viewing || playingOwn || home || Boolean(practice)}>
           <Suspense fallback={<p className="muted">Loading the console…</p>}>
-            <Admin onViewAs={enterView} isAdmin={isAdmin} modes={modModes} headerSlot={headerSlot} />
+            <Admin onViewAs={enterView} onPractice={startPractice} isAdmin={isAdmin} modes={modModes} headerSlot={headerSlot} />
           </Suspense>
         </div>
       )}
@@ -995,6 +1011,12 @@ export default function App() {
 
       {!home && !isOrganiser && suggesting && (
         <Suspense fallback={<p className="muted">Loading…</p>}><TileSuggestions onClose={() => setSuggesting(false)} /></Suspense>
+      )}
+
+      {practice && !home && (
+        <Suspense fallback={<p>Loading game…</p>}>
+          <Practice onLeave={openConsole} />
+        </Suspense>
       )}
 
       {/* Hidden, not unmounted, while suggesting: the game hooks above keep

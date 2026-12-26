@@ -1,0 +1,13 @@
+/* A practice game (RegionsPractice.jsx): its bar is the view-as banner. */
+.practice-tools {
+  display: grid; gap: .4rem; justify-items: start;
+  margin-top: .75rem; padding: .75rem;
+  border: 1px dashed var(--gold); border-radius: var(--r-md);
+}
+
+@media (max-width: 600px) {
+  .view-as-banner.practice-bar { flex-wrap: wrap; }
+  .view-as-banner.practice-bar .view-as-text { flex-basis: 100%; white-space: normal; }
+  .view-as-banner.practice-bar .view-as-actions { flex: 1; }
+  .view-as-banner.practice-bar .view-as-actions button { flex: 1 1 auto; min-height: 40px; white-space: nowrap; }
+}

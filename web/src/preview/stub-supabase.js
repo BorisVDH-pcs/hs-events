@@ -435,8 +435,7 @@ const noRegions = () => Promise.reject(new Error('Not available in the harness.'
 export const regionsOpenTile = noRegions;
 export const regionsPick = noRegions;
 // The regions harness fills it in when its game ends.
-export const regionsReplayFixture = { rows: [] };
-export const regionsReplay = () => Promise.resolve(regionsReplayFixture.rows);
+export const regionsReplay = () => Promise.resolve([]);
 export const settleRegions = () => Promise.resolve(false);
 // regionsStandings comes from stub-admin.js (the admin Track lists the teams).
 

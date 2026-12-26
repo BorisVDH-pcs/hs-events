@@ -67,6 +67,7 @@ import { useConfirm } from './ConfirmDialog.jsx';
 import LiveWarning from './LiveWarning.jsx';
 import { useLiveGame } from '../hooks/useLiveGame.js';
 import { statusLabel } from '../lib/status.js';
+import { PRACTICE_MODES } from '../lib/practice.js';
 
 /**
  * The one line under an event's name: what it is waiting for. What is missing
@@ -265,7 +266,7 @@ function dealShortfall(r) {
 // moderator the games of the modes they run. Hiding a pane is a courtesy,
 // not a lock -- the database refuses the call either way.
 // headerSlot: a place in the site header, where a phone's event switcher goes.
-export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, headerSlot = null } = {}) {
+export default function Admin({ onViewAs, onPractice = null, isAdmin = true, modes = NO_MODES, headerSlot = null } = {}) {
   const [games, setGames] = useState([]);
   const [teams, setTeams] = useState([]);
   const [profiles, setProfiles] = useState([]);
@@ -1321,6 +1322,16 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
           </details>
         )}
       </section>
+
+      {onPractice && PRACTICE_MODES.filter((m) => isAdmin || modes.includes(m)).map((m) => (
+        <section key={m} className="card practice-card">
+          <div>
+            <h3>Practise {labelOfMode(m)}</h3>
+            <p className="muted">A made-up game to try things in. Only you see it, and nothing is saved.</p>
+          </div>
+          <button type="button" className="ghost" onClick={() => onPractice(m)}>Start practising</button>
+        </section>
+      ))}
 
       {(isAdmin || modes.includes('challenge')) && (
         <WomDeletions refreshKey={womDeletionsKey} confirm={confirm} />

@@ -194,6 +194,11 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
   `RegionBuilderMap.jsx` inside the usual `BoardBuilder` (try it on
   `/preview-admin.html`, game "Region Bingo — Leagues", Set up → Board). Try it without a database
   on `npm run preview:evidence` at `/preview-regions.html`.
+- **Practice game**: Events → **Start practising** opens the players' screen on
+  a made-up game, at a random point, for organisers and Region Bingo
+  moderators. It lives in the page (`web/src/lib/regionsPractice.js`): nothing
+  is sent, saved or announced. `web/src/lib/practice.js` says what stops it. A
+  change to the rules above has to be made there too.
 - **Celebrations** (`lib/regionMoments.js`, `RegionMoments.jsx`,
   `moments.css`): each board is compared with the one before it. What a player
   did themselves takes the stage (a region opening on the map, a task's

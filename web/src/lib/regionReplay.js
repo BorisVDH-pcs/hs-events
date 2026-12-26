@@ -2,6 +2,8 @@
 // (components/regions/RegionReplay.jsx). Pure, so scripts/regions-selftest.mjs
 // can run it under plain Node.
 
+import { isPracticeId } from './practice.js';
+
 const DAY = 86400000;
 /** About how long a replay runs, and the shortest and longest beat in it. */
 const RUN_MS = 18000;
@@ -72,5 +74,6 @@ export function replaySeen(gameId) {
   try { return localStorage.getItem(KEY(gameId)) === '1'; } catch { return false; }
 }
 export function markReplaySeen(gameId) {
+  if (isPracticeId(gameId)) return; // gone with the page, so nothing to remember
   try { localStorage.setItem(KEY(gameId), '1'); } catch { /* it plays again next time */ }
 }
