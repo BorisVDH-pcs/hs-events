@@ -2375,34 +2375,35 @@ label {
 
 /* ---- accounts ---- */
 
+.accounts-tabs { margin: 0; }
+.accounts-tabs button { min-height: 44px; }
+.accounts-tabs span { margin-left: .3rem; color: var(--label-2); font-weight: 500; }
+
+.account-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; }
+.account-tools input { flex: 1 1 16rem; max-width: 26rem; margin: 0; }
+.account-tools .review-tabs { margin: 0; }
+
+/* As many columns as fit, so the three dots stay beside the name they belong
+   to and the whole clan is on the page without a scroll box inside it. */
 .account-list {
-  list-style: none; padding: 0; margin: .7rem 0 0; display: grid; gap: 0;
-  max-height: 20rem; overflow-y: auto;
+  list-style: none; padding: 0; margin: 1rem 0 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  column-gap: 1.6rem;
 }
 .account-list li {
   display: flex; justify-content: space-between; align-items: center; gap: .6rem;
-  font-size: .9375rem; padding: .5rem .1rem;
+  min-height: 3.1rem; padding: .2rem 0;
   border-bottom: 1px solid var(--hairline);
 }
-.account-list li:last-child { border-bottom: none; }
-.account-list li.muted { padding: .55rem .1rem; }
+.account-list li.muted { grid-column: 1 / -1; border-bottom: none; }
 
-/* The player, and underneath them the names they play under: main first and
-   in full colour, alts after it, quieter. A second line rather than a column
-   because a list of five alts has to wrap somewhere, and a narrow column of
-   them would push the three buttons off a phone. */
-.account-who { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
-.account-rsns {
-  font-size: var(--t-footnote);
-  line-height: var(--lh-body);
-  color: var(--label-2);
-  overflow-wrap: anywhere;
-}
-.account-rsns .main { color: var(--text); font-weight: 600; }
-.account-rsns > span + span::before { content: " · "; color: var(--label-2); font-weight: 400; }
+.account-who { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
+.account-who strong { font-size: .9375rem; font-weight: 600; }
+.account-rsns { font-size: var(--t-footnote); line-height: var(--lh-snug); color: var(--label-2); }
+.account-rsns b { font-weight: 500; color: var(--text); }
 /* Worth seeing at a glance: nothing this player enters can be matched on the
-   hiscores until they add one. Italic so it never reads as somebody's name. */
-.account-rsns.none { font-style: italic; }
+   hiscores until they add one. */
+.account-rsns.none { color: #ff9f0a; }
 
 /* Collapsed by default so a screen an admin opens to reset one password does
    not also greet them with a scrollable history every time. */
@@ -2423,27 +2424,46 @@ label {
 .account-log li:last-child { border-bottom: none; }
 .account-log strong { color: var(--text); font-weight: 600; }
 
-/* ---- who runs what ----
+/* ---- moderators ----
  *
- * A row per moderator: the name, a tick box per mode, and the save. Unlike
- * .account-list rows these wrap rather than squeeze — five mode labels and a
- * name do not fit a phone on one line, and shrinking the boxes to make them
- * would put a grant behind a target too small to hit confidently. */
-.role-list {
-  list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: 0;
-}
-.role-list li {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem;
-  padding: .65rem .1rem;
+ * A table: a row per moderator, a column per kind of event. Seven columns do
+ * not fit a phone, so there a row says what somebody runs in words and folds
+ * out into a list of ticks. */
+.mod-table { margin-top: 1rem; max-width: 62rem; }
+.mod-row {
+  display: grid; grid-template-columns: minmax(8rem, 11rem) repeat(var(--mod-cols), minmax(0, 1fr));
+  align-items: center;
   border-bottom: 1px solid var(--hairline);
 }
-.role-list li:last-child { border-bottom: none; }
-.role-list li.muted { padding: .55rem .1rem; }
-.role-name { font-size: .9375rem; font-weight: 600; flex: 0 0 auto; }
-.role-modes { display: flex; flex-wrap: wrap; gap: .35rem; flex: 1 1 16rem; }
-/* Pushed to the end of the row, so the saves line up however the ticks wrap. */
-.role-list button { flex: 0 0 auto; margin-left: auto; }
+.mod-head {
+  padding-bottom: .5rem;
+  color: var(--label-2); font-size: var(--t-footnote); font-weight: 600; text-align: center;
+}
+.mod-who { min-width: 0; padding: .4rem 0; overflow-wrap: anywhere; }
+.mod-who strong { display: block; font-size: .9375rem; font-weight: 600; }
+.mod-runs, .mod-toggle { display: none; }
+.mod-cells { display: contents; }
+.mod-save {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .7rem;
+  max-width: 62rem; margin-top: 1rem;
+}
+.mod-save .muted { margin: 0 auto 0 0; }
 .role-add { margin-top: 1.1rem; max-width: 18rem; }
+
+/* The console's own phone width, in admin.css. */
+@media (max-width: 900px) {
+  .mod-row.mod-head { display: none; }
+  .mod-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: .6rem; }
+  .mod-runs { display: block; color: var(--label-2); font-size: var(--t-footnote); line-height: var(--lh-snug); }
+  .mod-toggle { display: inline-flex; align-items: center; min-height: 44px; }
+  .mod-cells { display: none; }
+  .mod-row.open .mod-cells {
+    display: grid; grid-column: 1 / -1; padding-bottom: .4rem;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+  .mod-save .muted { flex: 1 0 100%; }
+  .mod-save button { flex: 1; }
+}
 
 /* ---- switch ----
  *
@@ -8043,15 +8063,15 @@ button.who-head:hover .who-chevron { color: var(--gold); }
 /* A ring with a dot for one-of, a filled box with a tick for any-of: the
    difference between the two is the only thing telling you whether picking
    this one puts the other one out. */
-:is(.pick, .pick-chip).on .pick-mark { border-color: var(--gold); }
-:is(.pick, .pick-chip).on .pick-mark-radio::after {
+:is(.pick, .pick-cell).on .pick-mark { border-color: var(--gold); }
+:is(.pick, .pick-cell).on .pick-mark-radio::after {
   content: '';
   width: .55rem; height: .55rem;
   border-radius: 50%;
   background: var(--gold);
 }
-:is(.pick, .pick-chip).on .pick-mark-checkbox { background: var(--gold); }
-:is(.pick, .pick-chip).on .pick-mark-checkbox::after {
+:is(.pick, .pick-cell).on .pick-mark-checkbox { background: var(--gold); }
+:is(.pick, .pick-cell).on .pick-mark-checkbox::after {
   content: '';
   width: .28rem; height: .52rem;
   margin-top: -.12rem;
@@ -8072,47 +8092,36 @@ button.who-head:hover .who-chevron { color: var(--gold); }
 .pick-more > .new-game-note { margin-top: var(--s-2); }
 .pick-more .row { margin-bottom: 0; }
 
-:is(.pick, .pick-chip):has(.pick-input:focus-visible) {
+:is(.pick, .pick-cell):has(.pick-input:focus-visible) {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(242, 193, 78, .25);
 }
-:is(.pick, .pick-chip):has(.pick-input:disabled) { opacity: .5; }
-:is(.pick, .pick-chip):has(.pick-input:disabled) :is(.pick-head, .pick-chip) { cursor: default; }
-.pick-chip:has(.pick-input:disabled) { cursor: default; }
-:is(.pick, .pick-chip):has(.pick-input:not(:disabled)):hover { border-color: var(--label-2); }
-:is(.pick, .pick-chip).on:has(.pick-input:not(:disabled)):hover { border-color: var(--gold); }
+:is(.pick, .pick-cell):has(.pick-input:disabled) { opacity: .5; }
+:is(.pick, .pick-cell):has(.pick-input:disabled) :is(.pick-head, .pick-cell) { cursor: default; }
+.pick-cell:has(.pick-input:disabled) { cursor: default; }
+:is(.pick, .pick-cell):has(.pick-input:not(:disabled)):hover { border-color: var(--label-2); }
+:is(.pick, .pick-cell).on:has(.pick-input:not(:disabled)):hover { border-color: var(--gold); }
 
-/* The same choice shrunk to a pill, for a short named set where a column of
-   boxes is the wrong shape -- one row per moderator, five modes on it. */
-.pick-chip {
+/* The same choice shrunk to a tick box in a table: see .mod-table. The whole
+   cell is the target, not the box in the middle of it. */
+.pick-cell {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  width: auto; margin: 0;
-  padding: .3rem .65rem .3rem .5rem;
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-pill);
-  background: var(--fill-3);
-  font-size: var(--t-footnote);
-  color: var(--label-2);
-  white-space: nowrap;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: .6rem;
+  width: auto; min-height: 3rem; margin: 0;
+  border-radius: var(--r-sm);
+  color: var(--text); font-size: .9375rem;
   cursor: pointer;
-  transition: border-color .2s var(--ease-out), background .2s var(--ease-out);
 }
-.pick-chip.on {
-  border-color: rgba(242, 193, 78, .6);
-  background: rgba(242, 193, 78, .1);
-  color: var(--text);
-}
-.pick-chip .pick-mark { width: .85rem; height: .85rem; margin-top: 0; }
-.pick-chip.on .pick-mark-checkbox::after {
-  width: .22rem; height: .42rem;
-  border-width: 0 1.5px 1.5px 0;
+.pick-cell .pick-mark { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0; }
+.pick-cell:hover .pick-input:not(:disabled) + .pick-mark { border-color: var(--gold); }
+.pick-cell-label { display: none; }
+@media (max-width: 900px) {
+  .pick-cell { justify-content: flex-start; min-height: 2.75rem; }
+  .pick-cell-label { display: inline; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pick, .pick-chip, .pick-mark { transition: none; }
+  .pick, .pick-cell, .pick-mark { transition: none; }
 }
 
 /* ---- The wizard's own fields ----
