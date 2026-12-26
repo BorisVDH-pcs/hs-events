@@ -42,6 +42,10 @@
 .page-head > div { min-width: 0; }
 .page-head p { margin: 0; }
 .page-head > button { flex: none; min-height: 44px; }
+/* The way into a practice game, under the events. */
+.practice-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.admin .practice-card h3, .practice-card p { margin: 0; }
+.practice-card button { min-height: 44px; }
 .page-head + .card-more { margin: 0 0 var(--s-3); }
 .to-do { color: var(--gold); }
 

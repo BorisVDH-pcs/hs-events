@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { evidenceHidden } from '../lib/viewOnly.js';
-import { signedUrls } from '../lib/evidence.js';
-import { evidenceSourcesFor } from '../lib/supabase.js';
+import { useGameServer } from '../lib/gameServer.js';
 import { evidenceSource, withSources } from '../lib/evidenceSource.js';
 
 /**
@@ -28,6 +27,7 @@ import { evidenceSource, withSources } from '../lib/evidenceSource.js';
 // none at all (a tile nobody locked in has nothing to submit to), undefined
 // for the usual one.
 export default function EvidencePanel({ title, coord, meta, items, onClose, empty }) {
+  const { signedUrls, evidenceSourcesFor } = useGameServer();
   const [urls, setUrls] = useState(null);   // null until they are here
   const [error, setError] = useState(null);
   const [sources, setSources] = useState(null);
@@ -44,7 +44,7 @@ export default function EvidencePanel({ title, coord, meta, items, onClose, empt
       .then((map) => { if (!cancelled) { setUrls(map); setError(null); } })
       .catch((e) => { if (!cancelled) setError(e.message); });
     return () => { cancelled = true; };
-  }, [paths]);
+  }, [paths, signedUrls]);
 
   // Which of these a plugin sent, and what it reported. Null (no lines, the
   // panel as it always was) while the database has no such function; a failure
@@ -62,7 +62,7 @@ export default function EvidencePanel({ title, coord, meta, items, onClose, empt
         }
       });
     return () => { cancelled = true; };
-  }, [ids]);
+  }, [ids, evidenceSourcesFor]);
 
   const shown = withSources(items, sources);
 

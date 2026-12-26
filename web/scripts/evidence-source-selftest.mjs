@@ -107,7 +107,9 @@ assert.doesNotMatch(uncommented(review), /verified/i, 'the screen never says ver
 // A tile's panel, which a team opens on its own board: the same label and
 // lines beside every picture a plugin sent (Boris, 2026-11-21).
 const panel = readFileSync(new URL('../src/components/EvidencePanel.jsx', import.meta.url), 'utf8');
-assert.match(panel, /import \{ evidenceSourcesFor \} from '\.\.\/lib\/supabase\.js';/, 'the panel asks the database');
+assert.match(panel, /evidenceSourcesFor \} = useGameServer\(\)/, 'the panel asks the game\'s server');
+const gameServer = readFileSync(new URL('../src/lib/gameServer.js', import.meta.url), 'utf8');
+assert.match(gameServer, /import \{[^}]*\bevidenceSourcesFor\b[^}]*\} from '\.\/supabase\.js';/, 'which is the database');
 assert.match(panel, /evidenceSourcesFor\(list\)[\s\S]{0,200}\.catch\(/, 'and a failure costs the lines, not the pictures');
 assert.match(panel, /withSources\(items, sources\)/, 'laid on by id');
 assert.match(panel, /\{sent\.label\}/, 'the label from lib/evidenceSource.js');

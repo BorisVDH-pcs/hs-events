@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { regionsReplay } from '../../lib/supabase.js';
+import { useGameServer } from '../../lib/gameServer.js';
 import {
   markReplaySeen, openedBy, replayFrames, replaySeen,
 } from '../../lib/regionReplay.js';
@@ -24,6 +24,7 @@ const noWords = () => ({ sub: null, words: '' });
  *               changes the replay
  */
 export function useReplay({ game, refreshKey }) {
+  const { regionsReplay } = useGameServer();
   const finished = game.status === 'finished';
   const [rows, setRows] = useState(null);
   const [seen, setSeen] = useState(() => replaySeen(game.id));
@@ -35,7 +36,7 @@ export function useReplay({ game, refreshKey }) {
     // No replay is no reason for a red line: the result shows as it always did.
     regionsReplay(game.id).then((r) => { if (live) setRows(r ?? []); }).catch(() => { if (live) setRows([]); });
     return () => { live = false; };
-  }, [game.id, finished, refreshKey]);
+  }, [game.id, finished, refreshKey, regionsReplay]);
 
   const frames = useMemo(() => (finished ? replayFrames(rows, game.started_at) : []), [rows, finished, game.started_at]);
   return {

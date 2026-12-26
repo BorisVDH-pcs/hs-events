@@ -39,8 +39,8 @@ import { usePlayerView } from '../../lib/playerView.js';
  * which fixes the result, and every open page asks the server to record it
  * (`actions.settle`, regions_settle) when its countdown reaches zero.
  *
- * `tileTools` lets the harness put its "simulate a screenshot" button under
- * the tile panel. The app never passes it.
+ * `tileTools` lets a practice game (RegionsPractice) put its "Finish this task"
+ * button under the tile panel. A real game never passes it.
  */
 export default function RegionsGame({
   game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools,

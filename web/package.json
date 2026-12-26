@@ -22,7 +22,7 @@
     "test:bingo": "node scripts/bingo-selftest.mjs && node scripts/refresh-gate-selftest.mjs",
     "test:snakes": "node scripts/snakes-selftest.mjs",
     "test:territory": "node scripts/territory-selftest.mjs",
-    "test:regions": "node scripts/regions-selftest.mjs",
+    "test:regions": "node scripts/regions-selftest.mjs && node scripts/regions-practice-selftest.mjs",
     "test:challenge": "node scripts/challenge-selftest.mjs",
     "test:accounts": "node scripts/accounts-selftest.mjs",
     "test:home": "node scripts/home-selftest.mjs",

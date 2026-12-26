@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { gameAwards } from '../lib/supabase.js';
+import { useGameServer } from '../lib/gameServer.js';
 import { awardsView } from '../lib/groupFun.js';
 import { SectionTitle } from './Icon.jsx';
 
@@ -12,12 +12,13 @@ import { SectionTitle } from './Icon.jsx';
  * screenshot back after the end can move an award.
  */
 export default function Awards({ gameId, refreshKey = null }) {
+  const { gameAwards } = useGameServer();
   const [rows, setRows] = useState([]);
   useEffect(() => {
     let live = true;
     gameAwards(gameId).then((r) => { if (live) setRows(r ?? []); }).catch(() => {});
     return () => { live = false; };
-  }, [gameId, refreshKey]);
+  }, [gameId, refreshKey, gameAwards]);
 
   const { awards, heroes } = awardsView(rows);
   if (awards.length === 0) return null;

@@ -82,6 +82,9 @@ open. Bingo, Territory and Region Bingo finish at their end time the same way.
 The console is the same whichever kind of event you are running.
 
 - **Events** lists them all, and **New event** creates one and picks its kind.
+- **Start practising**, under the list of events, opens a made-up Region Bingo at
+  a random point, to try everything a player can do. Only you see it, and
+  nothing is saved, announced or counted.
 - **Set up** holds an event's overview, its board, its teams and the Discord
   webhooks. A setup checklist tells you what is still missing — two teams with
   placed fleets for battleships, a full card and a player on every team for

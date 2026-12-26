@@ -14,6 +14,7 @@
 import { supabase, waitingDropChoose, waitingDropOpen } from './supabase.js';
 import { uploadToImgbb } from './imgbb.js';
 import { assertWritable } from './viewOnly.js';
+import { refusePractice } from './practice.js';
 import { ANSWER_MS, UPLOAD_MS, registerOnce, storeOnce, within } from './sendOnce.js';
 
 export const BUCKET = 'evidence';
@@ -135,6 +136,7 @@ async function looksBlank(blob) {
  * tampered path buys nothing.
  */
 export async function uploadEvidence({ gameId, teamId, claimId, file, optionId = null, amount = null }) {
+  refusePractice(gameId, teamId, claimId);
   // First: the file reaches storage and the imgbb mirror before any RPC runs.
   const { path, publicUrl } = await storeImage({ gameId, teamId, claimId, file });
 

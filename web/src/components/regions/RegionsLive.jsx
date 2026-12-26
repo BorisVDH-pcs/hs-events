@@ -5,9 +5,8 @@ import RegionsGame from './RegionsGame.jsx';
 
 /**
  * RegionsGame on the real server: the board from board_for_me, shaped by
- * fromServer, and the three things a player can do wired to their RPCs. The
- * harness (/preview-regions.html) renders RegionsGame directly with its own
- * simulation instead.
+ * fromServer, and the three things a player can do wired to their RPCs. A
+ * practice game (RegionsPractice) runs the same screen on made-up data.
  */
 export default function RegionsLive({
   game, teams, myTeamId, myRole, tiles, regions, standings, events, evidence, onRefresh,

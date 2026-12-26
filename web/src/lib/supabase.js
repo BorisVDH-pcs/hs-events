@@ -8,6 +8,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { actingTeam, assertWritable } from './viewOnly.js';
 import { dinkUrl, isMissingFunction } from './pluginTokens.js';
+import { refusePracticeRequest } from './practice.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -24,10 +25,12 @@ if (!isSupabaseConfigured) {
 // While an organiser acts for a team (lib/viewOnly.js), every database request
 // names that team in `x-act-as-team`; the server reads it for organisers only.
 // Database requests only (/rest/v1/): sign-in, storage and Realtime never get
-// it, and nothing is added at all the rest of the time.
-function actingFetch(input, init) {
+// it, and nothing is added at all the rest of the time. Every request passes
+// here, so this is also where one about a practice game is stopped.
+async function actingFetch(input, init) {
   const team = actingTeam();
   const url = typeof input === 'string' ? input : input?.url ?? String(input);
+  refusePracticeRequest(url, init?.body);
   if (!team || !url.includes('/rest/v1/')) return fetch(input, init);
   const headers = new Headers(init?.headers);
   headers.set('x-act-as-team', team);

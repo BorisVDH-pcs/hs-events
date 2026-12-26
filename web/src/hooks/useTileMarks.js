@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { tileMark, tileMarks } from '../lib/supabase.js';
+import { useGameServer } from '../lib/gameServer.js';
 import { marksByTile } from '../lib/groupFun.js';
 
 const POLL_MS = 30_000;
@@ -16,6 +16,7 @@ const NONE = new Map();
  * on) throws what the server refused.
  */
 export default function useTileMarks(gameId, active, feedKey) {
+  const { tileMark, tileMarks } = useGameServer();
   const [rows, setRows] = useState(null);
   // A read that started before a press must not undo it on the screen.
   const seq = useRef(0);
@@ -26,7 +27,7 @@ export default function useTileMarks(gameId, active, feedKey) {
       const next = await tileMarks(gameId);
       if (mine === seq.current) setRows(next);
     } catch { /* the marks on screen stay until the next read */ }
-  }, [gameId]);
+  }, [gameId, tileMarks]);
 
   useEffect(() => { if (active) load(); }, [active, load, feedKey]);
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function useTileMarks(gameId, active, feedKey) {
   const toggle = useCallback(async (tileId, on) => {
     await tileMark(tileId, on);
     await load();
-  }, [load]);
+  }, [load, tileMark]);
 
   const marks = useMemo(() => (active && rows ? marksByTile(rows) : NONE), [active, rows]);
   return { marks, toggle };

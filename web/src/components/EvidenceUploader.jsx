@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { uploadEvidence } from '../lib/evidence.js';
+import { useGameServer } from '../lib/gameServer.js';
 import { ANSWER_MS, NoAnswer, mayHaveLanded, within } from '../lib/sendOnce.js';
 import { MAX_VALUE, MIN_VALUE, millionsToTenths } from '../lib/millions.js';
 import {
@@ -108,6 +108,7 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
   claimId, ensureClaimId, gameId, teamId, tile, onUploaded, mode = 'battleships', prominent = false,
 }, ref) {
   const verbs = VERBS[mode] ?? VERBS.battleships;
+  const { uploadEvidence } = useGameServer();
   const [staged, setStaged] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
