@@ -6,6 +6,8 @@ import {
   regionAt, regionStatus, regionsEventText, resultText, squaresOf, teamsWithoutCaptain, tilesIn,
 } from '../src/lib/regions.js';
 
+import { EAST, LABEL_AT, WEST, WESTERN, WHOLE, WORLD, mainBox, pathBox } from '../src/lib/regionWorld.js';
+
 const migrations = new URL('../../supabase/migrations/', import.meta.url);
 
 // ---- The board: the same cut as the server's ----
@@ -54,6 +56,38 @@ assert.equal(nextSquareIn([], 'nowhere'), null);
 assert.deepEqual(tilesIn([{ position: 205 }, { position: 7 }, { position: 201 }], 'kandarin').map((t) => t.position), [201, 205]);
 assert.ok(mode.includes('r.sort = (p_position - 1) / 9 + 1'), 'server cuts nine squares per region');
 assert.ok(mode.includes('* g.region_threshold + 99) / 100'), 'server rounds x% up the same way');
+
+// ---- The map: every region drawn, with its islands (tools/region_map.py) ----
+const areas = JSON.parse(readFileSync(new URL('../public/regions/areas.json', import.meta.url), 'utf8'));
+assert.deepEqual(Object.keys(areas.regions), REGIONS.map((r) => r.key), 'an outline for every region');
+const rings = Object.fromEntries(Object.entries(areas.regions).map(([key, d]) => [key, d.split('Z').filter(Boolean)
+  .map((ring) => ring.slice(1).split('L').map((p) => p.split(' ').map(Number)))]));
+const inside = ([x, y], ring) => ring.reduce((odd, [x1, y1], i) => {
+  const [x0, y0] = ring[(i || ring.length) - 1];
+  return (y1 > y) !== (y0 > y) && x < ((x0 - x1) * (y - y1)) / (y0 - y1) + x1 ? !odd : odd;
+}, false);
+const drawnAs = (p) => Object.keys(rings).filter((key) => rings[key].some((ring) => inside(p, ring)));
+for (const [name, x, y, key] of [
+  ['Fossil Island', 3730, 3807, 'misthalin'], ['Isle of Souls', 2210, 2900, 'misthalin'],
+  ['Void Knights\u2019 Outpost', 2656, 2656, 'asgarnia'], ['Entrana', 2840, 3358, 'asgarnia'],
+  ['Ape Atoll', 2750, 2750, 'kandarin'], ['Crash Island', 2914, 2720, 'kandarin'],
+  ['Crandor', 2836, 3271, 'karamja'], ['Miscellania', 2560, 3870, 'fremennik'],
+  ['Ungael', 2272, 4064, 'fremennik'], ['Mos Le\u2019Harmless', 3735, 2999, 'morytania'],
+  ['Harmony Island', 3805, 2844, 'morytania'], ['Ferox Enclave', 3137, 3623, 'wilderness'],
+  ['The Stranglewood', 1162, 3379, 'varlamore'], ['Lletya', 2340, 3170, 'tirannwn'],
+  ['Hosidius', 1762, 3598, 'kourend'], ['Nardah', 3428, 2918, 'desert'],
+  ['Lithkren (two regions)', 3566, 4003, null], ['The sea off the Feldip Hills', 2420, 2850, null],
+]) assert.deepEqual(drawnAs([x - 1016, 4160 - y]), key ? [key] : [], `${name} is drawn as ${key}`);
+const within = (b, box) => b.x >= box.x && b.y >= box.y && b.x + b.w <= box.x + box.w && b.y + b.h <= box.y + box.h;
+for (const { key } of REGIONS) {
+  const all = pathBox(areas.regions[key]);
+  assert.ok(within(all, WHOLE), `${key} is on the wide map`);
+  assert.ok(within(all, WESTERN.has(key) ? WEST : EAST), `${key} is whole on its part of a phone's map`);
+  assert.deepEqual(drawnAs(LABEL_AT[key]), [key], `${key}'s name sits on its own land`);
+  assert.ok(within(mainBox(areas.regions[key]), all));
+}
+assert.ok(within(WHOLE, { x: 0, y: 0, w: WORLD.width, h: WORLD.height }));
+assert.equal(mainBox('M0 0L9 0L9 9ZM20 0L60 0L60 40L20 40Z').x, 20, 'the largest piece, not the first');
 
 // ---- x% rounds up ----
 assert.equal(needFor(15, 50), 8, '50% of 15 is 8');

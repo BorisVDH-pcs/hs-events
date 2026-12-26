@@ -89,6 +89,12 @@ export default function RegionBuilderMap({ tiles, at, onPick, onClose, hand = nu
         focus={focus}
         onBack={back}
         describe={describe}
+        aside={(
+          <>
+            <h4>Regions with tasks</h4>
+            <p>{[...view.regions.values()].filter((r) => r.count > 0).length} of {REGIONS.length}</p>
+          </>
+        )}
         renderZoom={(region) => (
           <RegionCards region={region} at={at} onPick={onPick} onBack={back} hand={hand} live={live} />
         )}
