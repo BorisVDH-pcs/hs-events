@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { canSubmit, timeIsUp } from '../../lib/bingo.js';
 import {
@@ -11,6 +11,8 @@ import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
 import RegionMap from './RegionMap.jsx';
+import RegionMoment, { useMoments } from './RegionMoments.jsx';
+import RegionReplay, { useReplay } from './RegionReplay.jsx';
 import RegionPanel from './RegionPanel.jsx';
 import RegionTilePanel from './RegionTilePanel.jsx';
 import RegionStandings from './RegionStandings.jsx';
@@ -77,6 +79,38 @@ export default function RegionsGame({
     settle: actions?.settle, onRefresh,
   });
 
+  // The celebrations. What I did myself takes the stage; what a teammate did
+  // is a slip at the top, so nobody is pulled off what they were doing.
+  const [opening, setOpening] = useState(null);
+  const myPick = useRef(null);
+  const dress = (m) => {
+    if (m.kind === 'open') {
+      if (myPick.current !== m.region.key) return m;
+      myPick.current = null;
+      setOpening(m.region.key);
+      return null;
+    }
+    const mine = tileId === m.tile.id;
+    // A region earned is for the whole team, unless this player has a task open.
+    return { ...m, big: mine || (m.line && !tileId), byTeam: !mine };
+  };
+  const [moment, nextMoment] = useMoments({
+    view, scope: `${game.id}:${myTeamId}`, live: isActive && Boolean(myTeamId), dress,
+  });
+  const pick = async (key) => {
+    myPick.current = key;
+    try { return await actions.pick(key); } catch (e) { myPick.current = null; throw e; }
+  };
+  const look = (m) => {
+    setTileId(null);
+    if (m.kind === 'open') { setSelected(m.region.key); setOpening(m.region.key); } else setSelected(null);
+    showBoard();
+  };
+  // The show is for the first step into the region; the next one is as always.
+  useEffect(() => { if (opening && selected !== opening) setOpening(null); }, [opening, selected]);
+
+  const replay = useReplay({ game, refreshKey: events?.[0]?.id ?? null });
+
   const select = (key) => {
     setTileId(null);
     setSelected((s) => (s === key ? null : key));
@@ -106,6 +140,7 @@ export default function RegionsGame({
       view={view} pickable={isActive ? pickable : new Set()} presence={presence}
       selected={selected} onSelect={select} finished={finished}
       focus={focus} activeTile={tileId} onTile={setTileId} onBack={leave}
+      opening={opening}
     />
   );
 
@@ -143,8 +178,13 @@ export default function RegionsGame({
 
   return (
     <>
-      {result && <p className="banner">{result}</p>}
-      {finished && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
+      {moment && <RegionMoment key={moment.id} moment={moment} onDone={nextMoment} onLook={look} />}
+      {/* The banner names the winner, so it waits for the replay to get there. */}
+      {result && !replay.holding && <p className="banner">{result}</p>}
+      {replay.frames.length > 0 && (
+        <RegionReplay key={game.id} replay={replay} teams={teams} standings={standings} myTeamId={myTeamId} />
+      )}
+      {finished && !replay.holding && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
 
       <section className="boards">
         <div className="board-layout territory-layout regions-layout">
@@ -206,7 +246,7 @@ export default function RegionsGame({
                   presence={presence.get(region.key) ?? []}
                   myTeamId={myTeamId}
                   finished={finished}
-                  onPick={actions.pick}
+                  onPick={pick}
                   onRefresh={onRefresh}
                   onClose={() => setSelected(null)}
                 />

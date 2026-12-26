@@ -194,6 +194,15 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
   `RegionBuilderMap.jsx` inside the usual `BoardBuilder` (try it on
   `/preview-admin.html`, game "Region Bingo — Leagues", Set up → Board). Try it without a database
   on `npm run preview:evidence` at `/preview-regions.html`.
+- **Celebrations** (`lib/regionMoments.js`, `RegionMoments.jsx`,
+  `moments.css`): each board is compared with the one before it. What a player
+  did themselves takes the stage (a region opening on the map, a task's
+  medal); a teammate's is a slip at the top. A region earned is shown large to
+  the whole team, except to a player with a task open. No name is shown.
+- **The replay** (`lib/regionReplay.js`, `RegionReplay.jsx`): once the game is
+  over, `regions_replay` (`20261227000000_regions_replay.sql`) hands over every
+  region opened and task completed. It plays once per browser, and the banner
+  and awards wait for it, as they name the winner.
 - **Tests**: `scripts/regions-smoke-test.sql`. Migrations reach the live
   database when they are merged to `main`, so run them on a spare Supabase
   project first.

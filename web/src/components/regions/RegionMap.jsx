@@ -4,11 +4,12 @@ import {
 } from '../../lib/regionWorld.js';
 import { tileState } from '../../lib/bingo.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
-import { REGIONS, regionStatus, tileInitial } from '../../lib/regions.js';
+import { REGIONS, pts, regionStatus, tileInitial } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import TileIcon from '../TileIcon.jsx';
 import RegionBar from './RegionBar.jsx';
 import useRegionAreas from './useRegionAreas.js';
+import './moments.css';
 
 const IMG = `${import.meta.env.BASE_URL}${WORLD.src}`;
 // Shorter names for the map itself, where every letter costs space.
@@ -73,6 +74,10 @@ const REGION_TINT = {
  *   focus      region key to step into, or null for the world
  *   activeTile the task open in the side panel, outlined among the cards
  *
+ *   opening    the region that was opened just now: stepping into it is the
+ *              whole show (moments.css), which a press cuts short
+ *   ping       { key, id, color }: a region to light up for a moment, again for
+ *              every new id (the replay)
  *   still      a picture of a finished game: nothing on it can be pressed
  *
  * The organiser's builder (RegionBuilderMap) draws the same map with its own
@@ -87,7 +92,7 @@ const REGION_TINT = {
 export default function RegionMap({
   view, pickable = NONE, presence = NOBODY, selected, onSelect, finished,
   focus = null, activeTile = null, onTile, onBack, describe = null, renderZoom = null,
-  aside = null, still = false,
+  aside = null, still = false, opening = null, ping = null,
 }) {
   const wrapRef = useRef(null);
   const areas = useRegionAreas();
@@ -122,6 +127,9 @@ export default function RegionMap({
     const reg = view.regions.get(r.key);
     return { ...reg, status: regionStatus(reg) };
   }), [view]);
+  const isOpening = Boolean(focus) && opening === focus;
+  const [skipped, setSkipped] = useState(false);
+  useEffect(() => setSkipped(false), [isOpening]);
   const inFocus = focus ? view.regions.get(focus) : null;
 
   const keyFrom = (e) => e.target.closest?.('[data-region]')?.getAttribute('data-region') ?? null;
@@ -199,6 +207,16 @@ export default function RegionMap({
           />
         )}
 
+        {isOpening && !skipped && areas?.regions[focus] && (
+          <path d={areas.regions[focus]} pathLength="1" className="regions-trace" style={{ strokeWidth: 5 * k }} />
+        )}
+        {ping && shown.some((r) => r.key === ping.key) && (
+          <path
+            key={ping.id} d={areas.regions[ping.key]} className="regions-ping"
+            style={{ stroke: ping.color }} vectorEffect="non-scaling-stroke"
+          />
+        )}
+
         {selected && shown.some((r) => r.key === selected) && (
           <path
             d={areas.regions[selected]} fillRule="evenodd"
@@ -243,7 +261,7 @@ export default function RegionMap({
     <div className="territory-map regions-map">
       <div
         ref={wrapRef}
-        className={`territory-map-view regions-map-view${focus ? ' zoomed' : ''}`}
+        className={`territory-map-view regions-map-view${focus ? ' zoomed' : ''}${isOpening ? ' opening' : ''}${skipped ? ' skipped' : ''}`}
         // Opened, the frame is at least the map's shape and as tall as its
         // tasks need. A fixed aspect-ratio is not left to grow by itself:
         // Safari keeps the ratio and cut the tasks off after the first.
@@ -270,6 +288,13 @@ export default function RegionMap({
           </div>
         )}
 
+        {isOpening && !skipped && (
+          <button type="button" className="regions-title" onClick={() => setSkipped(true)}>
+            <span>New region</span>
+            <strong>{inFocus.name}</strong>
+            <span>{inFocus.tiles.length} {inFocus.tiles.length === 1 ? 'task' : 'tasks'} · {pts(inFocus.total ?? 0)}</span>
+          </button>
+        )}
         {inFocus && (renderZoom
           ? <div key={focus} className="regions-zoom">{renderZoom(inFocus)}</div>
           : <RegionTiles key={focus} region={inFocus} activeTile={activeTile} onTile={onTile} onBack={onBack} />)}

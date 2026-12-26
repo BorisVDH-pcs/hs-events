@@ -17,6 +17,7 @@ import { createRoot } from 'react-dom/client';
 import RegionsGame from '../components/regions/RegionsGame.jsx';
 import Wordmark from '../components/Wordmark.jsx';
 import { evidenceHandlers } from './stub-evidence.js';
+import { regionsReplayFixture } from './stub-supabase.js';
 import { REGIONS, fromServer, needFor, regionAt, squaresOf } from '../lib/regions.js';
 import '../styles.css';
 import '../seasons.css';
@@ -50,8 +51,23 @@ const TASKS = {
     ['Moons of Peril chest', 3, 1], ['Pickpocket a wealthy citizen', 1, 1]],
 };
 
+// The task's own icon, in the same order.
+const ICONS = {
+  misthalin: ['giant_mole', 'fishing_skill', 'antique_lamp', 'obor', 'mouldy_doll'],
+  asgarnia: ['black_knight_titan', 'runecraft_skill', 'bryophyta', 'last_man_standing', 'prayer_skill'],
+  kandarin: ['agility_skill', 'penance_queen', 'big_shark', 'kraken', 'thermonuclear_smoke_devil', 'cooking_skill'],
+  fremennik: ['dagannoth_rex', 'hunter_skill', 'magic_skill', 'vorkath'],
+  wilderness: ['callisto', 'agility_skill', 'team_cape_i'],
+  morytania: ['dharok_the_wretched', 'ring_of_endurance', 'slayer_skill', 'verzik_vitur', 'herblore_skill'],
+  desert: ['kalphite_queen', 'pharaohs_sceptre', 'coins', 'slayer_skill'],
+  karamja: ['tztok_jad', 'agility_skill', 'cooking_skill', 'obsidian_platebody'],
+  tirannwn: ['zulrah', 'crystalline_hunllef', 'enhanced_crystal_teleport_seed'],
+  kourend: ['firemaking_skill', 'great_olm', 'slayer_helmet', 'farming_skill', 'sarachnis'],
+  varlamore: ['sol_heredit', 'hunter_skill', 'blood_moon', 'thieving_skill'],
+};
+
 const TILES = REGIONS.flatMap((r) => (TASKS[r.key] ?? []).slice(0, 9).map(([name, worth, need], i) => ({
-  id: `tile-${r.key}-${i}`, position: squaresOf(r.key)[i], name, icon: null, worth,
+  id: `tile-${r.key}-${i}`, position: squaresOf(r.key)[i], name, icon: ICONS[r.key]?.[i] ?? null, worth,
   completion: 'points', required_evidence: need, options: [],
 })));
 const tileById = new Map(TILES.map((t) => [t.id, t]));
@@ -76,12 +92,13 @@ function fakeShot(label) {
 
 // ---- the simulated server ----
 
+let games = 0;
 function freshStore(seeded) {
   const s = {
     seq: 0,
     game: {
-      id: 'g-preview', name: 'Region Bingo — preview', mode: 'regions', status: 'active',
-      ends_at: inHours(26), region_threshold: THRESHOLD, starts_at: inHours(-5),
+      id: `g-preview-${++games}`, name: 'Region Bingo — preview', mode: 'regions', status: 'active',
+      ends_at: inHours(26), region_threshold: THRESHOLD, starts_at: inHours(-120), started_at: inHours(-120),
     },
     unlocks: new Map(TEAMS.map((t) => [t.id, []])),
     claims: new Map(TEAMS.map((t) => [t.id, new Map()])),
@@ -281,6 +298,17 @@ function beforeStart(isCaptain) {
   };
 }
 
+/** A teammate finishes a task: the smallest there is in the newest region. */
+function teammateMove(me) {
+  const regions = [...S.unlocks.get(me)].reverse().map((u) => u.region);
+  const tile = regions.map((key) => TILES
+    .filter((x) => regionAt(x.position) === key && !S.claims.get(me).get(x.id)?.done)
+    .sort((a, b) => a.worth - b.worth)[0]).find(Boolean);
+  if (!tile) return;
+  openTile(me, tile.id);
+  finishTile(me, tile);
+}
+
 function rivalMove(me) {
   const rivals = TEAMS.filter((t) => t.id !== me);
   const t = rivals[Math.floor(Math.random() * rivals.length)];
@@ -295,9 +323,42 @@ function rivalMove(me) {
   finishTile(t.id, tile);
 }
 
+/**
+ * The rest of a five-day event, the same every time, so the replay has
+ * something to tell: every team works through its regions and opens more.
+ */
+function playOut(moves = 64) {
+  let seed_ = 7;
+  const random = () => { seed_ = (seed_ * 16807) % 2147483647; return seed_ / 2147483647; };
+  const any = (list) => list[Math.floor(random() * list.length)];
+  for (let i = 0; i < moves; i += 1) {
+    const t = any(TEAMS);
+    if (S.unlocks.get(t.id).length === 0) pick(t.id, any(REGIONS).key);
+    const free = REGIONS.filter((r) => !opened(t.id, r.key));
+    if (picksOf(t.id) > 0 && free.length) pick(t.id, any(free).key);
+    const todo = TILES.filter((x) => opened(t.id, regionAt(x.position)) && !S.claims.get(t.id).get(x.id)?.done);
+    if (!todo.length) continue;
+    const tile = any(todo);
+    openTile(t.id, tile.id);
+    finishTile(t.id, tile);
+  }
+}
+
+/** regions_replay, with the whole game spread over the days it lasted. */
+function replayRows() {
+  const from = Date.parse(S.game.started_at);
+  const steps = S.events.filter((e) => e.type === 'region_opened' || e.type === 'tile_completed').reverse();
+  return steps.map((e, i) => ({
+    at: new Date(from + ((i + 1) / (steps.length + 1)) * (Date.now() - from)).toISOString(),
+    team_id: e.team_id, region: e.payload.region,
+    worth: e.type === 'tile_completed' ? e.payload.worth : null,
+  }));
+}
+
 function endGame() {
   const top = standings().find((r) => r.points > 0);
   S.game = { ...S.game, status: 'finished', winner_team_id: top?.team_id ?? null, ended_reason: 'time_up', ends_at: new Date().toISOString() };
+  regionsReplayFixture.rows = replayRows();
   pushEvent('game_ended', top?.team_id ?? null, { reason: 'time_up', points: top?.points ?? 0 });
 }
 
@@ -368,7 +429,15 @@ function Harness() {
           {captain ? 'As the captain' : 'As a member'}
         </button>
         <button onClick={run(() => rivalMove(me))} disabled={S.game.status !== 'active'}>Rival move</button>
+        <button onClick={run(() => teammateMove(me))} disabled={S.game.status !== 'active'}>Teammate finishes a task</button>
+        <button
+          onClick={run(() => pick(me, REGIONS.find((r) => !opened(me, r.key))?.key))}
+          disabled={S.game.status !== 'active' || picksOf(me) === 0}
+        >
+          Teammate opens a region
+        </button>
         <button onClick={run(endGame)} disabled={S.game.status !== 'active'}>Skip to end</button>
+        <button onClick={run(() => { playOut(); endGame(); })} disabled={S.game.status !== 'active'}>Play it out and end</button>
         <button onClick={() => setPrep((p) => !p)}>{prep ? 'Show running game' : 'Show before start'}</button>
         <button onClick={() => { freshStore(false); setError(null); bump(); }}>Fresh start</button>
         <button onClick={() => { freshStore(true); setError(null); bump(); }}>Reset demo</button>

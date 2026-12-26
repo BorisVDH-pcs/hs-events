@@ -566,6 +566,13 @@ begin
                (select string_agg(team_name || ' ' || regions_open::text || ' ' || regions_complete::text, '; ')
                   from regions_standings(g1)));
 
+    v_step := 'no replay while the game runs, not even for the organiser';
+    perform pg_temp.smoke_as(v_admin);
+    select count(*) into n from regions_replay(g1);
+    perform pg_temp.smoke_as(v_red);
+    select count(*) into n2 from regions_replay(g1);
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 0 and n2 = 0, n || ' and ' || n2 || ' steps');
+
     -- ========================================================
     -- Game 1: the timer
     -- ========================================================
@@ -631,6 +638,15 @@ begin
                and (select count(*) from jsonb_object_keys(st -> 'worth')) = 14,
                n || ' tiles');
 
+    v_step := 'and the replay has every region opened, and adds up to the standings';
+    select count(*) into n from regions_replay(g1) where worth is null;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               n = 4 and not exists (
+                 select 1 from regions_standings(g1) s
+                  where s.points <> coalesce((select sum(r.worth) from regions_replay(g1) r
+                                               where r.team_id = s.team_id), 0)),
+               n || ' regions opened');
+
     -- ========================================================
     -- Game 1: a revoke after the end moves the winner
     -- ========================================================
@@ -646,6 +662,10 @@ begin
     v_log := v_log || pg_temp.smoke_line(v_step,
                (res ->> 'winner_changed')::boolean and g.winner_team_id = blue and g.status = 'finished',
                'winner ' || coalesce((select name from teams where id = g.winner_team_id), 'none'));
+
+    v_step := 'the replay follows the revoke';
+    select sum(worth) into n from regions_replay(g1) where team_id = red;
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 2, coalesce(n, 0) || ' points for Red');
 
     v_step := 'and Red keeps Kandarin';
     v_log := v_log || pg_temp.smoke_line(v_step,
