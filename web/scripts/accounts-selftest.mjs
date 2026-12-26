@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   MAX_ACCOUNTS, MAX_RSN, accountStatus, accountStatusShort,
-  hasRsn, rsnClean, rsnError, rsnKey,
+  hasRsn, otherNames, rsnClean, rsnError, rsnKey,
 } from '../src/lib/accounts.js';
 
 // ---- The same name, written differently ----
@@ -205,5 +205,16 @@ assert.ok(allSql.includes("'all_accounts',   s.all_accounts"),
 for (const kept of ['starts_at', 'created_at', 'may_manage_game', "interval '14 days'"]) {
   assert.ok(allSql.includes(kept), `challenge_list still has ${kept}`);
 }
+
+// ---- The names an organiser reads under a player ----
+
+const acc = (rsn, is_primary = false) => ({ rsn, is_primary });
+assert.deepEqual(otherNames('Bog Witch', [acc('bog_witch', true)]), { main: null, alts: [] },
+  'a player who plays under their own name is not printed twice');
+assert.deepEqual(otherNames('Bog Witch', [acc('Bog Witch', true), acc('Swamp Witch')]),
+  { main: null, alts: ['Swamp Witch'] });
+assert.deepEqual(otherNames('Bog Witch', [acc('Swamp Witch', true), acc('Bog Witch')]),
+  { main: 'Swamp Witch', alts: [] }, 'a main under another name is said');
+assert.deepEqual(otherNames('Bog Witch', undefined), { main: null, alts: [] });
 
 console.log('accounts selftest: ok');

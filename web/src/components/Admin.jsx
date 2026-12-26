@@ -9,7 +9,7 @@ import {
   adminListLibrary, adminSaveLibraryTile, adminDeleteLibraryTile,
   adminSetTile, adminClearTile, adminSwapTiles, adminAutofillBoard, adminShuffleBoard,
   adminClearBoard, adminGameReadiness, adminResetPassword, adminListPasswordResets,
-  adminListAccountDeletions, adminProfileAccounts, adminAllProfileAccounts,
+  adminListAccountDeletions,
   adminListModerators,
   adminSetModeratorModes,
   adminSaveBoardPreset, adminApplyBoardPreset, adminDeleteBoardPreset,
@@ -54,13 +54,12 @@ import AnnounceCard from './AnnounceCard.jsx';
 import UnplacedPlayers from './UnplacedPlayers.jsx';
 import { GameReminders, LineBonus } from './GameExtras.jsx';
 import DiscordWebhooks from './DiscordWebhooks.jsx';
-import PasswordResetDialog from './PasswordResetDialog.jsx';
-import PlayerAccountsDialog from './PlayerAccountsDialog.jsx';
+import AccountsPane from './AccountsPane.jsx';
 import CardHead from './CardHead.jsx';
 import BuyInReview, { BuyInSettings } from './BuyInAdmin.jsx';
 import { buyinTotals, gp } from '../lib/buyin.js';
 import { rankedLabel, womLeftByDelete } from '../lib/challenge.js';
-import { Pick, PickChip, PickSet } from './Pick.jsx';
+import { Pick, PickSet } from './Pick.jsx';
 import { SectionTitle } from './Icon.jsx';
 import DateTimeField from './DateTimeField.jsx';
 import TileSuggestionReview from './TileSuggestionReview.jsx';
@@ -1355,50 +1354,45 @@ export default function Admin({ onViewAs, isAdmin = true, modes = NO_MODES, head
       {activePane === 'health' && <Health confirm={confirm} />}
 
       {activePane === 'accounts' && (
-        <Accounts
+        <AccountsPane
           profiles={profiles}
+          moderators={moderators}
+          modes={MODES}
           busy={busy}
           confirm={confirm}
           resets={passwordResets}
           deletions={accountDeletions}
           onOpenLog={() => { loadPasswordResets(); loadAccountDeletions(); }}
           onReset={async (profileId, password) => {
-            const result = await run(
+            const ok = worked(await run(
               () => adminResetPassword(profileId, password),
               'Password updated.',
               { refresh: [] }
-            );
-            if (worked(result)) loadPasswordResets();
-            return result;
+            ));
+            if (ok) loadPasswordResets();
+            return ok;
           }}
           onDelete={async (profileId, name) => {
-            const result = await run(
+            const ok = worked(await run(
               () => adminDeleteAccount(profileId),
               `${name} was deleted.`,
               { refresh: ['games'] }
-            );
-            if (worked(result)) loadAccountDeletions();
-            return result;
+            ));
+            if (ok) loadAccountDeletions();
           }}
-        />
-      )}
-
-      {activePane === 'accounts' && (
-        <ModeratorRoles
-          profiles={profiles}
-          moderators={moderators}
-          busy={busy}
-          confirm={confirm}
-          onSave={async (profileId, picked, name) => {
-            const result = await run(
-              () => adminSetModeratorModes(profileId, picked),
-              picked.length
-                ? `${name} runs ${picked.map(labelOfMode).join(', ')}.`
-                : `${name} is an ordinary player again.`,
+          onSaveModerators={async (changes) => {
+            const ok = worked(await run(
+              async () => {
+                for (const c of changes) await adminSetModeratorModes(c.id, c.modes);
+              },
+              changes.map((c) => (c.modes.length
+                ? `${c.name} runs ${c.modes.map(labelOfMode).join(', ')}.`
+                : `${c.name} is an ordinary player again.`)).join(' '),
               { refresh: [] }
-            );
-            if (worked(result)) loadModerators();
-            return result;
+            ));
+            // After a refusal too: the ones before it did go through.
+            await loadModerators();
+            return ok;
           }}
         />
       )}
@@ -3180,289 +3174,6 @@ function TimeEditor({ label, hint, value: saved, resetKey, busy, onSave }) {
         </button>
       )}
     </div>
-  );
-}
-
-/**
- * Set a player's password directly — the only account-recovery path in an app
- * with no real mailbox to send a reset link to. Deliberately its own section
- * rather than folded into Roster: it has nothing to do with any one game, and
- * everyone who plays across every game is a candidate, not just this game's
- * two teams.
- */
-function Accounts({ profiles, busy, confirm, onReset, onDelete, resets, deletions, onOpenLog }) {
-  const [query, setQuery] = useState('');
-  const [target, setTarget] = useState(null);
-  // Separate from `target`: looking somebody up is not the first half of
-  // resetting their password, and the two dialogs must not fight over one slot.
-  const [viewing, setViewing] = useState(null);
-
-  // Every name every player has told the site, keyed by profile. Null until
-  // the read lands, so a player is only ever called nameless once we know.
-  // Loaded here rather than by the console: nothing else reads it, and it is
-  // read fresh each time the pane opens, which is when anybody looks at it.
-  const [rsns, setRsns] = useState(null);
-  useEffect(() => {
-    let live = true;
-    adminAllProfileAccounts()
-      .then((rows) => {
-        if (!live) return;
-        const byProfile = {};
-        for (const r of rows) (byProfile[r.profile_id] ??= []).push(r);
-        setRsns(byProfile);
-      })
-      // Fails soft: a list without names is the list this pane always was.
-      .catch(() => { if (live) setRsns({}); });
-    return () => { live = false; };
-  }, []);
-
-  // One feed rather than two disclosures — the whole point of the log is a
-  // quick "did I actually do that", and reset vs delete is one word to add,
-  // not a reason to make an admin open two panels to find an entry.
-  const activity = [
-    ...resets.map((r) => ({ ...r, kind: 'reset' })),
-    ...deletions.map((d) => ({ ...d, kind: 'delete' })),
-  ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-  // Same reasoning as the roster picker: an admin account is not a player.
-  const players = profiles.filter((p) => !p.is_admin);
-  // Spaces, underscores and hyphens are the same character in a RuneScape
-  // name, so "zezima alt" has to find Zezima_Alt. Folded on both sides.
-  const fold = (t) => (t ?? '').toLowerCase().replace(/[\s_-]+/g, '');
-  const q = fold(query);
-  const matches = q
-    ? players.filter((p) => fold(p.display_name).includes(q)
-      || (rsns?.[p.id] ?? []).some((a) => fold(a.rsn).includes(q)))
-    : players;
-
-  return (
-    <section className="card">
-      <CardHead
-        title="Accounts"
-        more="Deleting removes the profile, its team place and its locked-in tiles, for good."
-      />
-
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={`Search ${players.length} player${players.length === 1 ? '' : 's'} or RuneScape names…`}
-        disabled={players.length === 0}
-      />
-      <ul className="account-list">
-        {matches.map((p) => (
-          <li key={p.id}>
-            <span className="account-who">
-              <span>{p.display_name}</span>
-              {/* The names only. Whether the hiscores ever found them is a
-                  second read per player, so it stays behind the button. */}
-              {rsns?.[p.id]?.length > 0 && (
-                <span className="account-rsns">
-                  {rsns[p.id].map((a) => (
-                    <span key={a.rsn} className={a.is_primary ? 'main' : undefined}>{a.rsn}</span>
-                  ))}
-                </span>
-              )}
-              {rsns && !rsns[p.id]?.length && (
-                <span className="account-rsns none">No RuneScape name yet</span>
-              )}
-            </span>
-            <MoreMenu
-              label={`More for ${p.display_name}`}
-              title={p.display_name}
-              items={[
-                // First, because it is the one an organiser reaches for most
-                // and the only one of the three that changes nothing.
-                { key: 'names', label: 'RuneScape names', onSelect: () => setViewing(p) },
-                { key: 'reset', label: 'Reset password', disabled: busy, onSelect: () => setTarget(p) },
-                {
-                  key: 'delete', label: 'Delete account', danger: true, disabled: busy,
-                  onSelect: async () => {
-                    // Same guard as deleting a game: hold the confirm button
-                    // disabled until the name is typed, so a stray click can
-                    // never wipe a real player's account.
-                    if (!(await confirm(
-                      `Delete ${p.display_name}'s account — their profile, team membership and any locked-in tiles.`,
-                      { title: 'Delete this account?', confirmLabel: 'Delete it', danger: true, requireText: p.display_name }
-                    ))) return;
-                    onDelete(p.id, p.display_name);
-                  },
-                },
-              ]}
-            />
-          </li>
-        ))}
-        {matches.length === 0 && <li className="muted">Nothing matches “{query}”.</li>}
-      </ul>
-
-      {/* Closed by default: opening Accounts to reset one password should not
-          also hand back a scrollable history every single time. */}
-      <details className="account-log" onToggle={(e) => { if (e.target.open) onOpenLog(); }}>
-        <summary>Recent activity</summary>
-        {activity.length === 0 ? (
-          <p className="muted">Nothing yet.</p>
-        ) : (
-          <ul>
-            {activity.map((a) => (
-              <li key={`${a.kind}-${a.id}`}>
-                <span>
-                  {a.kind === 'delete' ? 'Deleted ' : 'Reset password for '}
-                  <strong>{a.target_display_name}</strong>
-                </span>
-                <span>{new Date(a.created_at).toLocaleString()}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
-
-      {viewing && (
-        <PlayerAccountsDialog player={viewing} onClose={() => setViewing(null)} />
-      )}
-
-      {target && (
-        <PasswordResetDialog
-          player={target}
-          busy={busy}
-          onCancel={() => setTarget(null)}
-          onSave={async (password) => {
-            const result = await onReset(target.id, password);
-            if (worked(result)) setTarget(null);
-          }}
-        />
-      )}
-    </section>
-  );
-}
-
-/**
- * Hand an account the modes it may run.
- *
- * A moderator holds modes, not games: tick Challenge and they run every
- * challenge on the site, including ones another organiser set up. There is no
- * narrower grant to offer — `may_manage_game` joins `moderator_modes` to the
- * game's mode and stops there — so the screen says so rather than implying a
- * per-event permission that does not exist.
- *
- * Admins are not listed. `admin_set_moderator_modes` refuses them, because
- * `is_admin()` already covers every mode and unticking a box for one would
- * read as taking something away while taking nothing away.
- */
-function ModeratorRoles({ profiles, moderators, busy, confirm, onSave }) {
-  // Rows the admin has touched but not saved. A player picked from the list
-  // below starts here with nothing ticked; an existing moderator's row lands
-  // here the moment a box changes, and leaves again once Save goes through.
-  const [draft, setDraft] = useState({});
-
-  const saved = new Map(moderators.map((m) => [m.profile_id, m.modes ?? []]));
-  const nameOf = (id) => profiles.find((p) => p.id === id)?.display_name
-    ?? moderators.find((m) => m.profile_id === id)?.display_name
-    ?? 'unknown';
-
-  const rows = [...new Set([...saved.keys(), ...Object.keys(draft)])]
-    .map((id) => ({
-      id,
-      name: nameOf(id),
-      was: saved.get(id) ?? [],
-      now: draft[id] ?? saved.get(id) ?? [],
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  // An admin has nothing to be granted, and anyone already on screen is not a
-  // candidate twice over.
-  const candidates = profiles
-    .filter((p) => !p.is_admin && !saved.has(p.id) && !draft[p.id])
-    .sort((a, b) => a.display_name.localeCompare(b.display_name));
-
-  const toggle = (row, key, on) => setDraft((d) => ({
-    ...d,
-    [row.id]: on ? [...row.now, key] : row.now.filter((k) => k !== key),
-  }));
-
-  const forget = (id) => setDraft(({ [id]: _dropped, ...rest }) => rest);
-
-  const changed = (row) => row.now.length !== row.was.length
-    || row.now.some((k) => !row.was.includes(k));
-
-  return (
-    <section className="card">
-      <CardHead
-        title="Who runs what"
-        lead="Moderators run the kinds of event you tick."
-        more={(
-          <>
-            Making them, starting them, judging the evidence and ending them. They
-            hold the <em>mode</em> rather than one event, so ticking Challenge hands
-            them every challenge on the site, including ones somebody else set up.
-            Wiping a game’s progress, the suggestion queue and this screen stay yours.
-          </>
-        )}
-      />
-
-      <ul className="role-list">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <span className="role-name">{row.name}</span>
-            <span className="role-modes">
-              {/* Chips, not boxes: one row per moderator with five modes on
-                  it, where a column of boxes would be the wrong shape. Same
-                  marks and same gold, so it still reads as the one way of
-                  picking something. */}
-              {MODES.map((m) => (
-                <PickChip
-                  key={m.key}
-                  checked={row.now.includes(m.key)}
-                  disabled={busy}
-                  onChange={(e) => toggle(row, m.key, e.target.checked)}
-                  label={m.label}
-                />
-              ))}
-            </span>
-            {row.was.length === 0 && row.now.length === 0 ? (
-              // Picked by mistake. Nothing has been sent, so this is a way off
-              // the screen rather than an action.
-              <button className="ghost" disabled={busy} onClick={() => forget(row.id)}>
-                Remove
-              </button>
-            ) : (
-              <button
-                disabled={busy || !changed(row)}
-                onClick={async () => {
-                  // Unticking the last box demotes them, and the row then
-                  // vanishes — worth asking first, because nothing left on
-                  // screen would say what had happened.
-                  if (row.now.length === 0 && !(await confirm(
-                    `${row.name} goes back to being an ordinary player and loses the console.`,
-                    { title: `Take every mode from ${row.name}?`, confirmLabel: 'Take them', danger: true }
-                  ))) return;
-                  const result = await onSave(row.id, row.now, row.name);
-                  if (worked(result)) forget(row.id);
-                }}
-              >
-                Save
-              </button>
-            )}
-          </li>
-        ))}
-        {rows.length === 0 && (
-          <li className="muted">Nobody runs anything yet — every event is an admin’s to run.</li>
-        )}
-      </ul>
-
-      <label className="role-add">
-        Add a moderator
-        <select
-          value=""
-          disabled={busy || candidates.length === 0}
-          onChange={(e) => { if (e.target.value) setDraft((d) => ({ ...d, [e.target.value]: [] })); }}
-        >
-          <option value="">Pick an account…</option>
-          {candidates.map((p) => (
-            <option key={p.id} value={p.id}>{p.display_name}</option>
-          ))}
-        </select>
-      </label>
-    </section>
   );
 }
 

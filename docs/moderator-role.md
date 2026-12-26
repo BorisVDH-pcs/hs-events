@@ -136,8 +136,8 @@ and the player screen now asks that instead; the eight of them are one-line
 swaps. `isAdmin` itself survives, because `Admin.jsx` still needs to tell the
 two apart.
 
-Accounts carries the grant itself: a "Who runs what" section under the
-account list, one row per moderator with a tick box per mode and a Save, over
+Accounts carries the grant itself: a "Moderators" tab beside the players, a
+table with one row per moderator, a column per mode and one Save, over
 `admin_list_moderators` and `admin_set_moderator_modes`. A player is picked
 from a dropdown of everyone who holds nothing yet; unticking a moderator's last
 mode is a demotion, so it asks first. Admins never appear in either list,

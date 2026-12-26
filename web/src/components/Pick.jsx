@@ -78,24 +78,25 @@ export function PickSet({ ask, label, children, wide = false, even = false }) {
 }
 
 /**
- * The same choice, shrunk to a pill.
+ * The same choice, shrunk to a tick box in a table.
  *
- * For picking several things out of a short named set where a column of boxes
- * would be the wrong shape -- the modes a moderator runs, where there is one
- * row per person and five modes on it. Same marks, same gold, no blurb.
+ * For the kinds of event a moderator runs: a row per person and a column per
+ * kind. The column heading names it on a wide screen, so the words beside the
+ * box only show on a phone, where the row folds out into a short list.
  */
-export function PickChip({ checked, onChange, disabled = false, label }) {
+export function PickCell({ checked, onChange, disabled = false, label, row }) {
   return (
-    <label className={`pick-chip${checked ? ' on' : ''}`}>
+    <label className={`pick-cell${checked ? ' on' : ''}`}>
       <input
         className="pick-input"
         type="checkbox"
         checked={checked}
         onChange={onChange}
         disabled={disabled}
+        aria-label={`${label}, ${row}`}
       />
       <span className="pick-mark pick-mark-checkbox" aria-hidden="true" />
-      {label}
+      <span className="pick-cell-label" aria-hidden="true">{label}</span>
     </label>
   );
 }

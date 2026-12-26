@@ -314,7 +314,20 @@ const playerAccounts = {};
       created_at: since(30), wom_found: true, last_seen: since(2),
     },
   ];
+  // Playing under another name, with the player name itself as the alt.
+  playerAccounts[byName('Barrows Bart')] = ['IronBartholo', 'Barrows Bart'].map((rsn, i) => ({
+    id: uid(), rsn, is_primary: i === 0, label: null,
+    created_at: since(50 - i), wom_found: true, last_seen: null,
+  }));
   // Raid Ronnie is deliberately absent: the empty state is a real answer.
+  // Everybody else plays under the name they registered with, as most do.
+  for (const p of profiles) {
+    if (p.is_admin || playerAccounts[p.id] || p.display_name === 'Raid Ronnie') continue;
+    playerAccounts[p.id] = [{
+      id: uid(), rsn: p.display_name, is_primary: true, label: null,
+      created_at: since(40), wom_found: true, last_seen: null,
+    }];
+  }
 }
 
 // Territory: the themed tasks as a saved 8x8 board, one per place, so
@@ -1318,8 +1331,11 @@ export const adminListAccountDeletions = () => wait([]);
 //
 // Real state, unlike the two above: granting a mode is the one account action
 // that is reversible, says nothing secret and is worth clicking through.
-// Seeded with one moderator so the screen does not open empty.
-const grants = new Map([[profiles[1].id, ['bingo']]]);
+// Seeded with two moderators so the screen does not open empty.
+const grants = new Map([
+  [profiles[1].id, ['bingo']],
+  [profiles[2].id, ['battleships', 'bingo', 'snakes', 'territory', 'regions', 'challenge']],
+]);
 
 export const adminListModerators = () => wait(
   [...grants.entries()]
