@@ -22,7 +22,8 @@ const STATUS = {
  * behind a confirm dialog because a pick cannot be taken back.
  *
  *   region     one entry of fromServer().regions
- *   presence   the teams that have opened it (public)
+ *   presence   the teams that have opened it, as far as my team may know: only
+ *              itself while the game runs, every team once it is over
  */
 export default function RegionPanel({
   game, view, region, presence, myTeamId, finished, onPick, onRefresh, onClose,
@@ -94,7 +95,7 @@ export default function RegionPanel({
       {error && <p className="error">{error}</p>}
 
 
-      {presence.length > 0 && (
+      {presence.some((t) => t.id !== myTeamId) && (
         <p className="muted regions-presence">
           Opened by{' '}
           {presence.map((t, i) => (

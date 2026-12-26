@@ -226,6 +226,16 @@ function standings() {
   return rows.map((r, i) => ({ ...r, place: i + 1 }));
 }
 
+/** regions_standings_for: another team's regions are secret until the end. */
+const standingsFor = (teamId) => standings().map((r) => (
+  S.game.status === 'finished' || r.team_id === teamId ? r : { ...r, regions_open: [], regions_complete: [] }));
+
+/** regions_event_details: the same for the feed's public rows. */
+const SECRET = ['region', 'region_name', 'region_points', 'region_need', 'funded_by', 'tile_id'];
+const eventsFor = (teamId) => S.events.map((e) => (
+  S.game.status === 'finished' || e.team_private || e.team_id === teamId ? e
+    : { ...e, payload: Object.fromEntries(Object.entries(e.payload).filter(([k]) => !SECRET.includes(k))) }));
+
 /** board_for_me: tiles_for_me and regions_state, for one team. */
 function boardFor(teamId, isCaptain) {
   const all = S.game.status === 'finished';
@@ -320,7 +330,7 @@ function Harness() {
   const game = prep ? { ...S.game, status: 'placement', starts_at: inHours(3) } : S.game;
   const rows = prep
     ? standings().map((r) => ({ ...r, points: 0, tiles_completed: 0, regions_open: [], regions_complete: [], picks: 0, needs_start: true }))
-    : standings();
+    : standingsFor(me);
 
   const actions = {
     pick: run(async (key) => pick(me, key, captain)),
@@ -371,7 +381,7 @@ function Harness() {
         myRole={captain ? 'captain' : 'member'}
         view={view}
         standings={rows}
-        events={prep ? [] : S.events.filter((e) => !e.team_private || e.team_id === me)}
+        events={prep ? [] : eventsFor(me).filter((e) => !e.team_private || e.team_id === me)}
         evidence={S.evidence.filter((e) => myClaimIds.has(e.claim_id))}
         actions={actions}
         onRefresh={bump}

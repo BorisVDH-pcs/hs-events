@@ -159,6 +159,13 @@ const ev = (type, payload, teamId = 'red') => ({ type, team_id: teamId, payload:
 assert.equal(regionsEventText(ev('region_opened', { region: 'misthalin', region_name: 'Misthalin', first: true }), 'Red'),
   'Red starts in Misthalin.');
 assert.equal(regionsEventText(ev('region_opened', { region: 'kandarin', first: false }), 'Red'), 'Red opened Kandarin.');
+// Another team's line: the server leaves the region out, and the words follow.
+assert.equal(regionsEventText(ev('region_opened', { first: true }), 'Red'), 'Red picked a first region.');
+assert.equal(regionsEventText(ev('region_opened', { first: false }), 'Red'), 'Red opened a new region.');
+assert.equal(regionsEventText(ev('region_completed', { threshold: 50, can_pick: true }), 'Red'),
+  'Red reached 50% of a region and can pick a new one.');
+assert.equal(regionsEventText(ev('region_completed', { threshold: 50, can_pick: false }), 'Red'), 'Red reached 50% of a region.');
+assert.equal(regionsEventText(ev('tile_completed', { worth: 5, points: 10 }), 'Red'), 'Red completed a tile (+5) — 10 points.');
 assert.equal(regionsEventText(ev('region_completed', { region_name: 'Misthalin', threshold: 50, can_pick: true }), 'Red'),
   'Red reached 50% of Misthalin and can pick a new region.');
 assert.equal(regionsEventText(ev('region_completed', { region_name: 'Misthalin', threshold: 50, can_pick: false }), 'Red'),

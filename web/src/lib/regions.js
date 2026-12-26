@@ -233,23 +233,26 @@ export function resultText(game, teams, standings = []) {
 
 /**
  * The feed line for a region event, or null for anything this mode does not
- * word (EventFeed then falls through to its shared lines). Public events never
- * name a tile: other teams must not learn the tasks of a region they have not
- * opened. `tileName`, when given, names it for the team that completed it.
+ * word (EventFeed then falls through to its shared lines). Which region it was
+ * is the team's own secret until the game is over: the server leaves it out of
+ * the payload for everyone else (20261226230000), and the line then says only
+ * that it happened. No public line names a tile; `tileName`, when given, names
+ * it for the team that completed it.
  */
 export function regionsEventText(e, who, tileName = () => null) {
   const p = e.payload ?? {};
   if (p.mode !== 'regions') return null;
-  const region = p.region_name ?? regionByKey.get(p.region)?.name ?? 'a region';
+  const region = p.region_name ?? regionByKey.get(p.region)?.name ?? null;
   switch (e.type) {
     case 'region_opened':
+      if (!region) return p.first ? `${who} picked a first region.` : `${who} opened a new region.`;
       return p.first ? `${who} starts in ${region}.` : `${who} opened ${region}.`;
     case 'region_completed':
-      return `${who} reached ${p.threshold}% of ${region}`
-        + (p.can_pick === false ? '.' : ' and can pick a new region.');
+      return `${who} reached ${p.threshold}% of ${region ?? 'a region'}`
+        + (p.can_pick === false ? '.' : ` and can pick a new ${region ? 'region' : 'one'}.`);
     case 'tile_completed': {
       const name = tileName(p.tile_id);
-      return `${who} completed ${name ? `“${name}”` : 'a tile'} in ${region} (+${p.worth}) — ${pts(Number(p.points))}.`;
+      return `${who} completed ${name ? `“${name}”` : 'a tile'}${region ? ` in ${region}` : ''} (+${p.worth}) — ${pts(Number(p.points))}.`;
     }
     case 'game_started':
       return 'Region Bingo has begun — captains, pick your team’s first region.';

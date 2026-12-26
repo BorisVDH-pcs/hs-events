@@ -56,8 +56,8 @@ const REGION_TINT = {
  * A region my team has not opened lies under fog. One it has opened is lit,
  * with its points towards the line; a complete one turns gold. When the team
  * has a pick to spend, the regions it may open breathe gold. The coloured dots
- * under a name are the teams that have opened it -- public, as the feed says
- * so anyway.
+ * under a name are the teams that have opened it: only my own while the game
+ * runs, every team once it is over.
  *
  * STEPPING IN. `focus` names a region whose tasks the team can see (one it
  * opened, or any once the game is over): the map flies into it, darkens the

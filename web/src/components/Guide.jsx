@@ -266,12 +266,12 @@ const REGIONS_STEPS = [
     targetId: 'regions-standings-section',
     phase: LIVE,
     title: '🏁 Standings',
-    body: "Most points first. A tick marks a complete region. Press a region to see it on the map.",
+    body: "Most points first. Under your team are its regions, with a tick on the complete ones. Press one to see it on the map.",
   },
   {
     targetId: 'event-feed-section',
     title: '📰 Activity Feed',
-    body: "Every region opened and task completed, live. Tasks in regions you have not opened are not named. Lines marked <strong>Team only</strong> are seen by your team alone.",
+    body: "Every region opened and task completed, live. Other teams’ regions stay <strong>secret</strong> until the game ends. Lines marked <strong>Team only</strong> are seen by your team alone.",
   },
   {
     targetId: 'app-header',
