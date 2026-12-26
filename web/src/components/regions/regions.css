@@ -6,21 +6,22 @@
    ============================================================ */
 
 /* No pan, no zoom: the whole world is always in view, so the page scrolls
-   under a finger as normal and the map keeps the image's shape at any width. */
-.regions-map-view,
-.regions-map-view:active {
-  aspect-ratio: 2960 / 1500;
+   under a finger as normal. The map gives the frame its shape (RegionMap), one
+   wide picture or, on a phone, two parts. Named with both maps' classes, as
+   styles.css loads after this file and shapes Territory's frame. */
+.regions-map .regions-map-view,
+.regions-map .regions-map-view:active {
+  aspect-ratio: auto;
   touch-action: manipulation;
   cursor: default;
 }
-/* Named twice over on purpose: styles.css loads after this file, and gives
-   Territory's map (which pans) a tall frame on a phone. This one does not pan,
-   so that frame was mostly empty sea. */
-@media (max-width: 700px) {
-  .regions-map .regions-map-view { aspect-ratio: 2960 / 1500; }
-}
+.regions-map .regions-map-view > svg,
+.regions-map .regions-west-map > svg { height: auto; }
+.regions-map .regions-map-view::after { box-shadow: none; }
 
 /* ---- the regions ---- */
+.regions-sea { fill: #1d2741; }
+.regions-veil { fill: rgba(12, 18, 34, .66); pointer-events: none; }
 .regions-area {
   fill: transparent;
   stroke: none;
@@ -28,33 +29,70 @@
   outline: none;
   transition: fill .5s var(--ease-out);
 }
-/* Fog over what the team has not opened; light over what it has. */
-.regions-area.locked   { fill: rgba(6, 9, 18, .52); }
-.regions-area.open     { fill: rgba(255, 223, 149, .07); }
-.regions-area.complete { fill: rgba(242, 193, 78, .26); }
-.regions-area.spent    { fill: rgba(242, 193, 78, .16); }
+/* Dimmed and washed in its own colour until the team opens it; then the real
+   map, as bright as it is. */
+.regions-area.locked { fill: color-mix(in srgb, color-mix(in srgb, var(--tint) 30%, #0a0f1c) 67%, transparent); }
+.regions-area.locked.hovered { fill: color-mix(in srgb, color-mix(in srgb, var(--tint) 30%, #0a0f1c) 48%, transparent); }
 .regions-area.hovered,
 .regions-area:focus-visible {
   stroke: var(--gold-lit);
-  stroke-width: 2.4;
-}
-.regions-area.locked.hovered { fill: rgba(6, 9, 18, .36); }
-
-.regions-pick-hatch {
-  fill: url(#regions-hatch);
-  pointer-events: none;
-  animation: territory-breathe 2.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .regions-pick-hatch { animation: none; opacity: .8; }
+  stroke-width: 5;
 }
 
-/* Small names on a phone: the plain face, close-set. */
-.regions-labels.small .territory-region-label text { font-family: var(--body); letter-spacing: 0; }
-.regions-label.locked text:first-child { fill: rgba(235, 235, 245, .58); }
-.regions-label.complete text:first-child,
-.regions-label.spent text:first-child { fill: var(--gold-lit); }
+.regions-edge { fill: none; stroke-linejoin: round; pointer-events: none; }
+.regions-edge.bed { stroke: rgba(8, 8, 10, .85); stroke-width: 2.4; }
+.regions-edge.quiet { stroke: rgba(235, 235, 245, .24); stroke-width: 1; }
+.regions-edge.pickable { stroke: var(--gold); stroke-width: 1.2; opacity: .75; }
+.regions-edge.opened { stroke: #ffe9b8; stroke-width: 2; }
+/* Two soft strokes rather than a blur, which a phone redraws slowly. */
+.regions-edge.glow { stroke: rgba(255, 223, 149, .26); stroke-width: 5; }
+.regions-edge.glow.wide { stroke: rgba(255, 223, 149, .16); stroke-width: 9; }
+.regions-edges.zoomed .regions-edge { opacity: .5; }
+
+.regions-label { pointer-events: none; }
+.regions-label text {
+  fill: rgba(235, 235, 245, .78);
+  stroke: rgba(8, 9, 14, .88);
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: var(--body);
+  font-weight: 700;
+  text-anchor: middle;
+}
+.regions-label text.sub { fill: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.regions-label.pickable text:first-child { fill: #f6d98c; }
+.regions-label:not(.locked) text:first-child { fill: #fff4d6; }
+.regions-label.locked text.sub { fill: rgba(235, 235, 245, .7); }
 .regions-team-dot { stroke: rgba(10, 6, 0, .9); pointer-events: auto; }
+
+/* ---- a phone's second part: Kourend and Varlamore, and what is open ---- */
+.regions-west { display: flex; border-top: 1px solid rgba(255, 223, 149, .22); }
+.regions-west-map { flex: none; }
+.regions-aside {
+  flex: 1; min-width: 0;
+  display: grid; align-content: start; gap: .5rem;
+  padding: .8rem .8rem .6rem;
+  background: rgba(10, 12, 18, .82);
+  font-size: .82rem;
+}
+.regions-aside h4 { margin: 0; font-size: .82rem; color: var(--gold); }
+.regions-aside p { margin: 0; font-size: .82rem; }
+.regions-aside-row {
+  display: grid; grid-template-columns: 1fr auto; gap: .3rem .5rem;
+  width: 100%;
+  padding: .15rem 0;
+  background: none; border: 0;
+  color: var(--text);
+  font: inherit; font-weight: 600; text-align: left;
+}
+.regions-aside-row .points { color: var(--label-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.regions-aside-row .bar {
+  grid-column: 1 / -1;
+  height: .3rem; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, .14);
+  overflow: hidden;
+}
+.regions-aside-row .bar i { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
 
 /* ---- above and below the map ---- */
 .regions-next {
@@ -71,9 +109,9 @@
   border-color: rgba(242, 193, 78, .5);
   color: var(--gold-lit);
 }
-.regions-legend .regions-key.locked   { background: rgba(6, 9, 18, .8); }
-.regions-legend .regions-key.open     { background: rgba(255, 223, 149, .16); }
-.regions-legend .regions-key.complete { background: rgba(242, 193, 78, .55); }
+.regions-legend .regions-key.locked { background: #2a3040; border-color: rgba(235, 235, 245, .3); }
+.regions-legend .regions-key.pickable { background: #2a3040; border-color: var(--gold); }
+.regions-legend .regions-key.open { background: #7d9a45; border-color: #ffe9b8; }
 .regions-dot-key {
   width: .7rem; height: .7rem; border-radius: 50%;
   box-shadow: 0 0 0 1.5px rgba(10, 6, 0, .9);
@@ -185,8 +223,7 @@ button.regions-chip:hover { border-color: var(--gold-deep); filter: none; }
    the rest of the world sinks into the dark, the region takes its own colour
    (--tint, set per region) and its tasks lie over it as glass cards. The
    frame grows when the cards need more room than the map's shape gives. */
-.regions-map-view svg { position: absolute; inset: 0; z-index: 0; }
-.regions-sea { fill: #2b3656; }
+.regions-map .regions-map-view.zoomed > svg { position: absolute; inset: 0; z-index: 0; height: 100%; }
 .regions-outside { fill: rgba(4, 6, 12, .72); pointer-events: none; }
 .regions-area.focus,
 .regions-area.focus.hovered { fill: transparent; stroke: none; cursor: default; }

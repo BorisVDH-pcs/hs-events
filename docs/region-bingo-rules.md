@@ -23,7 +23,7 @@ picked so the game can be played. Each one is easy to change.
 
 ## 1. The map
 
-- **The real OSRS world map**, the same one Territory uses. **(decided)**
+- **The real OSRS world map**, as Territory uses. **(decided)**
 - **All 11 Leagues regions are in play, each one outlined on the map.**
   **(decided)** Misthalin, Asgarnia, Kandarin, Fremennik Provinces,
   Wilderness, Morytania, Kharidian Desert, Karamja, Tirannwn, Kourend & Kebos
@@ -161,8 +161,11 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
   (`supabase/migrations/20261116120000_regions_enums.sql`).
 - **Everything else in one migration**,
   `supabase/migrations/20261116120100_regions_mode.sql`:
-  - **The map**: Territory's map image and the 11 region outlines in
-    `web/public/territory/areas.json`.
+  - **The map**: its own picture and 11 region outlines in
+    `web/public/regions/`, built by `tools/region_map.py`. The outlines follow
+    the Leagues region the OSRS Wiki gives each place, islands included.
+    Territory keeps its own, as its places are game rules. Islands the wiki
+    gives no region (the Sailing ones), or two (Lithkren), have no outline.
   - **A tile's region is its square**: region *k* (in map order) owns squares
     100(k−1)+1 to 100k, ten to a row, so a region game's rows run to 110.
     **Its points** are `tiles.worth`, the threshold is

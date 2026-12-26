@@ -7421,7 +7421,7 @@ button.history-head:focus-visible { outline: none; box-shadow: var(--glow-md); }
 .history-map { width: 100%; min-width: 0; }
 .history-map .territory-map { animation: none; }
 .history-map .territory-map-view { aspect-ratio: 2960 / 1500; touch-action: pan-y; }
-.history-regions .regions-area { cursor: default; }
+.history-regions .regions-map .regions-area { cursor: default; }
 .history-map-tabs { margin: 0; }
 .history-map-dot {
   display: inline-block;

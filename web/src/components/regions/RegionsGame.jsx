@@ -4,7 +4,6 @@ import { canSubmit, timeIsUp } from '../../lib/bingo.js';
 import {
   REGIONS, nextStep, pickRefusal, pts, regionStatus, resultText,
 } from '../../lib/regions.js';
-import { markerColor } from '../../lib/snakes.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import Awards from '../Awards.jsx';
 import useTileMarks from '../../hooks/useTileMarks.js';
@@ -55,15 +54,16 @@ export default function RegionsGame({
   const myTeam = teams.find((t) => t.id === myTeamId) ?? null;
   const myRow = standings.find((s) => s.team_id === myTeamId);
 
-  // Which teams have opened each region, from the standings: only my own while
-  // the game runs, as the server leaves the other teams' lists empty.
+  // The dots: which teams opened each region, once the game is over. While it
+  // runs the server names only my own, and those are the bright ones already.
   const presence = useMemo(() => {
     const out = new Map(REGIONS.map((r) => [r.key, []]));
+    if (!finished) return out;
     for (const s of standings) {
       for (const key of s.regions_open ?? []) out.get(key)?.push({ id: s.team_id, name: s.team_name, slot: s.slot });
     }
     return out;
-  }, [standings]);
+  }, [standings, finished]);
 
   const pickable = useMemo(() => new Set(
     REGIONS.map((r) => r.key).filter((key) => regionStatus(view.regions.get(key)) === 'locked'
@@ -167,7 +167,7 @@ export default function RegionsGame({
               <p className={`regions-next${pickable.size ? ' lit' : ''}`} role="status">{step}</p>
             )}
             {map}
-            {!focus && <RegionsLegend colour={myTeam ? markerColor(myTeam.slot) : null} />}
+            {!focus && <RegionsLegend pickable={isActive && pickable.size > 0} dots={finished} />}
           </div>
 
           <div className="side-col" id="regions-side-section">
@@ -255,14 +255,14 @@ function RegionsTimer({ endsAt }) {
   );
 }
 
-function RegionsLegend({ colour }) {
+function RegionsLegend({ pickable, dots }) {
   return (
     <ul className="territory-legend regions-legend muted" aria-label="Map key">
-      <li><span className="key regions-key locked" /> Not opened</li>
       <li><span className="key regions-key open" /> Opened</li>
-      <li><span className="key regions-key complete" /> Complete</li>
-      <li><span className="key openable" /> You can open it</li>
-      {colour && <li><span className="regions-dot-key" style={{ background: colour }} /> Your team was here</li>}
+      {pickable && <li><span className="key regions-key pickable" /> You can open it</li>}
+      <li><span className="key regions-key locked" /> Not opened</li>
+      <li>✓ Enough points for a new region</li>
+      {dots && <li><span className="regions-dot-key" style={{ background: 'var(--gold)' }} /> A team that opened it</li>}
     </ul>
   );
 }

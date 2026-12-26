@@ -393,7 +393,7 @@ function RegionsFinal({ maps }) {
         </div>
       )}
       <div className="history-map history-regions">
-        <RegionMap view={shown.view} presence={maps.presence} selected={null} onSelect={ignore} finished />
+        <RegionMap view={shown.view} presence={maps.presence} selected={null} onSelect={ignore} finished still />
       </div>
     </>
   );
