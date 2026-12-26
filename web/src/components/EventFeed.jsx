@@ -61,8 +61,8 @@ export default function EventFeed({ events, teams, myTeamId }) {
     // Territory names its places rather than coordinates, the same way.
     const territory = territoryEventText(e, who);
     if (territory) return territory;
-    // Region Bingo names regions, and never a tile in a public line: other
-    // teams must not learn the tasks of a region they have not opened.
+    // Region Bingo names a region only to the team it is about, and never a tile
+    // in a public line: the rest is that team's secret.
     const regions = regionsEventText(e, who);
     if (regions) return regions;
     // A challenge has no board at all: its lines are figures and a ladder.

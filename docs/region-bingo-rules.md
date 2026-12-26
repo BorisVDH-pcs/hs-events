@@ -13,8 +13,8 @@ How it differs from the modes we already have:
 - **Bingo** has one card with every tile open from the start, one point each.
   Here tiles are worth different points, and most of the map starts locked.
 - **Territory** has teams fighting over places and stealing them from each
-  other. Here no team can touch another team's progress. The map shows where a
-  team has been, not what it holds.
+  other. Here no team can touch another team's progress, or see which regions
+  it has opened.
 
 Decisions made by Boris are marked **(decided)**. Everything else is a default
 picked so the game can be played. Each one is easy to change.
@@ -131,16 +131,20 @@ from Duke Sucellus counts for Duke's set only.
 
 ## 5. The feed
 
-Tile names stay hidden from teams that haven't opened that region, in the feed
-and on Discord too.
+**Which regions a team has opened is secret from the other teams until the game
+is over** **(decided, 2026-12-26)**: on the map, in the standings and in the
+feed. Its points and picks stay public. Organisers see every team's regions on
+the console. Tile names are never in a public line.
 
-- "Lumby Lads picked Misthalin as their first region."
-- "Lumby Lads completed Barrows chest: +5 points." (to teams that have opened
-  that region)
-- "Lumby Lads completed a tile in Morytania." (to everyone else)
-- "Lumby Lads completed Misthalin and can pick a new region."
-- "Lumby Lads opened Karamja."
-- "Time's up! Lumby Lads wins with 42 points."
+| Your own team reads | Everyone else, and Discord |
+|---|---|
+| Lumby Lads starts in Misthalin. | Lumby Lads picked a first region. |
+| Lumby Lads completed a tile in Misthalin (+5) — 10 points. | Lumby Lads completed a tile (+5) — 10 points. |
+| Lumby Lads reached 50% of Misthalin and can pick a new region. | Lumby Lads reached 50% of a region and can pick a new one. |
+| Lumby Lads opened Karamja. | Lumby Lads opened a new region. |
+
+Discord's shared channel is read by every team, so it always uses the second
+wording. "Time's up! Lumby Lads wins with 42 points." reads the same everywhere.
 
 ## 6. For later
 
@@ -175,6 +179,10 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
     (first pick) and that the team has a pick. `add_evidence` refuses a tile in
     a region the team hasn't opened. `tiles_for_team` hides those tiles, and
     the public feed never names one.
+  - **Other teams' regions** stay out of what the server sends
+    (`20261226230000_regions_keep_choices_secret.sql`): `regions_standings_for`
+    empties their lists, and a trigger moves the secret half of a feed row to
+    `region_event_details`, which the board joins back for the team itself.
   - **From Bingo**: own progress with no claim step, the timer and
     `regions_settle`, and how the winner is chosen (most points, the earliest
     to reach them on a tie).

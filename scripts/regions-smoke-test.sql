@@ -99,7 +99,7 @@ declare
   ev uuid; preset uuid;
   res jsonb; st jsonb;
   s text;
-  n int; n2 int; n3 int; n4 int;
+  n int; n2 int; n3 int; n4 int; n5 int; n6 int; b3 boolean;
   w uuid; b boolean; b2 boolean;
   g games%rowtype;
   k int;
@@ -368,8 +368,9 @@ begin
     res := pg_temp.smoke_complete(g1, red, t[1]);
     select count(*) into n from game_events
      where game_id = g1 and team_id = red and type = 'region_completed';
-    select payload into st from game_events
-     where game_id = g1 and team_id = red and type = 'tile_completed';
+    select e.payload || d.details into st from game_events e
+      join region_event_details d on d.event_id = e.id
+     where e.game_id = g1 and e.team_id = red and e.type = 'tile_completed';
     v_log := v_log || pg_temp.smoke_line(v_step,
                (res ->> 'completed')::boolean and n = 0
                and st ->> 'region' = 'misthalin' and (st ->> 'points')::int = 2,
@@ -418,19 +419,19 @@ begin
     select discord_line(e) into s from game_events e
      where e.game_id = g1 and e.team_id = red and e.type = 'region_opened'
        and (e.payload ->> 'first')::boolean;
-    b := s ilike '%Red** starts in **Misthalin%';
+    b := s ilike '%Red** picked a first region%';
     select discord_line(e) into s from game_events e
      where e.game_id = g1 and e.team_id = red and e.type = 'region_opened'
        and not (e.payload ->> 'first')::boolean;
-    b := b and s ilike '%Red** opened **Kandarin%';
+    b := b and s ilike '%Red** opened a new region%';
     select discord_line(e) into s from game_events e
      where e.game_id = g1 and e.team_id = red and e.type = 'tile_completed'
        and e.payload ->> 'worth' = '5';
-    b := b and s ilike '%completed a tile in **Misthalin** (+5)%10 points%'
+    b := b and s ilike '%completed a tile (+5)%10 points%' and s not ilike '%Misthalin%'
            and s not ilike '%Smoke secret%' and s not ilike '% at %';
     select discord_line(e) into s from game_events e
      where e.game_id = g1 and e.team_id = red and e.type = 'region_completed';
-    b := b and s ilike '%reached 50% of **Misthalin** and can pick%';
+    b := b and s ilike '%reached 50% of a region and can pick%';
     v_log := v_log || pg_temp.smoke_line(v_step, b, s);
 
     -- What Blue can reach, read as the site reads it.
@@ -457,7 +458,29 @@ begin
       b2 := false;
     end;
     res := board_for_me(g1);
+    -- Everything about Red's regions that Blue's browser can get at: the rows
+    -- Realtime sends, the board, the standings, and the secret half itself.
+    select string_agg(e.payload::text, ' ') into s from game_events e
+     where e.game_id = g1 and e.team_id = red;
+    select count(*) into n5 from region_event_details;
+    select count(*) into n6 from regions_event_details(g1, red);
+    b3 := exists (select 1 from regions_standings_for(g1, red) x
+                   where x.team_id = red and x.regions_open <> '{}');
     execute 'reset role';
+    v_log := v_log || pg_temp.smoke_line('Red''s feed rows say nothing of which region or tile',
+               s not ilike '%misthalin%' and s not ilike '%kandarin%' and s not like '%region_need%'
+               and s not like '%region_points%' and s not like '%tile_id%', s);
+    v_log := v_log || pg_temp.smoke_line('Blue cannot get the rest any other way',
+               n5 = 0 and n6 = 0 and not b3, n5 || ' rows, ' || n6 || ' details');
+    v_log := v_log || pg_temp.smoke_line('Blue''s board: Red''s lines without regions, its own with them',
+               not exists (select 1 from jsonb_array_elements(res -> 'events') e
+                            where e ->> 'team_id' = red::text and e -> 'payload' ? 'region')
+               and exists (select 1 from jsonb_array_elements(res -> 'events') e
+                            where e ->> 'team_id' = blue::text and e -> 'payload' ->> 'region' = 'asgarnia'),
+               null);
+    v_log := v_log || pg_temp.smoke_line('Blue''s board: Red''s regions left out of the standings',
+               (select bool_and((x -> 'regions_open' = '[]'::jsonb) = (x ->> 'team_id' = red::text))
+                  from jsonb_array_elements(res -> 'standings') x), res ->> 'standings');
     v_log := v_log || pg_temp.smoke_line('Blue cannot read region_unlocks directly', n = 0, n || ' rows');
     v_log := v_log || pg_temp.smoke_line('Red''s regions and tiles completed are public', n2 = 6, n2 || ' events');
     v_log := v_log || pg_temp.smoke_line('Red''s submissions (with tile names) are not', n3 = 0, n3 || ' visible');
@@ -526,7 +549,15 @@ begin
     v_log := v_log || pg_temp.smoke_line(v_step, n = 10 and n2 = 1 and n3 = 4 and n4 = 2,
                'Red ' || n || ' (' || n2 || '), Blue ' || n3 || ' (' || n4 || ')');
 
-    v_step := 'regions open and complete per team';
+    v_step := 'Blue sees its own regions, never Red''s';
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               (select regions_open = '{}' and regions_complete = '{}'
+                  from regions_standings(g1) where team_id = red)
+               and (select regions_open = '{asgarnia,kandarin}'
+                      from regions_standings(g1) where team_id = blue), null);
+
+    perform pg_temp.smoke_as(v_admin);
+    v_step := 'regions open and complete per team, for the organiser';
     v_log := v_log || pg_temp.smoke_line(v_step,
                (select regions_open = '{misthalin,kandarin}' and regions_complete = '{misthalin}'
                   from regions_standings(g1) where team_id = red)
@@ -594,6 +625,9 @@ begin
     st := regions_state(g1, blue);
     v_log := v_log || pg_temp.smoke_line(v_step,
                n = 14 and (st -> 'regions' -> 0 ->> 'total')::int = 10
+               and (select regions_open = '{misthalin,kandarin}' from regions_standings(g1) where team_id = red)
+               and exists (select 1 from jsonb_array_elements(board_for_me(g1) -> 'events') e
+                            where e ->> 'team_id' = red::text and e -> 'payload' ->> 'region' = 'kandarin')
                and (select count(*) from jsonb_object_keys(st -> 'worth')) = 14,
                n || ' tiles');
 

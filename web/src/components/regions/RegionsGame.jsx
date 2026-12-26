@@ -55,7 +55,8 @@ export default function RegionsGame({
   const myTeam = teams.find((t) => t.id === myTeamId) ?? null;
   const myRow = standings.find((s) => s.team_id === myTeamId);
 
-  // Which teams have opened each region: public, from the standings.
+  // Which teams have opened each region, from the standings: only my own while
+  // the game runs, as the server leaves the other teams' lists empty.
   const presence = useMemo(() => {
     const out = new Map(REGIONS.map((r) => [r.key, []]));
     for (const s of standings) {

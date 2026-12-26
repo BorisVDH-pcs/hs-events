@@ -9,8 +9,9 @@ import { SectionTitle } from '../Icon.jsx';
  * win if the game ended now.
  *
  * Under each team: the regions it has opened, a tick on the complete ones.
- * Which regions a team holds is public (the feed announces every one); what
- * is in them is not, so no tile names here.
+ * A player gets only their own team's regions until the game is over; the
+ * server leaves the others' lists empty (20261226230000). An organiser's
+ * console gets them all.
  *
  *   rows      regions_standings rows
  *   onFind    optional: press a region chip to look at it on the map
