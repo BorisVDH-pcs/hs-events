@@ -13,13 +13,13 @@ import StartTimeBadge from '../StartTimeBadge.jsx';
 import RegionMap from './RegionMap.jsx';
 import RegionMoment, { useMoments } from './RegionMoments.jsx';
 import RegionReplay, { useReplay } from './RegionReplay.jsx';
+import RegionOverview from './RegionOverview.jsx';
 import RegionPanel from './RegionPanel.jsx';
 import RegionTilePanel from './RegionTilePanel.jsx';
 import RegionStandings from './RegionStandings.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
 import { ordinal } from '../../lib/history.js';
 import './regions.css';
-import GameHint from '../GameHint.jsx';
 import { usePlayerView } from '../../lib/playerView.js';
 
 /**
@@ -252,28 +252,9 @@ export default function RegionsGame({
                   onClose={() => setSelected(null)}
                 />
               ) : (
-                <GameHint
-                  title={finished ? 'The final map' : 'Region Bingo'}
-                  text={finished
-                    ? 'Press a region on the map to see its tasks.'
-                    : `Press a region on the map to see its tasks. ${view.threshold}% of its points earns a pick.`}
-                >
-                  {opened.length > 0 && (
-                    <>
-                      <p className="muted">Your regions</p>
-                      <ul className="regions-mine">
-                        {opened.map((r) => (
-                          <li key={r.key}>
-                            <button type="button" className="territory-link-chip" onClick={() => select(r.key)}>
-                              {r.name}
-                              <span className="muted"> · {r.points ?? 0}/{r.total}{(r.points ?? 0) >= r.need ? ' ✓' : ''}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </GameHint>
+                <RegionOverview
+                  regions={opened} threshold={view.threshold} finished={finished} onSelect={select}
+                />
               )}
             </PhoneSheet>
             {side}

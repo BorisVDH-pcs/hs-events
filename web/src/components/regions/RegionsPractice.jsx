@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameServerContext } from '../../lib/gameServer.js';
 import { fromServer } from '../../lib/regions.js';
 import { createPractice } from '../../lib/regionsPractice.js';
+import Icon, { SectionTitle } from '../Icon.jsx';
 import { Sheet, useNarrow } from '../PhoneSheet.jsx';
 import RegionsGame from './RegionsGame.jsx';
 import './practice.css';
@@ -90,36 +91,48 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
   ) : null);
 
   // A press puts the phone's sheet away, so that what it did can be seen.
-  const button = (label, onClick, disabled = false) => (
-    <button type="button" disabled={disabled} onClick={() => { setOpen(false); onClick(); }}>{label}</button>
+  const press = (fn) => () => { setOpen(false); fn(); refresh(); };
+  const row = (icon, label, fn, off = false) => (
+    <li>
+      <button type="button" disabled={off} onClick={press(fn)}>
+        <span className="icon"><Icon name={icon} size={20} /></span>
+        {label}
+      </button>
+    </li>
   );
   const controls = (
     <div className="practice-controls">
-      <h3>Your team</h3>
-      <div>
-        {needsStart ? (
-          <>
-            {button(captain ? 'Be a player' : 'Be the captain', () => setCaptain((c) => !c), !running)}
-            {button('Captain picks a region', act(() => sim.mateOpens(teamId)), !running || captain)}
-          </>
-        ) : (
-          <>
-            {button('Finish a task', act(() => sim.mateFinishes(teamId)), !running || !sim.canFinish(teamId))}
-            {button('Open a region', act(() => sim.mateOpens(teamId)), !running || !sim.canOpen(teamId))}
-          </>
-        )}
-      </div>
-      <h3>Clock</h3>
-      <div>
-        {button('10 seconds left', act(() => sim.endIn(COUNTDOWN_MS)), !running)}
-        {button('Skip to the end', act(() => sim.playToEnd()), !running)}
-      </div>
+      {needsStart && running && (
+        <>
+          <h3>You play as</h3>
+          <div className="practice-choice">
+            <button type="button" aria-pressed={captain} onClick={() => setCaptain(true)}>Captain</button>
+            <button type="button" aria-pressed={!captain} onClick={() => setCaptain(false)}>Player</button>
+          </div>
+        </>
+      )}
+      {running ? (
+        <>
+          <h3>Make it happen</h3>
+          <ul>
+            {needsStart ? (
+              !captain && row('place', 'Your captain picks a region', () => sim.mateOpens(teamId))
+            ) : (
+              <>
+                {row('done', 'A teammate finishes a task', () => sim.mateFinishes(teamId), !sim.canFinish(teamId))}
+                {row('place', 'A teammate opens a region', () => sim.mateOpens(teamId), !sim.canOpen(teamId))}
+              </>
+            )}
+            {row('history', 'Only 10 seconds left', () => sim.endIn(COUNTDOWN_MS))}
+            {row('finish', 'Skip to the end', () => sim.playToEnd())}
+          </ul>
+        </>
+      ) : <p className="muted">This game is over. Start another one:</p>}
       <h3>New game</h3>
-      <div>
-        {button('Random point', () => start('random'))}
-        {button('The start', () => start('start'))}
-        {button('Halfway', () => start('halfway'))}
-        {button('Near the end', () => start('late'))}
+      <div className="practice-choice">
+        {[['random', 'Random'], ['start', 'Start'], ['halfway', 'Halfway'], ['late', 'Late']].map(([stage, label]) => (
+          <button key={stage} type="button" onClick={press(() => start(stage))}>{label}</button>
+        ))}
       </div>
     </div>
   );
@@ -139,7 +152,7 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
       {open && narrow && (
         <Sheet label="Practice controls" onClose={() => setOpen(false)}>
           <div className="sheet-head">
-            <h2>Practice controls</h2>
+            <h2><SectionTitle icon="configure">Practice controls</SectionTitle></h2>
             <button type="button" className="ghost" onClick={() => setOpen(false)}>Close</button>
           </div>
           {controls}
@@ -159,7 +172,12 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
           actions={actions}
           onRefresh={refresh}
           tileTools={tileTools}
-          side={narrow ? null : <section className="card practice-side"><h2>Practice controls</h2>{controls}</section>}
+          side={narrow ? null : (
+            <section className="bingo-tile-panel practice-side" aria-labelledby="practice-title">
+              <h2 id="practice-title"><SectionTitle icon="configure">Practice controls</SectionTitle></h2>
+              {controls}
+            </section>
+          )}
         />
       </div>
     </GameServerContext.Provider>
