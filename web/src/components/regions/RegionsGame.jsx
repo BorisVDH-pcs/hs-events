@@ -40,10 +40,11 @@ import { usePlayerView } from '../../lib/playerView.js';
  * (`actions.settle`, regions_settle) when its countdown reaches zero.
  *
  * `tileTools` lets a practice game (RegionsPractice) put its "Finish this task"
- * button under the tile panel. A real game never passes it.
+ * button under the tile panel, and `side` its controls under it in the right
+ * column. A real game passes neither.
  */
 export default function RegionsGame({
-  game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools,
+  game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools, side = null,
 }) {
   const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);
@@ -275,6 +276,7 @@ export default function RegionsGame({
                 </GameHint>
               )}
             </PhoneSheet>
+            {side}
           </div>
         </div>
       </section>

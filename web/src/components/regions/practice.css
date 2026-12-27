@@ -5,9 +5,30 @@
   border: 1px dashed var(--gold); border-radius: var(--r-md);
 }
 
-@media (max-width: 600px) {
-  .view-as-banner.practice-bar { flex-wrap: wrap; }
-  .view-as-banner.practice-bar .view-as-text { flex-basis: 100%; white-space: normal; }
-  .view-as-banner.practice-bar .view-as-actions { flex: 1; }
-  .view-as-banner.practice-bar .view-as-actions button { flex: 1 1 auto; min-height: 40px; white-space: nowrap; }
+.practice-bar {
+  display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem;
+  color: var(--label-2); font-size: .875rem;
 }
+.practice-bar p { flex: 1; min-width: 0; margin: 0; }
+.practice-bar b { margin-right: .4rem; color: var(--gold); }
+.practice-bar button { min-height: 40px; padding: .3rem .9rem; }
+
+.practice-controls { display: grid; gap: .4rem; }
+.practice-controls h3 { margin: .5rem 0 0; color: var(--label-2); font-size: .8125rem; font-weight: 600; }
+.practice-controls h3:first-child { margin-top: 0; }
+.practice-controls > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.practice-controls button {
+  min-height: 48px; padding: .4rem .6rem; border-radius: var(--r-md);
+  background: var(--fill-2, rgba(255, 255, 255, .08)); color: var(--text); font-weight: 600;
+}
+.practice-controls button:only-child { grid-column: 1 / -1; }
+.practice-controls button:disabled { opacity: .4; }
+.practice-side h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.practice-side .practice-controls button { min-height: 40px; font-size: .8125rem; padding: .3rem .4rem; }
+.practice-leave { width: 100%; margin-top: 1rem; min-height: 48px; }
+.practice-pill {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 21; min-height: 48px; padding: 0 1.1rem;
+  border-radius: 999px; box-shadow: var(--shadow-md);
+}
+.practice-pop { position: fixed; right: 1.25rem; bottom: 5rem; z-index: 21; width: 22rem; background: var(--panel-solid); box-shadow: var(--shadow-md); }
+@media (max-width: 1099.98px) { .practice-pill { right: 1rem; bottom: calc(56px + .75rem + env(safe-area-inset-bottom, 0px)); } }
