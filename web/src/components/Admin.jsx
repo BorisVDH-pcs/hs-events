@@ -60,7 +60,7 @@ import BuyInReview, { BuyInSettings } from './BuyInAdmin.jsx';
 import { buyinTotals, gp } from '../lib/buyin.js';
 import { rankedLabel, womLeftByDelete } from '../lib/challenge.js';
 import { Pick, PickSet } from './Pick.jsx';
-import { SectionTitle } from './Icon.jsx';
+import Icon, { SectionTitle } from './Icon.jsx';
 import DateTimeField from './DateTimeField.jsx';
 import TileSuggestionReview from './TileSuggestionReview.jsx';
 import { useConfirm } from './ConfirmDialog.jsx';
@@ -1325,11 +1325,12 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
 
       {onPractice && PRACTICE_MODES.filter((m) => isAdmin || modes.includes(m)).map((m) => (
         <section key={m} className="card practice-card">
-          <div>
+          <img src={`${import.meta.env.BASE_URL}${m}/practice.webp`} alt="" loading="lazy" />
+          <div className="practice-card-text">
             <h3>Practise {labelOfMode(m)}</h3>
-            <p className="muted">A made-up game to try things in. Only you see it, and nothing is saved.</p>
+            <p>Try everything in a made-up game. Only you see it, and nothing is saved.</p>
+            <button type="button" onClick={() => onPractice(m)}><Icon name="play" size={18} />Start practising</button>
           </div>
-          <button type="button" className="ghost" onClick={() => onPractice(m)}>Start practising</button>
         </section>
       ))}
 

@@ -119,6 +119,7 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
               !captain && row('place', 'Your captain picks a region', () => sim.mateOpens(teamId))
             ) : (
               <>
+                {row('award', 'Finish a whole region', () => sim.finishRegion(teamId), !sim.canFinish(teamId))}
                 {row('done', 'A teammate finishes a task', () => sim.mateFinishes(teamId), !sim.canFinish(teamId))}
                 {row('place', 'A teammate opens a region', () => sim.mateOpens(teamId), !sim.canOpen(teamId))}
               </>
