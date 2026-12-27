@@ -318,6 +318,16 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     return true;
   }
 
+  /** You finish all that is left of one of your regions, the one with the least to go. */
+  function finishRegion(teamId) {
+    const left = new Map();
+    for (const t of todo(teamId)) left.set(t.region, (left.get(t.region) ?? 0) + t.worth);
+    if (!left.size) return null;
+    const [key] = [...left].reduce((a, b) => (b[1] < a[1] ? b : a));
+    for (const t of todo(teamId)) if (t.region === key) finishTask(teamId, t.id);
+    return key;
+  }
+
   /** Somebody else on a team opens a region, where it may. */
   function mateOpens(teamId) {
     const locked = lockedFor(teamId);
@@ -479,7 +489,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     me: TEAMS[0].id,
     get game() { return game; },
     board, standingsFor, eventsFor, evidenceFor,
-    pick, openTile, addEvidence, finishTask, mateFinishes, mateOpens, move, settle, playToEnd, endIn,
+    pick, openTile, addEvidence, finishTask, finishRegion, mateFinishes, mateOpens, settle, playToEnd, endIn,
     canOpen: (teamId) => lockedFor(teamId).length > 0 && (!unlocks.get(teamId).length || paying(teamId).length > 0),
     canFinish: (teamId) => todo(teamId).length > 0,
 

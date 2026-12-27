@@ -35,7 +35,7 @@ const NOBODY = new Map();
 // Each region's own colour, washed over its corner of the map when the team
 // steps into it: meadow, stone, wheat, ice, blood, swamp, sand, lava,
 // crystal, royal blue, sun-baked clay.
-const REGION_TINT = {
+export const REGION_TINT = {
   misthalin: '#86b84e',
   asgarnia: '#a9bccf',
   kandarin: '#d2bb5c',

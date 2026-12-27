@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameServerContext } from '../../lib/gameServer.js';
 import { fromServer } from '../../lib/regions.js';
 import { createPractice } from '../../lib/regionsPractice.js';
-import MoreMenu from '../MoreMenu.jsx';
+import Icon, { SectionTitle } from '../Icon.jsx';
+import { Sheet, useNarrow } from '../PhoneSheet.jsx';
 import RegionsGame from './RegionsGame.jsx';
 import './practice.css';
 
@@ -23,8 +24,9 @@ const newGame = (stage) => createPractice({ stage, urlFor });
 /**
  * A practice game of Region Bingo: the players' own screen (RegionsGame) on a
  * made-up event (lib/regionsPractice.js), for an organiser who wants to try
- * things without setting one up. It opens somewhere in the middle, and the bar
- * at the bottom makes the other players do something, or the time run out.
+ * things without setting one up. It opens somewhere in the middle, and its
+ * controls make a teammate do something or the time run out: a card beside the
+ * map, or on a phone a sheet, so that nothing lies over the game.
  *
  * Nothing leaves the page and nothing is kept: see lib/practice.js.
  *
@@ -38,6 +40,9 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
   // The game changes in place; a new number is what draws it again.
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+
+  const [open, setOpen] = useState(false);
+  const narrow = useNarrow();
 
   const server = useMemo(() => sim.serverFor(teamId), [sim, teamId]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,11 +82,6 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
   const running = status === 'active' && Date.parse(endsAt) > Date.now();
 
   const { needsStart } = shown.view;
-  const others = sim.teams.filter((t) => t.id !== teamId);
-  const rival = () => {
-    const order = others.map((t) => [Math.random(), t.id]).sort((a, b) => a[0] - b[0]);
-    order.some(([, id]) => sim.move(id));
-  };
 
   const tileTools = (tile) => (running && tile.claim_status !== 'completed' ? (
     <div className="practice-tools">
@@ -90,8 +90,75 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
     </div>
   ) : null);
 
+  // A press puts the phone's sheet away, so that what it did can be seen.
+  const press = (fn) => () => { setOpen(false); fn(); refresh(); };
+  const row = (icon, label, fn, off = false) => (
+    <li>
+      <button type="button" disabled={off} onClick={press(fn)}>
+        <span className="icon"><Icon name={icon} size={20} /></span>
+        {label}
+      </button>
+    </li>
+  );
+  const controls = (
+    <div className="practice-controls">
+      {needsStart && running && (
+        <>
+          <h3>You play as</h3>
+          <div className="practice-choice">
+            <button type="button" aria-pressed={captain} onClick={() => setCaptain(true)}>Captain</button>
+            <button type="button" aria-pressed={!captain} onClick={() => setCaptain(false)}>Player</button>
+          </div>
+        </>
+      )}
+      {running ? (
+        <>
+          <h3>Make it happen</h3>
+          <ul>
+            {needsStart ? (
+              !captain && row('place', 'Your captain picks a region', () => sim.mateOpens(teamId))
+            ) : (
+              <>
+                {row('award', 'Finish a whole region', () => sim.finishRegion(teamId), !sim.canFinish(teamId))}
+                {row('done', 'A teammate finishes a task', () => sim.mateFinishes(teamId), !sim.canFinish(teamId))}
+                {row('place', 'A teammate opens a region', () => sim.mateOpens(teamId), !sim.canOpen(teamId))}
+              </>
+            )}
+            {row('history', 'Only 10 seconds left', () => sim.endIn(COUNTDOWN_MS))}
+            {row('finish', 'Skip to the end', () => sim.playToEnd())}
+          </ul>
+        </>
+      ) : <p className="muted">This game is over. Start another one:</p>}
+      <h3>New game</h3>
+      <div className="practice-choice">
+        {[['random', 'Random'], ['start', 'Start'], ['halfway', 'Halfway'], ['late', 'Late']].map(([stage, label]) => (
+          <button key={stage} type="button" onClick={press(() => start(stage))}>{label}</button>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <GameServerContext.Provider value={server}>
+      <div className="practice-bar" role="region" aria-label="Practice game">
+        <p>{narrow ? 'Nothing is saved' : <><b>Practice game</b> Only you see this, and nothing is saved.</>}</p>
+        {narrow && <button type="button" className="ghost" onClick={() => setOpen(true)}>Controls</button>}
+        {switchTeams && (
+          <select aria-label="Team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+            {sim.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        )}
+        {onLeave && <button type="button" className="ghost" onClick={onLeave}>Leave</button>}
+      </div>
+      {open && narrow && (
+        <Sheet label="Practice controls" onClose={() => setOpen(false)}>
+          <div className="sheet-head">
+            <h2><SectionTitle icon="configure">Practice controls</SectionTitle></h2>
+            <button type="button" className="ghost" onClick={() => setOpen(false)}>Close</button>
+          </div>
+          {controls}
+        </Sheet>
+      )}
       <div className="game-body practice">
         <RegionsGame
           key={`${shown.game.id}:${teamId}`}
@@ -106,65 +173,13 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
           actions={actions}
           onRefresh={refresh}
           tileTools={tileTools}
+          side={narrow ? null : (
+            <section className="bingo-tile-panel practice-side" aria-labelledby="practice-title">
+              <h2 id="practice-title"><SectionTitle icon="configure">Practice controls</SectionTitle></h2>
+              {controls}
+            </section>
+          )}
         />
-        <div className="view-as-banner practice-bar" role="region" aria-label="Practice game">
-          <p className="view-as-text">
-            <b>Practice game.</b>{' '}
-            <span className="view-as-long">Only you see this, and nothing is saved.</span>
-            <span className="view-as-short">Nothing is saved.</span>
-          </p>
-          <div className="view-as-actions">
-            <MoreMenu
-              className="ghost" label="Make something happen" disabled={!running}
-              items={[
-                needsStart && !captain && {
-                  key: 'first', label: 'Your captain picks a region', onSelect: act(() => sim.mateOpens(teamId)),
-                },
-                needsStart && {
-                  key: 'role', label: captain ? 'Be a player, not the captain' : 'Be the captain',
-                  note: 'Only the captain picks the first region', onSelect: () => setCaptain((c) => !c),
-                },
-                {
-                  key: 'task', label: 'A teammate finishes a task', disabled: !sim.canFinish(teamId),
-                  onSelect: act(() => sim.mateFinishes(teamId)),
-                },
-                !needsStart && {
-                  key: 'open', label: 'A teammate opens a region', disabled: !sim.canOpen(teamId),
-                  note: sim.canOpen(teamId) ? null : 'Your team has no pick to spend yet',
-                  onSelect: act(() => sim.mateOpens(teamId)),
-                },
-                { key: 'rival', label: 'Another team makes a move', onSelect: act(rival) },
-                {
-                  key: 'clock', label: 'The time runs out in 10 seconds',
-                  onSelect: act(() => sim.endIn(COUNTDOWN_MS)),
-                },
-                {
-                  key: 'end', label: 'Skip to the end', note: 'Every team plays on until the time is up',
-                  onSelect: act(() => sim.playToEnd()),
-                },
-              ]}
-            >
-              Make something happen
-            </MoreMenu>
-            <MoreMenu
-              className="ghost" label="New game" title="Start a new practice game"
-              items={[
-                { key: 'random', label: 'At a random point', onSelect: () => start('random') },
-                { key: 'start', label: 'At the very start', note: 'You pick the first region', onSelect: () => start('start') },
-                { key: 'halfway', label: 'Halfway', onSelect: () => start('halfway') },
-                { key: 'late', label: 'Close to the end', onSelect: () => start('late') },
-              ]}
-            >
-              New game
-            </MoreMenu>
-            {switchTeams && (
-              <select aria-label="Team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-                {sim.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            )}
-            {onLeave && <button type="button" className="primary" onClick={onLeave}>Leave</button>}
-          </div>
-        </div>
       </div>
     </GameServerContext.Provider>
   );

@@ -103,6 +103,19 @@ const shots = sim.evidenceFor(me);
 assert.equal(Object.keys(await server.signedUrls(shots.map((e) => e.storage_path))).length, shots.length);
 assert.equal(sim.evidenceFor(`${PRACTICE}team-2`).length, 0);
 
+// Finishing a whole region: the one with the least to go, and only that one.
+const whole = createPractice({ stage: 'halfway', random: seeded(9) });
+const leftIn = (r) => r.total - r.points;
+const was = [...viewOf(whole).regions.values()].filter((r) => r.opened && leftIn(r) > 0);
+const key = whole.finishRegion(whole.me);
+assert.equal(leftIn(was.find((r) => r.key === key)), Math.min(...was.map(leftIn)));
+for (const r of was) {
+  const now = viewOf(whole).regions.get(r.key);
+  assert.equal(now.points, r.key === key ? r.total : r.points);
+}
+while (whole.finishRegion(whole.me));
+assert.ok(!whole.canFinish(whole.me));
+
 // "I'm on this"
 const other = createPractice({ stage: 'halfway', random: seeded(5) });
 const theirs = other.serverFor(other.me);

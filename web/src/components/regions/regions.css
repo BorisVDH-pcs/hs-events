@@ -216,7 +216,23 @@ button.regions-chip:hover { border-color: var(--gold-deep); filter: none; }
 }
 
 .regions-back { justify-self: start; margin-bottom: .4rem; padding-left: .2rem; }
-.regions-mine { list-style: none; margin: .3rem 0 .8rem; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+/* The team's regions, beside the map (RegionOverview.jsx). */
+.regions-overview-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.regions-overview h2, .regions-overview p { margin: 0; }
+.regions-overview ul { list-style: none; margin: .6rem -.5rem .5rem; padding: 0; }
+.regions-overview li button {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .1rem .55rem;
+  width: 100%; padding: .5rem; border: 0; border-radius: var(--r-md);
+  background: none; box-shadow: none; color: var(--text); font: inherit; text-align: left;
+}
+.regions-overview li button:hover { background: var(--fill-2); }
+.regions-overview .dot { width: .6rem; height: .6rem; border-radius: 50%; }
+.regions-overview .name { min-width: 0; font-size: var(--t-subhead); font-weight: 600; }
+.regions-overview .points { color: var(--label-2); font-size: var(--t-footnote); font-variant-numeric: tabular-nums; }
+.regions-overview .points b { color: var(--text); }
+.regions-overview .regions-bar-wrap { grid-column: 1 / -1; margin-top: .35rem; }
+.regions-overview p { font-size: var(--t-footnote); }
+.regions-overview .link { justify-self: start; margin-top: .5rem; }
 
 /* ---- stepping into a region ----
    The map flies into a region the team has opened (RegionMap's useFlight),

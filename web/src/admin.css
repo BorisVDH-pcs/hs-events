@@ -43,9 +43,26 @@
 .page-head p { margin: 0; }
 .page-head > button { flex: none; min-height: 44px; }
 /* The way into a practice game, under the events. */
-.practice-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
-.admin .practice-card h3, .practice-card p { margin: 0; }
-.practice-card button { min-height: 44px; }
+.practice-card { position: relative; display: grid; padding: 0; overflow: hidden; }
+.practice-card img {
+  width: 100%; height: 9rem; object-fit: cover;
+  -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent);
+}
+.practice-card-text { position: relative; margin-top: -2rem; padding: 0 var(--s-4) var(--s-4); }
+.admin .practice-card h3 { display: block; margin: 0 0 var(--s-1); font-size: var(--t-title3); font-weight: 700; }
+.practice-card p { margin: 0 0 var(--s-4); color: var(--label-2); font-size: var(--t-subhead); }
+.practice-card button {
+  display: flex; align-items: center; justify-content: center; gap: var(--s-2);
+  width: 100%; min-height: 48px;
+}
+@media (min-width: 700px) {
+  .practice-card img {
+    position: absolute; inset: 0 0 0 auto; width: 60%; height: 100%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); mask-image: linear-gradient(90deg, transparent, #000 60%);
+  }
+  .practice-card-text { margin: 0; padding: var(--s-5); max-width: 24rem; }
+  .practice-card button { width: auto; padding-inline: 1.4rem; }
+}
 .page-head + .card-more { margin: 0 0 var(--s-3); }
 .to-do { color: var(--gold); }
 

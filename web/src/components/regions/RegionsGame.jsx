@@ -13,13 +13,13 @@ import StartTimeBadge from '../StartTimeBadge.jsx';
 import RegionMap from './RegionMap.jsx';
 import RegionMoment, { useMoments } from './RegionMoments.jsx';
 import RegionReplay, { useReplay } from './RegionReplay.jsx';
+import RegionOverview from './RegionOverview.jsx';
 import RegionPanel from './RegionPanel.jsx';
 import RegionTilePanel from './RegionTilePanel.jsx';
 import RegionStandings from './RegionStandings.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
 import { ordinal } from '../../lib/history.js';
 import './regions.css';
-import GameHint from '../GameHint.jsx';
 import { usePlayerView } from '../../lib/playerView.js';
 
 /**
@@ -40,10 +40,11 @@ import { usePlayerView } from '../../lib/playerView.js';
  * (`actions.settle`, regions_settle) when its countdown reaches zero.
  *
  * `tileTools` lets a practice game (RegionsPractice) put its "Finish this task"
- * button under the tile panel. A real game never passes it.
+ * button under the tile panel, and `side` its controls under it in the right
+ * column. A real game passes neither.
  */
 export default function RegionsGame({
-  game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools,
+  game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools, side = null,
 }) {
   const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);
@@ -251,30 +252,12 @@ export default function RegionsGame({
                   onClose={() => setSelected(null)}
                 />
               ) : (
-                <GameHint
-                  title={finished ? 'The final map' : 'Region Bingo'}
-                  text={finished
-                    ? 'Press a region on the map to see its tasks.'
-                    : `Press a region on the map to see its tasks. ${view.threshold}% of its points earns a pick.`}
-                >
-                  {opened.length > 0 && (
-                    <>
-                      <p className="muted">Your regions</p>
-                      <ul className="regions-mine">
-                        {opened.map((r) => (
-                          <li key={r.key}>
-                            <button type="button" className="territory-link-chip" onClick={() => select(r.key)}>
-                              {r.name}
-                              <span className="muted"> · {r.points ?? 0}/{r.total}{(r.points ?? 0) >= r.need ? ' ✓' : ''}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </GameHint>
+                <RegionOverview
+                  regions={opened} threshold={view.threshold} finished={finished} onSelect={select}
+                />
               )}
             </PhoneSheet>
+            {side}
           </div>
         </div>
       </section>
