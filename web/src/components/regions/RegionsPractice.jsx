@@ -6,7 +6,6 @@ import { Sheet, useNarrow } from '../PhoneSheet.jsx';
 import RegionsGame from './RegionsGame.jsx';
 import './practice.css';
 
-const LAYOUT = new URLSearchParams(window.location.search).get('layout') ?? 'A';
 const COUNTDOWN_MS = 10_000;
 
 /** What a made-up screenshot looks like, or the picture that was picked. */
@@ -24,8 +23,9 @@ const newGame = (stage) => createPractice({ stage, urlFor });
 /**
  * A practice game of Region Bingo: the players' own screen (RegionsGame) on a
  * made-up event (lib/regionsPractice.js), for an organiser who wants to try
- * things without setting one up. It opens somewhere in the middle, and the bar
- * at the bottom makes the other players do something, or the time run out.
+ * things without setting one up. It opens somewhere in the middle, and its
+ * controls make a teammate do something or the time run out: a card beside the
+ * map, or on a phone a sheet, so that nothing lies over the game.
  *
  * Nothing leaves the page and nothing is kept: see lib/practice.js.
  *
@@ -81,11 +81,6 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
   const running = status === 'active' && Date.parse(endsAt) > Date.now();
 
   const { needsStart } = shown.view;
-  const others = sim.teams.filter((t) => t.id !== teamId);
-  const rival = () => {
-    const order = others.map((t) => [Math.random(), t.id]).sort((a, b) => a[0] - b[0]);
-    order.some(([, id]) => sim.move(id));
-  };
 
   const tileTools = (tile) => (running && tile.claim_status !== 'completed' ? (
     <div className="practice-tools">
@@ -94,6 +89,7 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
     </div>
   ) : null);
 
+  // A press puts the phone's sheet away, so that what it did can be seen.
   const button = (label, onClick, disabled = false) => (
     <button type="button" disabled={disabled} onClick={() => { setOpen(false); onClick(); }}>{label}</button>
   );
@@ -113,8 +109,6 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
           </>
         )}
       </div>
-      <h3>Other teams</h3>
-      <div>{button('Make a move', act(rival), !running)}</div>
       <h3>Clock</h3>
       <div>
         {button('10 seconds left', act(() => sim.endIn(COUNTDOWN_MS)), !running)}
@@ -132,28 +126,24 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
 
   return (
     <GameServerContext.Provider value={server}>
-      {LAYOUT === 'A' && (
-        <div className="practice-bar" role="region" aria-label="Practice game">
-          <p>{narrow ? 'Nothing is saved' : <><b>Practice game</b> Only you see this, and nothing is saved.</>}</p>
-          {narrow && <button type="button" className="ghost" onClick={() => setOpen(true)}>Controls</button>}
-          {onLeave && <button type="button" className="ghost" onClick={onLeave}>Leave</button>}
-        </div>
-      )}
-      {LAYOUT === 'B' && (
-        <button type="button" className="practice-pill" onClick={() => setOpen((o) => !o)}>Practice</button>
-      )}
+      <div className="practice-bar" role="region" aria-label="Practice game">
+        <p>{narrow ? 'Nothing is saved' : <><b>Practice game</b> Only you see this, and nothing is saved.</>}</p>
+        {narrow && <button type="button" className="ghost" onClick={() => setOpen(true)}>Controls</button>}
+        {switchTeams && (
+          <select aria-label="Team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+            {sim.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        )}
+        {onLeave && <button type="button" className="ghost" onClick={onLeave}>Leave</button>}
+      </div>
       {open && narrow && (
-        <Sheet label="Practice controls" className="practice-sheet" onClose={() => setOpen(false)}>
-          <div className="sheet-head"><h2>Practice controls</h2>
-            <button type="button" className="ghost" onClick={() => setOpen(false)}>Close</button></div>
+        <Sheet label="Practice controls" onClose={() => setOpen(false)}>
+          <div className="sheet-head">
+            <h2>Practice controls</h2>
+            <button type="button" className="ghost" onClick={() => setOpen(false)}>Close</button>
+          </div>
           {controls}
-          {LAYOUT === 'B' && onLeave && <button type="button" className="ghost practice-leave" onClick={onLeave}>Leave practice</button>}
         </Sheet>
-      )}
-      {open && !narrow && LAYOUT === 'B' && (
-        <section className="card practice-pop"><div className="sheet-head"><h2>Practice controls</h2>
-          <button type="button" className="ghost" onClick={() => setOpen(false)}>Close</button></div>{controls}
-          {onLeave && <button type="button" className="ghost practice-leave" onClick={onLeave}>Leave practice</button>}</section>
       )}
       <div className="game-body practice">
         <RegionsGame
@@ -169,7 +159,7 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
           actions={actions}
           onRefresh={refresh}
           tileTools={tileTools}
-          side={!narrow && LAYOUT === 'A' ? <section className="card practice-side"><h2>Practice controls</h2>{controls}</section> : null}
+          side={narrow ? null : <section className="card practice-side"><h2>Practice controls</h2>{controls}</section>}
         />
       </div>
     </GameServerContext.Provider>

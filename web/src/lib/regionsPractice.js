@@ -479,7 +479,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     me: TEAMS[0].id,
     get game() { return game; },
     board, standingsFor, eventsFor, evidenceFor,
-    pick, openTile, addEvidence, finishTask, mateFinishes, mateOpens, move, settle, playToEnd, endIn,
+    pick, openTile, addEvidence, finishTask, mateFinishes, mateOpens, settle, playToEnd, endIn,
     canOpen: (teamId) => lockedFor(teamId).length > 0 && (!unlocks.get(teamId).length || paying(teamId).length > 0),
     canFinish: (teamId) => todo(teamId).length > 0,
 
