@@ -181,6 +181,14 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     move(teamId, 'roll', { dice: [jump.from - at.get(teamId).board_tile], sure: true });
   }
 
+  /** A team is put just past the one in front. */
+  function takeLead(teamId) {
+    const front = Math.max(...teams.filter((t) => t.id !== teamId).map((t) => at.get(t.id).board_tile));
+    let target = Math.min(LAST_TILE - 1, Math.max(front, at.get(teamId).board_tile) + 1);
+    while (TO.has(target) && target < LAST_TILE) target += 1;
+    move(teamId, 'move', { target });
+  }
+
   /** admin_snakes_give_rollback */
   function giveRollback(teamId) {
     core.mustRun('no more rollbacks');
@@ -227,8 +235,12 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     get teams() { return teams.map((t) => ({ ...t, ...at.get(t.id) })); },
     me: teams[0].id,
     jumps: JUMPS,
-    standings, canRoll, takeTurn, landOn, giveRollback, playToEnd, openTile,
+    standings, canRoll, takeTurn, landOn, takeLead, giveRollback, playToEnd, openTile,
     goTo: (teamId, target) => move(teamId, 'move', { target }),
+    leads: (teamId) => standings()[0].team_id === teamId,
+    /** The tile the team is on can take one screenshot and still not be done. */
+    canHandInOne: (teamId) => tileAt.has(at.get(teamId).board_tile) && core.needsMore(teamId, tileAt.get(at.get(teamId).board_tile)),
+    handInTile: (teamId, by) => core.handInOne(teamId, openedTile(teamId), by),
     finishTile: (teamId) => core.finishTask(teamId, openedTile(teamId)),
     tilesFor: (teamId) => tiles.map((t) => core.row(teamId, t)),
 

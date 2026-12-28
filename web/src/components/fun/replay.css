@@ -1,0 +1,43 @@
+/* ============================================================
+   The replay of a finished Bingo, Snakes and Ladders or Battleships
+   (GameReplay), on region bingo's card (regions/moments.css).
+   ============================================================ */
+.game-replay { scroll-margin-top: 5rem; }
+.replay .regions-team-swatch { display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; border-radius: 50%; vertical-align: -.05rem; }
+/* What stands beside a replay and would give its end away. */
+.held { filter: blur(9px); pointer-events: none; user-select: none; }
+
+/* ---- Bingo: every team's card, filling up ---- */
+.replay-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 42%), 1fr)); gap: .8rem; max-width: 40rem; margin: 0 auto; }
+.replay-card h4 { margin: 0 0 .35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; text-align: center; color: var(--tint); }
+.replay-card > div { display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 10px; background: rgba(0, 0, 0, .3); }
+.replay-card i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; background: var(--fill-3); }
+.replay-card i.on { background: color-mix(in srgb, var(--tint) 34%, #14161d); box-shadow: inset 0 0 0 1.5px var(--tint); animation: replay-pop .4s cubic-bezier(.2, .9, .3, 1.6); }
+.replay-card i img { width: 76%; height: 76%; object-fit: contain; animation: none; }
+@keyframes replay-pop { from { transform: scale(1.9); background: #fff; z-index: 1; } }
+
+/* ---- Snakes and Ladders: the race over the board ---- */
+.replay-track { max-width: 34rem; margin: 0 auto; }
+.replay-track .marker { transition: transform .22s var(--ease-out); }
+.replay-track .marker.sliding { transition: transform .5s cubic-bezier(.45, 0, .3, 1); }
+
+/* ---- Battleships: both boards ---- */
+.replay-seas { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; max-width: 46rem; margin: 0 auto; }
+.replay-sea h4 { margin: 0 0 .35rem; font-size: .85rem; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replay-sea > div { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; padding: 5px; border-radius: 10px; background: linear-gradient(160deg, #11354f, #0a1f33); }
+.replay-sea i { position: relative; aspect-ratio: 1; border-radius: 3px; background: rgba(130, 190, 235, .12); }
+.replay-sea i.ship { background: rgba(190, 200, 215, .42); }
+.replay-sea i::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; opacity: 0; }
+.replay-sea i.miss::after { opacity: 1; background: rgba(225, 240, 255, .75); }
+.replay-sea i.hit { background: #c2411c; box-shadow: 0 0 7px rgba(255, 120, 40, .7); }
+.replay-sea i.hit::after { opacity: 1; background: #ffdf8a; }
+.replay-sea i.sunk { background: #591016; box-shadow: inset 0 0 0 1.5px #ff5b4d; }
+.replay-sea i.sunk::after { opacity: 1; background: #ff5b4d; }
+.replay-sea i.now::before {
+  content: ''; position: absolute; inset: -60%; z-index: 2; border-radius: 50%;
+  border: 2px solid #fff; animation: replay-shot .55s ease-out both;
+}
+.replay-sea i.hit.now::before { border-color: #ffb347; border-width: 4px; }
+.replay-sea i.sunk { transition: background .3s; }
+@keyframes replay-shot { from { transform: scale(.15); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .replay-card i.on, .replay-sea i.now::before { animation: none; } .replay-track .marker { transition: none; } }

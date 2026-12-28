@@ -208,7 +208,7 @@ export default function RegionsGame({
 
       <section className="boards">
         <div className="board-layout territory-layout regions-layout">
-          <div className="feed-col">
+          <div className={`feed-col${replay.holding ? ' held' : ''}`}>
             <div id="regions-standings-section">
               <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => { select(key); showBoard(); }} />
             </div>

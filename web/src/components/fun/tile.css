@@ -1,0 +1,44 @@
+/* ============================================================
+   A tile finished in Bingo, Snakes and Ladders or Battleships
+   (TileMoments), on region bingo's card (regions/moments.css).
+   ============================================================ */
+.moment.tile .moment-worth { white-space: nowrap; }
+.moment.tile.slip .moment-card { grid-template-columns: 3.4rem minmax(0, 1fr) auto; row-gap: 0; }
+.moment.tile.slip .moment-look { grid-column: 3; grid-row: 1 / 6; align-self: center; }
+.moment.tile.slip .moment-card h3 { margin-bottom: .2rem; }
+.moment.tile.slip .moment-note { margin-top: .2rem; }
+.moment.tile.slip .moment-earned { margin-top: .15rem; }
+.moment.tile.slip .moment-earned strong { font-size: 1rem; }
+
+/* The fuse of the shot a tile fires. */
+.moment-fuse { position: relative; height: .3rem; border-radius: var(--r-pill); background: rgba(255, 255, 255, .13); }
+.moment-fuse i {
+  position: absolute; inset: 0 auto 0 0; width: 0;
+  border-radius: inherit; background: #b9a27a;
+  animation: tile-fuse var(--ms) linear both;
+}
+@keyframes tile-fuse { from { width: 100%; } }
+.moment-fuse i::after {
+  content: ''; position: absolute; right: -.4rem; top: 50%;
+  width: .85rem; height: .85rem; margin-top: -.425rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 15%, #ffc93c 40%, #ff6a00 65%, transparent 72%);
+  box-shadow: 0 0 14px 4px rgba(255, 140, 0, .75);
+  animation: tile-spark .12s linear infinite alternate;
+}
+@keyframes tile-spark { from { transform: scale(.75) rotate(0); } to { transform: scale(1.25) rotate(40deg); } }
+@media (prefers-reduced-motion: reduce) { .moment-fuse i, .moment-fuse i::after { animation: none; } }
+
+/* ---- a bingo card with every tile done ---- */
+.bingo-board { position: relative; }
+.bingo-crown { position: absolute; left: 50%; top: -1.1rem; z-index: 3; width: clamp(3.4rem, 16%, 5.4rem); margin-left: calc(clamp(3.4rem, 16%, 5.4rem) / -2); pointer-events: none; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .7)); }
+.bingo-crown svg { display: block; width: 100%; }
+.bingo-board.crowned { box-shadow: 0 0 0 2px var(--gold), 0 0 34px rgba(242, 193, 78, .4); }
+.bingo-crown.fresh { animation: bingo-crown 1.2s both; }
+@keyframes bingo-crown {
+  0% { opacity: 0; transform: translateY(-12rem) scale(3) rotate(-22deg); animation-timing-function: ease-in; }
+  55% { opacity: 1; transform: scale(1.35, 1.05); animation-timing-function: ease-out; }
+  75% { transform: translateY(-1rem) scale(1.15); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bingo-crown.fresh { animation: none; } }

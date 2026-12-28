@@ -9,6 +9,12 @@ import StartTimeBadge from '../StartTimeBadge.jsx';
 import BingoCard from './BingoCard.jsx';
 import BingoStandings from './BingoStandings.jsx';
 import BingoTilePanel from './BingoTilePanel.jsx';
+import BingoReplay, { useBingoReplay } from './BingoReplay.jsx';
+import TileMoment, { useTileMoment } from '../fun/TileMoments.jsx';
+import FloatingCheers from '../fun/Cheers.jsx';
+import LootBeams from '../fun/LootBeam.jsx';
+import FinalHour, { useFinalHour } from '../fun/FinalHour.jsx';
+import { LeadBanner, useLead } from '../fun/Lead.jsx';
 import Podium from '../Podium.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
 import Awards from '../Awards.jsx';
@@ -31,9 +37,10 @@ import { usePlayerView } from '../../lib/playerView.js';
  *
  * `tileTools` and `side` are a practice game's: its buttons under the tile, and
  * its controls at the bottom of the right column. A real game passes neither.
+ * `cheers` is applause for finished tiles (fun/Cheers.jsx), where there is any.
  */
 export default function BingoGame({
-  game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh, tileTools, side = null,
+  game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh, tileTools, side = null, cheers = null,
 }) {
   const { settleBingo } = useGameServer();
   const { showBoard } = usePlayerView();
@@ -63,6 +70,21 @@ export default function BingoGame({
 
   const { marks, toggle } = useTileMarks(game.id, isActive && Boolean(myTeamId), events?.[0]?.id ?? null);
   const lineBonus = game.line_bonus ?? 0;
+
+  // A tile finished: the player's own takes the stage, a teammate's is a slip.
+  const look = (id) => { setViewTeamId(null); setSelectedId(id); showBoard(); };
+  const [moment, momentDone] = useTileMoment({
+    tiles, scope: `${game.id}:${myTeamId}`, live: isActive && Boolean(myTeamId), mine: selectedId,
+    dress: ({ tile, more, from, to }) => ({
+      big: tile.id === selectedId, worth: `+${more + 1}`, bar: { from, to, of: tiles.length },
+      note: `${to} of ${tiles.length} tiles`, onLook: () => look(tile.id),
+    }),
+  });
+  const [lead, leadDone] = useLead({
+    standings, myTeamId, scope: `${game.id}:${myTeamId}`, live: isActive, score: (s) => s.tiles_completed,
+  });
+  const finalHour = useFinalHour(game.ends_at, isActive);
+  const replay = useBingoReplay({ game, standings, refreshKey: events?.[0]?.id ?? null });
 
   const submittable = canSubmit(game, myTeamId, now);
   const closedReason = !myTeamId
@@ -109,19 +131,27 @@ export default function BingoGame({
 
   return (
     <>
-      {result && (podium.length > 0 ? (
+      {moment && <TileMoment key={moment.id} moment={moment} cheers={cheers} onDone={momentDone} />}
+      {lead && !moment?.big && <LeadBanner name={lead} onDone={leadDone} />}
+      <LootBeams tiles={tiles} scope={`${game.id}:${myTeamId}`} live={isActive && !viewTeamId} />
+      <FloatingCheers cheers={cheers} />
+      <FinalHour on={finalHour} endsAt={game.ends_at} />
+      {replay.frames.length > 0 && (
+        <BingoReplay key={game.id} replay={replay} game={game} teams={teams} tiles={tiles} myTeamId={myTeamId} podium={podium} winner={teams.find((t) => t.id === game.winner_team_id)} />
+      )}
+      {result && !replay.holding && (podium.length > 0 && !replay.frames.length ? (
         <section className="card bingo-result">
           <h2>{result}</h2>
           <Podium rows={podium} empty="–" />
         </section>
       ) : <p className="banner">{result}</p>)}
-      {isFinished && (
+      {isFinished && !replay.holding && (
         <Awards game={game} refreshKey={events?.[0]?.id} winner={teams.find((t) => t.id === game.winner_team_id)?.name} podium={podium} />
       )}
 
-      <section className="boards">
+      <section className={`boards${finalHour ? ' final-hour' : ''}`}>
         <div className="board-layout">
-          <div className="feed-col">
+          <div className={`feed-col${replay.holding ? ' held' : ''}`}>
             <div id="bingo-standings-section">
               <BingoStandings
                 standings={standings}
@@ -155,6 +185,7 @@ export default function BingoGame({
               size={game.grid_size}
               tiles={tiles}
               doneIds={doneIds}
+              whose={viewTeamId ?? myTeamId}
               selectedId={selectedId}
               marks={viewTeamId ? null : marks}
               onSelect={(tile) => setSelectedId((id) => (id === tile.id ? null : tile.id))}
@@ -174,6 +205,7 @@ export default function BingoGame({
                     readOnly={Boolean(viewTeamId)}
                     evidence={evidence}
                     onRefresh={onRefresh}
+                    cheers={cheers}
                     marks={marks}
                     onMark={toggle}
                     onClose={() => setSelectedId(null)}

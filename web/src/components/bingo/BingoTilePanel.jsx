@@ -7,6 +7,7 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
+import { CheerButtons } from '../fun/Cheers.jsx';
 import OnThis from '../OnThis.jsx';
 import { useNarrow } from '../PhoneSheet.jsx';
 
@@ -28,7 +29,7 @@ import { useNarrow } from '../PhoneSheet.jsx';
  */
 export default function BingoTilePanel({
   tile, gameId, teamId, submittable, closedReason, readOnly, evidence, onRefresh, onClose,
-  marks, onMark,
+  marks, onMark, cheers = null,
 }) {
   const { openBingoTile } = useGameServer();
   const uploaderRef = useRef(null);
@@ -86,6 +87,8 @@ export default function BingoTilePanel({
           {tile.claimed_by_name ? <> — opened by <strong>{tile.claimed_by_name}</strong></> : null}.
         </p>
       )}
+
+      {!readOnly && state === 'done' && <CheerButtons cheers={cheers} tileId={tile.id} />}
 
       {showUploader && (
         <EvidenceUploader

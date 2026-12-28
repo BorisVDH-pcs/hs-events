@@ -58,6 +58,18 @@ export function usePractice(create) {
   return { sim, teamId, setTeamId, version, refresh, start, running };
 }
 
+/** Applause in a practice game: a teammate joins in a moment later. For `cheers` of a game's screen. */
+export function useCheers({ sim, teamId, version, refresh }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(() => sim.cheersFor(teamId), [sim, teamId, version]);
+  const send = useCallback((tileId, emoji) => {
+    sim.cheer(teamId, tileId, emoji);
+    refresh();
+    setTimeout(() => { sim.cheer(teamId, tileId, emoji, sim.mate(teamId)); refresh(); }, 1100);
+  }, [sim, teamId, refresh]);
+  return useMemo(() => ({ list, send }), [list, send]);
+}
+
 /**
  * What goes around every practice game: the bar that says nothing is saved, and
  * the controls that make things happen. Those are a card in the game's right
@@ -74,7 +86,7 @@ export function usePractice(create) {
  *   onLeave      back to where it was opened
  *   switchTeams  also offer the other teams' screens (the harness)
  *   onStart      another game was started
- *   children     ({ side, tileTools(finish, { off, brief }) }) => the game's own screen
+ *   children     ({ side, tileTools(finish, { off, brief, one }) }) => the game's own screen
  */
 export default function PracticeFrame({
   practice, game, rows, lead = null, heading = 'Make it happen', sheet = false, onLeave, switchTeams, onStart, children,
@@ -93,9 +105,10 @@ export default function PracticeFrame({
   const press = (fn) => () => { setOpen(false); fn(); refresh(); };
   const shown = rows.filter(Boolean);
 
-  const tileTools = (finish, { off = false, brief = false } = {}) => (
+  const tileTools = (finish, { off = false, brief = false, one = null } = {}) => (
     <div className="practice-tools">
       <button type="button" disabled={off} onClick={() => { finish(); refresh(); }}>Finish this task</button>
+      {one && <button type="button" className="ghost" disabled={off} onClick={() => { one(); refresh(); }}>Hand in one</button>}
       <span className="muted">
         Practice only: no screenshot needed.{!brief && ' Uploading one works too, and stays on this device.'}
       </span>

@@ -154,6 +154,30 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
   /** Somebody on a team fires where it would shoot next. */
   const fires = (teamId, by = core.any(core.teamOf(teamId).players)) => shoot(teamId, tileAt.get(aim(teamId)).id, by);
 
+  /** A teammate finishes the tile the team has had longest, or any. */
+  function mateFinishes(teamId) {
+    const [t] = active(teamId);
+    return t ? shoot(teamId, t.id, core.mate(teamId)) : fires(teamId, core.mate(teamId));
+  }
+
+  /** A shot that hits, and sinks nothing where that can be helped. */
+  function hits(teamId, by = core.mate(teamId)) {
+    const left = afloat(other(teamId)).map((s) => s.cells.filter((p) => !hit(teamId, p)));
+    const cells = left.filter((c) => c.length > 1).flat();
+    return shoot(teamId, tileAt.get(core.any(cells.length ? cells : left.flat())).id, by);
+  }
+
+  /** A teammate hands in one of several screenshots for a locked-in tile. */
+  function mateHandsIn(teamId) {
+    let t = active(teamId).find((x) => core.needsMore(teamId, x));
+    if (!t) {
+      t = tiles.find((x) => !claimOf(teamId, x.id) && core.needsMore(teamId, x));
+      if (!t) return;
+      claimTile(teamId, t.id, core.mate(teamId), true);
+    }
+    core.handInOne(teamId, t.id, core.mate(teamId));
+  }
+
   /** A team sinks the ship it is closest to sinking, in one go. */
   function sinks(teamId, by = core.you(teamId)) {
     core.mustRun('no more shots');
@@ -245,7 +269,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     get game() { return core.game; },
     get teams() { return teams.map((t) => ({ ...t })); },
     me,
-    placeFleet, startGame, claimTile, shoot, fires, sinks, playToEnd, addPet, spendPet, tilesFor, shipCells,
+    placeFleet, startGame, claimTile, shoot, fires, hits, mateFinishes, mateHandsIn, sinks, playToEnd, addPet, spendPet, tilesFor, shipCells,
     placeForMe: (teamId) => placeFleet(teamId, randomFleet(random)),
     fleetReady: (teamId) => fleets.get(teamId).length > 0,
     fleetFor: (teamId) => fleets.get(teamId).map((s) => ({ ship_id: s.id, team_id: teamId, size: s.cells.length, hits: 0, sunk: false })),

@@ -4,6 +4,8 @@ import {
 import TileIcon from '../TileIcon.jsx';
 import TeamDot from './TeamDot.jsx';
 import JumpHandles from './JumpHandles.jsx';
+import BigDice from './BigDice.jsx';
+import JumpRide from './JumpRide.jsx';
 
 /**
  * The 100-tile board, drawn along the snake path: tile 1 bottom-left, rows
@@ -32,12 +34,20 @@ import JumpHandles from './JumpHandles.jsx';
  * the gold ring on the one it stands on. Other teams' progress is on the
  * standings, not here, the same way bingo keeps your card your own.
  *
+ * `riding` is who is on a snake or a ladder right now, { team id: { id, from,
+ * to } }: JumpRide draws that one with the team on it, over everything.
+ *
+ * `dice` is my own team's roll while it is thrown, and `moving` that it is not
+ * yet where it is going, so its square is not lit up ahead of it.
+ *
+ * `hot` is the start of a snake or ladder to light up, in a replay.
+ *
  * `edit` is the board builder's alone: grips on every snake and ladder to drag
  * (JumpHandles), and the square an end is dragged over coloured for whether
  * it may go there. A player's board never gets it.
  */
 export default function SnakesBoard({
-  tiles, teams, myTeamId, jumps, shown, sliding = {}, selected, onSelect, revealed = true,
+  tiles, teams, myTeamId, jumps, shown, sliding = {}, riding = {}, hot = null, dice = null, moving = false, selected, onSelect, revealed = true,
   showStart = true, edit = null,
 }) {
   const byPosition = new Map(tiles.map((t) => [t.position, t]));
@@ -62,6 +72,14 @@ export default function SnakesBoard({
   }
   const atStart = teams.filter((t) => (shown[t.id] ?? 0) < 1).sort((a, b) => a.slot - b.slot);
 
+  const rides = teams.filter((t) => riding[t.id]).map((t) => ({ team: t, ...riding[t.id] }));
+  const taken = new Set(rides.map((r) => r.from));
+  const jumpClass = (kind, j) => [
+    kind, taken.has(Number(j.from)) ? 'riding' : '', Number(j.from) === hot ? 'hot' : '',
+  ].filter(Boolean).join(' ');
+  // My own team's, else whoever's; the words can only be about one.
+  const told = rides.find((r) => r.team.id === myTeamId) ?? rides[0] ?? null;
+
   const squares = boardOrder().map((n) => {
     const jumpTo = starts.get(n);
     const tile = jumpTo ? null : byPosition.get(n);
@@ -77,7 +95,7 @@ export default function SnakesBoard({
 
   return (
     <div className="board snakes-board">
-      <div className="snakes-stage">
+      <div className={`snakes-stage${riding[myTeamId] && riding[myTeamId].to < riding[myTeamId].from ? ' bitten' : ''}`}>
         <div className="snakes-grid snakes-under" aria-hidden="true">
           {squares.map(({ n, done, head, foot, alt }) => (
             <div
@@ -99,7 +117,7 @@ export default function SnakesBoard({
           {ladders.map((j) => {
             const { rails, rungs } = ladderShape(Number(j.from), Number(j.to));
             return (
-              <g key={`l${j.key ?? j.from}`} className="ladder">
+              <g key={`l${j.key ?? j.from}`} className={jumpClass('ladder', j)}>
                 <path className="ladder-edge" d={`${rails} ${rungs}`} />
                 <path className="ladder-rung" d={rungs} />
                 <path className="ladder-rail" d={rails} />
@@ -111,7 +129,7 @@ export default function SnakesBoard({
             const d = snakePath(Number(j.from), Number(j.to));
             const h = tileCenter(Number(j.from));
             return (
-              <g key={`s${j.key ?? j.from}`} className="snake">
+              <g key={`s${j.key ?? j.from}`} className={jumpClass('snake', j)}>
                 <path className="snake-edge" d={d} />
                 <path className="snake-body" d={d} />
                 <path className="snake-scales" d={d} />
@@ -129,7 +147,7 @@ export default function SnakesBoard({
               'cell', 'snakes-cell',
               done ? 'done' : '',
               progress ? 'progress' : '',
-              n === myRealTile ? 'here' : '',
+              n === myRealTile && !moving ? 'here' : '',
               n === LAST_TILE ? 'finish' : '',
               selected === n ? 'picked' : '',
             ].filter(Boolean).join(' ');
@@ -149,6 +167,7 @@ export default function SnakesBoard({
                 aria-pressed={selected === n}
                 // The square's number, for the board builder's drag and drop.
                 data-pos={n}
+                data-tile={tile?.id}
                 onClick={() => onSelect?.(n)}
               >
                 <span className="snakes-num">{n}</span>
@@ -178,7 +197,7 @@ export default function SnakesBoard({
             return (
               <g
                 key={t.id}
-                className={`marker${mine ? ' mine' : ''}${sliding[t.id] ? ' sliding' : ''}`}
+                className={`marker${mine ? ' mine' : ''}${sliding[t.id] ? ' sliding' : ''}${riding[t.id] ? ' riding' : ''}`}
                 style={{ transform: `translate(${x}px, ${y}px)` }}
               >
                 <circle r={crowded ? 1.9 : mine ? 2.6 : 2.2} fill={markerColor(t.slot)} />
@@ -188,6 +207,16 @@ export default function SnakesBoard({
             );
           })}
         </svg>
+
+        {rides.map((r) => (
+          <JumpRide
+            key={r.id} ride={r}
+            token={{ label: initials.get(r.team.id) ?? '?', color: markerColor(r.team.slot), mine: r.team.id === myTeamId }}
+          />
+        ))}
+        {told && <RideWords key={`w${told.id}`} ride={told} mine={told.team.id === myTeamId} />}
+
+        {dice && <BigDice key={dice.id} value={dice.value} by={dice.by} />}
 
         {edit && <JumpHandles jumps={jumps} edit={edit} />}
       </div>
@@ -204,6 +233,18 @@ export default function SnakesBoard({
           ))}
         {myTile !== myRealTile && <span className="muted snakes-moving">moving…</span>}
       </div>}
+    </div>
+  );
+}
+
+/** What a snake or a ladder did to a team, on the half of the board that is free. */
+function RideWords({ ride, mine }) {
+  const up = ride.to > ride.from;
+  const middle = (tileCenter(ride.from).y + tileCenter(ride.to).y) / 2;
+  return (
+    <div className={`ride-words ${up ? 'climb' : 'bite'} ${middle > 50 ? 'top' : 'bottom'}`} role="status">
+      <strong>{up ? 'Ladder!' : 'Snake!'}</strong>
+      <span>{mine ? 'You go' : `${ride.team.name} goes`} {up ? 'up' : 'down'} from {ride.from} to {ride.to}</span>
     </div>
   );
 }

@@ -26,6 +26,20 @@ export async function gameHistory(gameId) {
   return { events: rows ?? [], profiles: Object.fromEntries((people ?? []).map((p) => [p.id, p.display_name])) };
 }
 
+const PAGE = 1000; // as many rows as the server gives at once
+
+/** The lines of a finished game's feed that its replay is made from, oldest first. */
+export async function replayEvents(gameId, types) {
+  const out = [];
+  for (;;) {
+    const { data, error } = await supabase.from('game_events').select('id, type, team_id, created_at, payload')
+      .eq('game_id', gameId).in('type', types).order('created_at').order('id').range(out.length, out.length + PAGE - 1);
+    if (error) throw new Error(error.message);
+    out.push(...data);
+    if (data.length < PAGE) return out;
+  }
+}
+
 const entries = new Map(); // gameId -> { channel, listeners, statusListeners, lastStatus }
 
 /**

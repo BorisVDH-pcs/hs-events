@@ -27,11 +27,12 @@ const busy = () => Boolean(document.activeElement?.matches?.('input, textarea, s
  *   scope     the game and team; a change starts over
  *   live      false for a game that is not running, or somebody looking in
  *   onSide    ('enemy' | 'fleet') brings that board into view
+ *   onBusy    (true | false) whether a ship is going down, for what waits its turn
  *   children  (wreck) => the board on screen. It draws the ship that is going
  *             down as still burning, and holds the scene (see `wreck` below)
  */
 export default function Sinkings({
-  scope, live, tiles, myShipCells, enemyShots, fleet, teams, myTeamId, muted = false, onSide, children,
+  scope, live, tiles, myShipCells, enemyShots, fleet, teams, myTeamId, muted = false, onSide, onBusy, children,
 }) {
   const sides = useMemo(() => ({
     enemy: enemyWrecks(tiles),
@@ -56,6 +57,10 @@ export default function Sinkings({
   }, [sides, scope, live, fleet]);
 
   const now = queue[0] ?? null;
+  const tell = useRef(onBusy);
+  tell.current = onBusy;
+  const some = Boolean(now);
+  useLayoutEffect(() => { tell.current?.(some); }, [some]);
   const [phase, setPhase] = useState('burning');
   const box = useRef(null);
   const side = useRef(onSide);

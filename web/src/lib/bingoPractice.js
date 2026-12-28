@@ -1,5 +1,5 @@
-// A practice game of Bingo, by docs/bingo-rules.md: one 5x5 card, four teams, a
-// line bonus so that rows and columns count, and a clock. What it is and is not
+// A practice game of Bingo, by docs/bingo-rules.md: one 5x5 card, four teams
+// and a clock. What it is and is not
 // is in practiceGame.js; the rules that count are bingo_standings,
 // complete_bingo_tile and bingo_settle in supabase/migrations.
 
@@ -9,7 +9,7 @@ import { HOUR, STAGES, practiceGame, practiceTeams, practiceTile } from './pract
 import { cardCells } from './bingo.js';
 
 const SIZE = 5;
-const LINE_BONUS = 3;
+const LINE_BONUS = 0;
 const LENGTH = 72 * HOUR;
 /** What all teams finish together over a whole event. */
 const TILES_DONE = 56;
@@ -84,11 +84,21 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     if (open.length) core.finishTask(teamId, core.any(open).id, core.mate(teamId));
   }
 
-  /** You finish all that is left of one row or column, the one with the least to go. */
-  function finishLine(teamId) {
-    const left = lines.map((line) => line.filter((t) => !isDone(teamId, t.id))).filter((line) => line.length);
-    if (!left.length) return;
-    for (const t of left.reduce((a, b) => (b.length < a.length ? b : a))) core.finishTask(teamId, t.id);
+  /** You finish everything that is left, which wins. */
+  function finishCard(teamId) {
+    for (const t of todo(teamId)) core.finishTask(teamId, t.id);
+  }
+
+  /** The other way round from the one in front now: a team plays its way to first place at once. */
+  function takeLead(teamId, by = undefined) {
+    const place = () => standings().find((r) => r.team_id === teamId).place;
+    while ((place() > 1 || !done(teamId).length) && todo(teamId).length > 1) core.finishTask(teamId, core.any(todo(teamId)).id, by);
+  }
+  const leads = (teamId) => standings()[0].team_id === teamId && done(teamId).length > 0;
+  /** A teammate hands in one of several. */
+  function mateHandsIn(teamId) {
+    const some = tiles.filter((t) => core.needsMore(teamId, t));
+    if (some.length) core.handInOne(teamId, core.any(some).id, core.mate(teamId));
   }
 
   const someTeam = () => mateFinishes(core.any(teams).id);
@@ -111,7 +121,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     get game() { return core.game; },
     teams,
     me: teams[0].id,
-    standings, settle, mateFinishes, finishLine, playToEnd,
+    standings, settle, mateFinishes, finishCard, takeLead, leads, mateHandsIn, playToEnd,
     tilesFor: (teamId) => tiles.map((t) => core.row(teamId, t)),
 
     /** lib/gameServer.js, for one team of this game. */

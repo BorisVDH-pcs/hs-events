@@ -4,6 +4,7 @@ import { boardMark, momentsBetween } from '../../lib/regionMoments.js';
 import { pts, tileInitial } from '../../lib/regions.js';
 import TileIcon from '../TileIcon.jsx';
 import { CROWN_BOX, CrownArt } from './RegionCrown.jsx';
+import { Burst, useLeaving } from '../fun/moment.jsx';
 import './moments.css';
 
 const SLIP_MS = 5000;
@@ -44,11 +45,6 @@ export function useMoments({ view, scope, live, dress }) {
   return [queue[0] ?? null, next];
 }
 
-const SPARKS = Array.from({ length: 30 }, (_, i) => ({
-  '--a': `${(i * 137.5) % 360}deg`, '--d': `${90 + ((i * 53) % 110)}px`,
-  '--t': `${(i % 6) * 35}ms`, '--s': `${4 + (i % 4) * 2}px`,
-}));
-
 /**
  * One moment, over the page:
  *
@@ -62,30 +58,12 @@ const SPARKS = Array.from({ length: 30 }, (_, i) => ({
 export default function RegionMoment({ moment, onDone, onLook }) {
   const { kind, region, big, line } = moment;
   const stays = big && line;
-  const close = useRef(onDone);
-  close.current = onDone;
+  const close = useLeaving(onDone, stays ? null : big ? CARD_MS : kind === 'crown' ? CROWN_MS : SLIP_MS, big);
   const lookRef = useRef(null);
 
-  useEffect(() => {
-    if (stays) { lookRef.current?.focus({ preventScroll: true }); return undefined; }
-    const id = setTimeout(() => close.current(), big ? CARD_MS : kind === 'crown' ? CROWN_MS : SLIP_MS);
-    return () => clearTimeout(id);
-  }, [stays, big, kind]);
+  useEffect(() => { if (stays) lookRef.current?.focus({ preventScroll: true }); }, [stays]);
 
-  // Esc closes the card and nothing under it, so it is taken before the task
-  // sheet and the map hear it.
-  useEffect(() => {
-    if (!big) return undefined;
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      close.current();
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [big]);
-
-  const look = () => { close.current(); onLook(moment); };
+  const look = () => { close(); onLook(moment); };
 
   if (kind === 'open') {
     return createPortal(
@@ -122,14 +100,14 @@ export default function RegionMoment({ moment, onDone, onLook }) {
   const left = Math.max(0, (region.need ?? 0) - to);
   return createPortal(
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div className={`moment ${big ? 'big' : 'slip'}${line ? ' line' : ''}`} onClick={big ? () => close.current() : undefined}>
+    <div className={`moment ${big ? 'big' : 'slip'}${line ? ' line' : ''}`} onClick={big ? close : undefined}>
       <div
         className="moment-card" role={stays ? 'dialog' : 'status'} aria-label={stays ? 'New region earned' : undefined}
         onClick={stays ? (e) => e.stopPropagation() : undefined}
       >
         {stays && <span className="moment-rays" aria-hidden="true" />}
         <div className="moment-medal" aria-hidden="true">
-          {big && <span className="moment-burst">{SPARKS.map((s, i) => <i key={i} style={s} />)}</span>}
+          {big && <Burst />}
           <span className="moment-art"><TileIcon slug={tile.icon} fallback={<b>{tileInitial(tile.name)}</b>} /></span>
           <span className="moment-worth">+{tile.worth}</span>
         </div>
@@ -146,7 +124,7 @@ export default function RegionMoment({ moment, onDone, onLook }) {
           <div className="moment-earned">
             <strong>New region earned!</strong>
             <button ref={lookRef} type="button" onClick={look}>Choose it on the map</button>
-            {stays && <button type="button" className="ghost" onClick={() => close.current()}>Later</button>}
+            {stays && <button type="button" className="ghost" onClick={close}>Later</button>}
           </div>
         )}
       </div>

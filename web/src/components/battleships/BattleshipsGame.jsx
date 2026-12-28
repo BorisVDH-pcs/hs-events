@@ -16,8 +16,16 @@ import PetJar from '../PetJar.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
 import StatsPanel from '../StatsPanel.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
+import { usePlayerView } from '../../lib/playerView.js';
 import { useConfirm } from '../ConfirmDialog.jsx';
 import Sinkings from '../fun/Sinkings.jsx';
+import FloatingCheers, { CheerButtons } from '../fun/Cheers.jsx';
+import LootBeams from '../fun/LootBeam.jsx';
+import UnderAttack, { useAttack } from '../fun/UnderAttack.jsx';
+import { myWrecks } from '../../lib/sinkings.js';
+import TileMoment from '../fun/TileMoments.jsx';
+import BattleshipsReplay, { useBattleshipsReplay } from './BattleshipsReplay.jsx';
+import { SHOT_LEAD_MS } from '../../lib/fireEffect.js';
 
 /**
  * The player's view of a Battleships game: the fleet to place while it is being
@@ -32,14 +40,20 @@ import Sinkings from '../fun/Sinkings.jsx';
  *               a locked-in tile, and its controls at the top of the right column. A real
  *               game passes neither.
  *
+ *   cheers      applause for finished tiles (fun/Cheers.jsx), where there is any
+ *   loaded      { id, tile, mine } the tile that is about to fire, told before
+ *               the cannon goes off (SHOT_LEAD_MS), and `onLoadedSeen` puts it away
+ *
  * The cannon itself is the page's (FireEffect), because an organiser with no
  * team hears it too.
  */
 export default function BattleshipsGame({
   game, teams, myTeamId, myRole, tiles, myShipCells, myFleet, enemyShots, events, evidence, onRefresh,
   muted = false, moments = true, theirs = false, boardTab, onBoardTab, tileTools, side = null,
+  loaded = null, onLoadedSeen, cheers = null,
 }) {
   const { claimTile, spendPetJar } = useGameServer();
+  const { showBoard } = usePlayerView();
   const [notice, setNotice] = useState(null);
   const [shotResult, setShotResult] = useState(null);
   const [busyTileId, setBusyTileId] = useState(null);
@@ -164,22 +178,53 @@ export default function BattleshipsGame({
         () => setShotResult(null),
         SHOT_RESULT_DURATION_MS
       );
-    }, REVEAL_DELAY_MS);
+    }, (onLoadedSeen ? SHOT_LEAD_MS : 0) + REVEAL_DELAY_MS);
   }
+
+  const scope = `${game.id}:${myTeamId}`;
+  const hit = useAttack({
+    enemyShots, tiles, scope, live: isActive && Boolean(myTeamId) && moments,
+    sunk: myWrecks(myShipCells, enemyShots, tiles).length,
+  });
+
+  // The last ship goes down first, then the whole game plays back.
+  const [sinking, setSinking] = useState(false);
+  const replay = useBattleshipsReplay({ game, refreshKey: events?.[0]?.id ?? null });
+  const holding = replay.holding || (isFinished && sinking);
+  const winner = teams.find((t) => t.id === game.winner_team_id);
+  const podium = isFinished && winner
+    ? [winner, ...teams.filter((t) => t.id !== winner.id)].map((t, i) => {
+      const sunk = replay.frames.at(-1)?.sunk[t.id] ?? 0;
+      return { s: { place: i + 1, name: t.name }, shown: `${sunk} sunk`, mine: t.id === myTeamId };
+    }) : [];
+  const shell = loaded?.tile;
+  const target = shell && coordLabel(fromPosition(shell.position).row, fromPosition(shell.position).col);
 
   return (
     <>
+      {shell && (
+        <TileMoment
+          key={loaded.id} cheers={cheers} onDone={() => onLoadedSeen?.()}
+          moment={{
+            big: loaded.mine, tile: { ...shell, name: shell.name ?? 'A tile' }, worth: target, fuse: SHOT_LEAD_MS, ms: loaded.mine ? SHOT_LEAD_MS : undefined,
+            note: `Firing at ${target}`, onLook: () => { onBoardTab('enemy'); showBoard(); },
+          }}
+        />
+      )}
+      {hit && (
+        <UnderAttack key={hit.id} hit={hit} onFleet={boardTab === 'fleet'} onLook={() => { onBoardTab('fleet'); showBoard(); }} />
+      )}
+      <LootBeams tiles={tiles} scope={scope} live={isActive} />
+      <FloatingCheers cheers={cheers} />
       {notice && <p className="error">{notice}</p>}
 
-      {game.status === 'finished' && (
-        <p className="banner">
-          {teams.find((t) => t.id === game.winner_team_id)?.name} wins.
-        </p>
+      {isFinished && !holding && <p className="banner">{winner?.name} wins.</p>}
+      {replay.frames.length > 0 && !sinking && (
+        <BattleshipsReplay key={game.id} replay={replay} game={game} teams={teams} myTeamId={myTeamId} podium={podium} winner={winner} />
       )}
-      {isFinished && (
+      {isFinished && !holding && (
         <Awards
-          game={game} refreshKey={events?.[0]?.id}
-          winner={teams.find((t) => t.id === game.winner_team_id)?.name}
+          game={game} refreshKey={events?.[0]?.id} winner={winner?.name} podium={podium}
         />
       )}
 
@@ -243,12 +288,12 @@ export default function BattleshipsGame({
               column: read-only context first, then the scrolling log
               underneath it, height-capped so a long game doesn't grow
               the page underneath it. */}
-          <div className="feed-col">
+          <div className={`feed-col${holding ? ' held' : ''}`}>
             <StatsPanel gameId={game.id} teams={teams} myTeamId={myTeamId} />
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>
 
-          <div className="board-col">
+          <div className={`board-col${hit ? ' attacked' : ''}`}>
             {/* The same tab strip the admin console uses, so this reads as
                 part of the app rather than a second idea about tabs. */}
             <div className="tabs board-tabs" id="board-tabs-row">
@@ -282,6 +327,7 @@ export default function BattleshipsGame({
               myTeamId={myTeamId}
               muted={muted}
               onSide={onBoardTab}
+              onBusy={setSinking}
             >
             {(wreck) => (boardTab === 'enemy' ? (
               <div id="enemy-board-section">
@@ -299,6 +345,7 @@ export default function BattleshipsGame({
                   wreck={wreck?.side === 'enemy' ? wreck : null}
                 />
                 <BoardLegend view="enemy" />
+                {openTile?.claim_status === 'fired' && <CheerButtons cheers={cheers} tileId={openTile.id} />}
                 {openTile && (
                   <EvidencePanel
                     title={openTile.name}
@@ -334,6 +381,7 @@ export default function BattleshipsGame({
                   enemyShots={enemyShots}
                   tiles={tiles}
                   wreck={wreck?.side === 'fleet' ? wreck : null}
+                  struck={hit?.position}
                 />
                 <BoardLegend view="fleet" />
               </div>

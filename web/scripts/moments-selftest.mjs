@@ -1,5 +1,6 @@
 // The celebrations' own rules: a ship sinking, an event starting, the awards
 // show, "While you were away" and an achievement earned. npm run test:moments
+import { tileMoment } from '../src/lib/tileMoments.js';
 import assert from 'node:assert/strict';
 import { enemyWrecks, fleetAfter, myWrecks, newWreck } from '../src/lib/sinkings.js';
 import { NAMES, SOLO_TEAMS, lineUp, markStartSeen, startIsNews, startSeen, teamMs } from '../src/lib/eventStart.js';
@@ -143,5 +144,14 @@ assert.equal(readKept('me'), null);
 keep('me', historyMark([{ gameId: 'g' }]), earned.slice(0, 1));
 assert.deepEqual(readKept('me'), { mark: '1:g', keys: ['first'] });
 assert.notEqual(historyMark([{ gameId: 'h' }, { gameId: 'g' }]), '1:g');
+
+// ---- a tile finished (lib/tileMoments.js) ----
+{
+  const t = (id, claim_status = null) => ({ id, claim_status });
+  const board = [t('a', 'completed'), t('b', 'active'), t('c', 'completed'), t('d', 'completed')];
+  assert.equal(tileMoment(['a', 'c', 'd'], board), null);
+  assert.deepEqual(tileMoment(['a'], board), { tile: board[3], more: 1, from: 1, to: 3 });
+  assert.equal(tileMoment(['a'], board, 'c').tile.id, 'c', 'the one this player has open is the one to tell');
+}
 
 console.log('moments self-test: all passed');

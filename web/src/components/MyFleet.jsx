@@ -6,10 +6,12 @@ import { GRID, colLetter, coordLabel, cellKey, fromPosition, sunkShipIds, toPosi
  * `myShipCells` comes straight from the database — RLS guarantees the opponent
  * cannot run this same query against your team.
  *
+ * `struck` is the square the enemy hit just now.
+ *
  * `wreck` is the ship going down right now (fun/Sinkings.jsx): its squares
  * burn on until the scene over the board is done, and are then marked in turn.
  */
-export default function MyFleet({ myShipCells, enemyShots, tiles, wreck = null }) {
+export default function MyFleet({ myShipCells, enemyShots, tiles, wreck = null, struck = null }) {
   const ships = new Set(myShipCells.map((c) => cellKey(c.row, c.col)));
 
   // Which ship occupies each cell, so a hit can be traced back to whether
@@ -60,6 +62,7 @@ export default function MyFleet({ myShipCells, enemyShots, tiles, wreck = null }
                 // A deader red once the whole ship is down, not just the square.
                 sunk ? 'sunk' : '',
                 justSunk >= 0 ? 'just-sunk' : '',
+                position === struck ? 'struck' : '',
               ].filter(Boolean).join(' ');
 
               return (

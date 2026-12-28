@@ -12,6 +12,7 @@ import { createPractice as snakes } from '../src/lib/snakesPractice.js';
 import { evidenceEventText } from '../src/lib/eventText.js';
 import { awardsView } from '../src/lib/groupFun.js';
 import { LAST_TILE, isLadder, movePath } from '../src/lib/snakes.js';
+import { battleFrames, bingoFrames, snakesFrames } from '../src/lib/gameReplay.js';
 import { placementError } from '../src/lib/board.js';
 
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -76,6 +77,12 @@ const check = (sim, team) => {
     }
   }
 };
+const replayOf = async (sim, server) => {
+  const { mode, started_at: startedAt } = sim.game;
+  if (mode === 'bingo') return bingoFrames({ events: await server.replayEvents(null, ['tile_completed']), standings: sim.standings(), startedAt });
+  if (mode === 'snakes') return snakesFrames({ events: await server.replayEvents(null, ['team_moved']), startedAt });
+  return battleFrames({ events: await server.replayEvents(null, ['shot_fired', 'ship_sunk']), startedAt });
+};
 for (const mode of ['bingo', 'battleships', 'snakes']) {
   for (const stage of Object.keys(STAGES)) {
     for (let seed = 1; seed <= 40; seed += 1) {
@@ -94,6 +101,19 @@ for (const mode of ['bingo', 'battleships', 'snakes']) {
       const server = sim.serverFor(sim.me);
       const awards = awardsView(await server.gameAwards());
       assert.ok(awards.heroes.length >= 1);
+      // The replay ends where the game did.
+      const frames = await replayOf(sim, server);
+      assert.ok(frames.length > 0 && frames.every((f) => f.ms > 0 && f.day >= 1));
+      assert.ok(frames.reduce((ms, f) => ms + f.ms, 0) < 45_000, `${mode} ${stage} ${seed} plays back in time`);
+      if (mode === 'battleships') {
+        const last = frames.at(-1);
+        assert.equal(last.sunk[sim.game.winner_team_id], 5);
+        assert.equal(last.points[sim.game.winner_team_id], 17);
+      } else {
+        for (const r of sim.standings()) {
+          assert.equal(frames.at(-1).points[r.team_id] ?? 0, mode === 'bingo' ? r.tiles_completed : r.board_tile);
+        }
+      }
       const shots = sim.evidenceFor(sim.me).map((e) => e.storage_path);
       assert.equal(Object.keys(await server.signedUrls(shots)).length, shots.length);
       sim.playToEnd();
@@ -108,17 +128,12 @@ for (const mode of ['bingo', 'battleships', 'snakes']) {
   const mine = () => sim.standings().find((r) => r.team_id === me);
   assert.equal(sim.tilesFor(me).length, 25);
   assert.equal(mine().points, 0);
-  sim.finishLine(me);
-  assert.deepEqual([mine().tiles_completed, mine().lines, mine().points, mine().place], [5, 1, 8, 1]);
-  assert.equal(sim.eventsFor(me).find((e) => e.type === 'tile_completed').payload.lines_made, 1);
-  sim.finishLine(me);
-  assert.equal(mine().lines, 2);
   sim.mateFinishes(me);
   const todo = sim.tilesFor(me).filter((t) => t.claim_status !== 'completed');
   assert.ok(await sim.serverFor(me).openBingoTile(todo[0].id));
-  for (let i = 0; i < 10; i += 1) sim.finishLine(me);
+  sim.finishCard(me);
   assert.deepEqual([sim.game.status, sim.game.ended_reason, sim.game.winner_team_id], ['finished', 'full_card', me]);
-  assert.equal(mine().points, 25 + 10 * 3);
+  assert.equal(mine().points, 25, 'no line bonus');
 
   const timed = bingo({ stage: 'late', random: seeded(9) });
   assert.equal(await timed.serverFor(timed.me).settleBingo(), false);
