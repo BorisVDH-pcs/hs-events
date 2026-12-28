@@ -209,6 +209,7 @@ export default function SnakesGame({
                 onMine={onMine}
                 rollRef={roll}
                 moving={moving}
+                throwing={Boolean(dice)}
                 cheers={cheers}
               />
             </div>

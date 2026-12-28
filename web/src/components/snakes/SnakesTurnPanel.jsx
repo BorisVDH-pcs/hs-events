@@ -34,13 +34,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  * handed the roll, for the button on the card that says the tile is done.
  *
  * `moving` is that the token has not got there yet: where it goes is not given
- * away before it does.
+ * away before it does. `throwing` is that the big die is still in the air: the
+ * small one here tumbles along with it, and then lies still on the same number.
  *
  * `petClaims` is the set of claim ids my team has already traded a pet on,
  * read off the feed. The server refuses a second trade either way; this only
  * stops the panel offering one.
  */
-export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh, tileTools, onMine, rollRef, moving = false, cheers = null }) {
+export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh, tileTools, onMine, rollRef, moving = false, throwing = false, cheers = null }) {
   const { snakesOpenTile, snakesRoll, snakesSpendRollback } = useGameServer();
   const uploaderRef = useRef(null);
   const petRef = useRef(null);
@@ -127,7 +128,7 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
       </h2>
 
       <div className="snakes-roll-row">
-        <Dice value={lastDice} rolling={busy === 'roll' || moving} size="lg" />
+        <Dice value={lastDice} rolling={busy === 'roll' || throwing} size="lg" />
         <p className="snakes-last">
           {busy === 'roll' || moving
             ? 'On the move…'

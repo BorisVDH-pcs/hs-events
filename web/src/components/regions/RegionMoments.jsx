@@ -5,6 +5,8 @@ import { pts, tileInitial } from '../../lib/regions.js';
 import TileIcon from '../TileIcon.jsx';
 import { CROWN_BOX, CrownArt } from './RegionCrown.jsx';
 import { Burst, useLeaving } from '../fun/moment.jsx';
+import { CheerButtons } from '../fun/Cheers.jsx';
+import { playTune } from '../../lib/tunes.js';
 import './moments.css';
 
 const SLIP_MS = 5000;
@@ -53,14 +55,16 @@ export function useMoments({ view, scope, live, dress }) {
  *   slip   anything a teammate did: a slip at the top that covers nothing the
  *          player is busy with, and leaves by itself.
  *
- *   onLook  goes to what it is about: the map to pick on, or the new region
+ *   onLook  goes to what it is about: the map to pick on, the new region, or a teammate's task
+ *   cheers  see CheerButtons: on a teammate's
  */
-export default function RegionMoment({ moment, onDone, onLook }) {
+export default function RegionMoment({ moment, onDone, onLook, cheers = null }) {
   const { kind, region, big, line } = moment;
   const stays = big && line;
   const close = useLeaving(onDone, stays ? null : big ? CARD_MS : kind === 'crown' ? CROWN_MS : SLIP_MS, big);
   const lookRef = useRef(null);
 
+  useEffect(() => { if (kind !== 'open') playTune('done'); }, [kind]);
   useEffect(() => { if (stays) lookRef.current?.focus({ preventScroll: true }); }, [stays]);
 
   const look = () => { close(); onLook(moment); };
@@ -127,6 +131,8 @@ export default function RegionMoment({ moment, onDone, onLook }) {
             {stays && <button type="button" className="ghost" onClick={close}>Later</button>}
           </div>
         )}
+        {!big && <CheerButtons cheers={cheers} tileId={tile.id} />}
+        {!big && !line && <button type="button" className="moment-look" onClick={look}>Look</button>}
       </div>
     </div>,
     document.body,

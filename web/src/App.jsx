@@ -8,6 +8,7 @@ import {
 import { useGame } from './hooks/useGame.js';
 import { subscribeToGameEvents } from './lib/gameEvents.js';
 import Login from './components/Login.jsx';
+import { SHOT_LEAD_MS } from './lib/fireEffect.js';
 import FireEffect from './components/FireEffect.jsx';
 import MoreMenu from './components/MoreMenu.jsx';
 import EventSwitcher from './components/EventSwitcher.jsx';
@@ -65,6 +66,9 @@ const PRACTICE_PARTS = {
   snakes: part(() => import('./components/snakes/SnakesPractice.jsx')),
 };
 
+// How long a tile that is about to fire is kept for the slip that tells it (fun/TileMoments.jsx).
+const LOADED_MS = 5200;
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(false);
@@ -79,6 +83,7 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [signupBusy, setSignupBusy] = useState(false);
   const [shot, setShot] = useState(null);
+  const [loaded, setLoaded] = useState(null); // my team's tile that is about to fire
   const [isAdmin, setIsAdmin] = useState(false);
   // The modes a moderator runs. Empty for a player, and for an admin, whose
   // is_admin already covers every mode.
@@ -352,7 +357,11 @@ export default function App() {
   setViewOnly(viewing ? viewAs.teamName : null, acting ? viewAs.teamId : null);
   setEvidenceHidden(spectating && !ownBoard);
 
-  const game = useGame(boardGameId, session, viewing && !ownBoard ? viewAs : null);
+  const lookingIn = viewing && !ownBoard;
+  const game = useGame(boardGameId, session, lookingIn ? viewAs : null);
+  // Whose shots are told before they fire, as useGame holds them back: my own team's.
+  const shooter = useRef({});
+  shooter.current = { teamId: lookingIn ? null : game.myTeamId, tiles: game.tiles, uid };
 
   // The game the rail offers a way back into. Normally the loaded one. On
   // Home it is usually loaded too -- goHome keeps gameId on purpose -- but on
@@ -386,10 +395,22 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !boardGameId) return undefined;
     // Shares one channel with useGame and useGameStats -- see lib/gameEvents.js.
-    return subscribeToGameEvents(boardGameId, (row) => {
+    const timers = new Set();
+    const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
+    const stop = subscribeToGameEvents(boardGameId, (row) => {
       if (row.type !== 'shot_fired') return;
-      setShot({ nonce: Date.now(), result: row.payload?.result });
+      const fire = () => setShot({ nonce: row.id, result: row.payload?.result });
+      const { teamId, tiles: board, uid: me } = shooter.current;
+      if (!teamId || row.team_id !== teamId) { fire(); return; }
+      // My own team's: its tile is told first, while the fuse burns.
+      const tile = board.find((t) => t.id === row.payload?.tile_id);
+      if (tile) {
+        setLoaded({ id: row.id, tile, mine: row.payload?.by === me });
+        later(() => setLoaded((l) => (l?.id === row.id ? null : l)), LOADED_MS);
+      }
+      later(fire, SHOT_LEAD_MS);
     });
+    return () => { stop(); timers.forEach(clearTimeout); setLoaded(null); };
   }, [boardGameId]);
 
   // Signed up, but no captain has picked them yet. Showing the board here would
@@ -1093,6 +1114,8 @@ export default function App() {
           theirs={spectating && !ownBoard}
           boardTab={boardTab}
           onBoardTab={setBoardTab}
+          loaded={loaded}
+          onLoadedSeen={lookingIn ? undefined : () => setLoaded(null)}
         />
       )}
       </Suspense>

@@ -4,7 +4,7 @@ import './dice3d.css';
 export const DICE_MS = 1900;
 
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-/** Where each number is on the die, and the turn that brings it to the front. */
+/** Where each number is on the die, and the turn that brings it on top. */
 const SIDES = {
   1: ['rotateY(0deg)', [0, 0]], 6: ['rotateY(180deg)', [0, 180]],
   2: ['rotateY(90deg)', [0, -90]], 5: ['rotateY(-90deg)', [0, 90]],
@@ -21,7 +21,7 @@ export default function BigDice({ value, by = null }) {
         <div className="dice-hop">
           <div className="dice-cube" style={{ '--rx': `${x}deg`, '--ry': `${y}deg` }}>
             {Object.entries(SIDES).map(([n, [turn]]) => (
-              <span key={n} className="side" style={{ transform: `${turn} translateZ(calc(var(--d) / 2))` }}>
+              <span key={n} className={`side${Number(n) === value ? '' : ' off'}`} style={{ transform: `${turn} translateZ(calc(var(--d) / 2))` }}>
                 {Array.from({ length: 9 }, (_, i) => <i key={i} className={PIPS[n].includes(i) ? 'on' : ''} />)}
               </span>
             ))}

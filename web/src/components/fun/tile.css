@@ -10,6 +10,10 @@
 .moment.tile.slip .moment-earned { margin-top: .15rem; }
 .moment.tile.slip .moment-earned strong { font-size: 1rem; }
 
+/* Region bingo's slip, once it has a way to the task. */
+.moment.slip .moment-card:has(.moment-look) { grid-template-columns: 3.4rem minmax(0, 1fr) auto; }
+.moment.slip .moment-card > .moment-look { grid-column: 3; grid-row: 1 / 7; align-self: center; }
+
 /* The fuse of the shot a tile fires. */
 .moment-fuse { position: relative; height: .3rem; border-radius: var(--r-pill); background: rgba(255, 255, 255, .13); }
 .moment-fuse i {

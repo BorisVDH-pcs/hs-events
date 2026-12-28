@@ -1,5 +1,6 @@
 import { regionByKey } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
+import { useGlide } from '../fun/Lead.jsx';
 import './regions.css';
 import { SectionTitle } from '../Icon.jsx';
 
@@ -17,6 +18,7 @@ import { SectionTitle } from '../Icon.jsx';
  *   onFind    optional: press a region chip to look at it on the map
  */
 export default function RegionStandings({ rows, myTeamId, onFind, title = 'Standings' }) {
+  const list = useGlide(rows.map((r) => r.team_id));
   const top = Math.max(1, ...rows.map((r) => r.points ?? 0));
   return (
     <section className="bingo-standings stats-panel regions-standings" aria-labelledby="regions-standings-title">
@@ -24,12 +26,12 @@ export default function RegionStandings({ rows, myTeamId, onFind, title = 'Stand
       {rows.length === 0 ? (
         <p className="muted">No teams yet.</p>
       ) : (
-        <ol>
+        <ol ref={list}>
           {rows.map((s) => {
             const mine = s.team_id === myTeamId;
             const complete = new Set(s.regions_complete ?? []);
             return (
-              <li key={s.team_id} className={mine ? 'mine' : ''}>
+              <li key={s.team_id} data-row={s.team_id} className={mine ? 'mine' : ''}>
                 <div className="standings-row">
                   <span className="place">{s.points > 0 ? s.place : '–'}</span>
                   <span className="team">

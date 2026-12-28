@@ -118,6 +118,19 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     return true;
   }
 
+  /** A teammate hands in one of several, for a task in an opened region. */
+  const several = (teamId) => todo(teamId).filter((t) => core.needsMore(teamId, t));
+  function mateHandsIn(teamId) {
+    const some = several(teamId);
+    if (some.length) core.handInOne(teamId, any(some).id, mate(teamId));
+  }
+
+  /** A team plays its way to first place at once, regions and all. */
+  function takeLead(teamId) {
+    while (!leads(teamId) && (mateFinishes(teamId, false) || mateOpens(teamId)));
+  }
+  const leads = (teamId) => standings()[0].team_id === teamId && pointsOf(teamId) > 0;
+
   /** One thing any team would do: spend a pick, or else finish a task. */
   const move = (teamId) => mateOpens(teamId) || mateFinishes(teamId, false);
 
@@ -214,8 +227,9 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     teams: TEAMS,
     me: TEAMS[0].id,
     board, standingsFor, eventsFor,
-    pick, finishRegion, mateFinishes, mateOpens, settle, playToEnd,
+    pick, finishRegion, mateFinishes, mateOpens, mateHandsIn, takeLead, leads, settle, playToEnd,
     canOpen: (teamId) => lockedFor(teamId).length > 0 && (!unlocks.get(teamId).length || paying(teamId).length > 0),
+    canHandIn: (teamId) => several(teamId).length > 0,
     canFinish: (teamId) => todo(teamId).length > 0,
 
     /** lib/gameServer.js, for one team of this game. */
