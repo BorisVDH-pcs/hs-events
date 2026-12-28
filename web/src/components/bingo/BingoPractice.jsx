@@ -26,7 +26,6 @@ export default function BingoPractice({ onLeave = null, teams: switchTeams = fal
       onLeave={onLeave}
       switchTeams={switchTeams}
       rows={running ? [
-        { icon: 'award', label: 'Finish a whole row or column', run: () => sim.finishLine(teamId) },
         { icon: 'done', label: 'A teammate finishes a tile', run: () => sim.mateFinishes(teamId) },
         { icon: 'history', label: 'Only 10 seconds left', run: () => sim.endIn(COUNTDOWN_MS) },
         { icon: 'finish', label: 'Skip to the end', run: () => sim.playToEnd() },
