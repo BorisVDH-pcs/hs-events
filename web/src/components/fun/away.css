@@ -1,0 +1,70 @@
+/* "While you were away" (Away.jsx). */
+.away {
+  position: fixed; inset: 0; z-index: 4900; overflow-y: auto;
+  display: grid; place-items: center;
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) .9rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  background: rgba(4, 6, 12, .78); animation: fun-in .3s both;
+}
+.away-card {
+  width: min(27rem, 100%); padding: 1.3rem 1.1rem 1.1rem;
+  border-radius: 24px; border: 1px solid rgba(242, 193, 78, .4);
+  background: #15171f; box-shadow: 0 30px 80px #000;
+  text-align: center; outline: none;
+  animation: away-pop .5s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+@keyframes away-pop { from { opacity: 0; transform: translateY(26px) scale(.88); } }
+.away-card h2 { margin: .1rem 0 .3rem; font: 700 1.75rem/1.15 "Palatino Linotype", Palatino, Georgia, serif; color: #ffe9b8; }
+.away-when { margin: 0; color: var(--label-2); font-size: .88rem; }
+.away-count { margin: 0; font-size: 1.05rem; }
+.away-count b { color: #6be38a; }
+
+.away-got { display: flex; justify-content: center; gap: .4rem; margin: .8rem 0; padding: 0; list-style: none; }
+.away-got li {
+  flex: 0 1 25%; min-width: 0;
+  display: grid; justify-items: center; align-content: start; gap: .15rem;
+  animation: away-got .55s cubic-bezier(.2, .9, .3, 1.35) calc(.45s + var(--i) * .42s) both;
+}
+@keyframes away-got { from { opacity: 0; transform: translateY(-46px) scale(1.7) rotate(-12deg); } 50% { opacity: 1; } }
+.away-got li > span {
+  position: relative; display: grid; place-items: center; width: 3.7rem; height: 3.7rem;
+  border-radius: 16px; border: 2px solid #30d158; background: rgba(48, 209, 88, .16);
+}
+.away-got li > span::after {
+  content: '✓'; position: absolute; right: -7px; bottom: -7px;
+  display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%;
+  background: #30d158; color: #04210c; font-size: .85rem; font-weight: 800;
+}
+.away-got img { position: static; width: 2.6rem; height: 2.6rem; object-fit: contain; }
+.away-got strong {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  max-width: 100%; margin-top: .3rem; font-size: .82rem; line-height: 1.15; overflow-wrap: anywhere;
+}
+
+.away-race { --step: 2.75rem; position: relative; height: calc(var(--n) * var(--step)); margin: .8rem 0 0; padding: 0; list-style: none; opacity: .4; transition: opacity .4s; }
+.away-race.in { opacity: 1; }
+.away-race li {
+  position: absolute; inset: 0 0 auto;
+  display: grid; grid-template-columns: 1.7rem minmax(0, 1fr) auto; gap: .15rem .5rem; align-items: center;
+  height: calc(var(--step) - .3rem); padding: .2rem .6rem; border-radius: 12px; text-align: left;
+  transform: translateY(calc(var(--row) * var(--step)));
+  transition: transform .9s cubic-bezier(.5, 0, .2, 1) .4s;
+}
+.away-race .mine { z-index: 2; background: #2c2715; box-shadow: inset 0 0 0 1.5px var(--gold); }
+.away-place { grid-row: 1 / 3; font-size: 1.15rem; color: var(--label-2); text-align: center; }
+.mine .away-place { color: var(--gold); }
+.away-team { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; font-weight: 600; line-height: 1.15; }
+.away-team i { display: inline-block; margin-left: .5rem; font-style: normal; font-size: .85rem; font-weight: 700; animation: fun-stamp .4s both; }
+.away-team .up { color: #6be38a; }
+.away-team .down { color: #ff8a80; }
+.away-n { font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.away-bar { grid-column: 2 / 4; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .1); }
+.away-bar i { display: block; height: 100%; border-radius: inherit; transition: width 1.3s cubic-bezier(.2, .8, .3, 1); }
+
+.away-out { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .7rem; }
+.away-out > div { flex: 1 0 100%; display: grid; gap: .1rem; margin-bottom: .2rem; opacity: 0; }
+.away-out > div.in { opacity: 1; animation: away-pop .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+.away-out strong { font: 700 1.55rem/1.2 "Palatino Linotype", Palatino, Georgia, serif; color: #6be38a; }
+.away-out strong.down { color: #ffb3a8; }
+.away-out > div > span { min-height: 1.4em; color: var(--label-2); }
+.away-out button { min-height: 46px; }
+.away-out button:not(.ghost) { flex: 1; }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { playerStats } from '../../lib/supabase.js';
 import {
   achievements, byMode, didText, fromServer, newestFirst, ranked, totals,
@@ -12,9 +12,10 @@ import { Bar, Medal, RankTabs, Ranking, ToEarn, Totals } from './parts.jsx';
 /**
  * The players: everybody who finished an event (`id` null), or one of them.
  * Any signed-in player can open any other's page: it holds only results,
- * which Game history already shows to everybody.
+ * which Game history already shows to everybody. `fresh` is the key of an
+ * achievement just earned, which drops into its place on the page.
  */
-export default function Players({ id, meId, onOpen }) {
+export default function Players({ id, meId, onOpen, fresh = null }) {
   // The list has this player's own record above it.
   const asked = id ?? meId;
   const [stats, setStats] = useState(null);
@@ -75,7 +76,7 @@ export default function Players({ id, meId, onOpen }) {
         </>
       )}
       {ready && id !== null && (stats.player
-        ? <PlayerPage player={stats.player} />
+        ? <PlayerPage player={stats.player} fresh={fresh} />
         : <p className="muted">This player is not there any more.</p>)}
     </section>
   );
@@ -84,7 +85,9 @@ export default function Players({ id, meId, onOpen }) {
 const MONTH = new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric' });
 const DAY = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
-function PlayerPage({ player }) {
+function PlayerPage({ player, fresh }) {
+  const landed = useRef(null);
+  useEffect(() => { landed.current?.scrollIntoView({ block: 'center' }); }, [fresh]);
   const sums = totals(player);
   const { all, earned, left } = achievements(player);
   const kinds = byMode(player);
@@ -108,7 +111,7 @@ function PlayerPage({ player }) {
           {earned.length > 0 && (
             <ul className="ps-earned">
               {earned.map((a) => (
-                <li key={a.key}><Medal icon={a.icon} /><strong>{a.name}</strong><span>{a.what}</span></li>
+                <li key={a.key} ref={a.key === fresh ? landed : undefined} className={a.key === fresh ? 'fresh' : undefined}><Medal icon={a.icon} /><strong>{a.name}</strong><span>{a.what}</span></li>
               ))}
             </ul>
           )}

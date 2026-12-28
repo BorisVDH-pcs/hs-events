@@ -194,6 +194,9 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
   `RegionBuilderMap.jsx` inside the usual `BoardBuilder` (try it on
   `/preview-admin.html`, game "Region Bingo — Leagues", Set up → Board). Try it without a database
   on `npm run preview:evidence` at `/preview-regions.html`.
+- **Crown**: a region whose tasks are all done gets a crown on the map, and the
+  whole team sees it land once. Only the look: it is worth no points. The
+  practice game plays it too, with **Finish a whole region**.
 - **Practice game**: Events → **Start practising** opens the players' screen on
   a made-up game, at a random point, for organisers and Region Bingo
   moderators. It lives in the page (`web/src/lib/regionsPractice.js`): nothing

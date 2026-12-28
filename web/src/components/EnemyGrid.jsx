@@ -19,6 +19,9 @@ import TileIcon from './TileIcon.jsx';
  * `unplayed` -- so the board still reads as the squares the team fired at,
  * with the rest of the board behind them.
  *
+ * `wreck` is the ship going down right now (fun/Sinkings.jsx): its squares
+ * burn on until the scene over the board is done, and are then marked in turn.
+ *
  * A square this team has locked in stays clickable afterwards: pressing it
  * opens the evidence they have submitted for it. That is the only way back to a
  * screenshot once a tile has been fired — the uploader is gone by then, and the
@@ -26,7 +29,7 @@ import TileIcon from './TileIcon.jsx';
  */
 export default function EnemyGrid({
   tiles, onClaim, onInspect, canClaim, busyTileId, openTileId, shotResult,
-  petPick = false, onPetPick,
+  petPick = false, onPetPick, wreck = null,
 }) {
   const byPosition = new Map(tiles.map((t) => [t.position, t]));
 
@@ -55,6 +58,8 @@ export default function EnemyGrid({
               // the team is already working.
               const parked = tile.claim_status === 'active' && tile.paused;
               const active = tile.claim_status === 'active' && !parked;
+              const sunk = tile.ship_sunk && !wreck?.burning?.has(position);
+              const justSunk = wreck ? wreck.fresh.indexOf(position) : -1;
               const relockable = parked && canClaim;
               // Only a finished game reveals a tile with no claim and no
               // preview behind it.
@@ -72,7 +77,8 @@ export default function EnemyGrid({
                 fired ? (tile.claim_result === 'hit' ? 'hit dealt' : 'miss') : '',
                 // Once the whole hull under a hit is down, it stops burning
                 // and goes dark, same as MyFleet's own sunk squares.
-                fired && tile.ship_sunk ? 'sunk' : '',
+                fired && sunk ? 'sunk' : '',
+                justSunk >= 0 ? 'just-sunk' : '',
                 active ? 'active' : '',
                 parked ? 'parked' : '',
                 unplayed ? 'unplayed' : '',
@@ -87,6 +93,7 @@ export default function EnemyGrid({
                 <button
                   key={position}
                   className={cls}
+                  style={justSunk >= 0 ? { '--w': `${0.3 + justSunk * 0.15}s` } : undefined}
                   disabled={
                     busyTileId === tile.id ||
                     (petPick
@@ -128,7 +135,7 @@ export default function EnemyGrid({
                   {fired && (
                     <span className="mark">
                       {tile.claim_result === 'hit'
-                        ? (tile.ship_sunk ? '☠' : '✸')
+                        ? (sunk ? '☠' : '✸')
                         : '○'}
                     </span>
                   )}
@@ -152,6 +159,7 @@ export default function EnemyGrid({
           </Fragment>
         ))}
       </div>
+      {wreck?.scene}
     </div>
   );
 }

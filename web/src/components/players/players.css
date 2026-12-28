@@ -108,3 +108,12 @@
   .ps-hero .ps-totals dd { font-size: 2rem; }
   .ps-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
 }
+
+/* An achievement just earned drops into its place. */
+.ps-earned li.fresh { position: relative; z-index: 2; animation: ps-landed 1.5s .55s both; }
+.ps-earned li.fresh .ps-medal { animation: ps-drop .62s cubic-bezier(.5, 0, .3, 1) both; }
+@keyframes ps-drop { from { opacity: 0; transform: translateY(-55vh) scale(3); } 25% { opacity: 1; } }
+@keyframes ps-landed {
+  0% { box-shadow: 0 0 0 3px #ffe08a, 0 0 44px rgba(242, 193, 78, .9); }
+  100% { box-shadow: 0 0 0 3px transparent, 0 0 44px transparent; }
+}

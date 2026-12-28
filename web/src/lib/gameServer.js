@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import {
-  evidenceSourcesFor, gameAwards, regionsReplay, tileMark, tileMarks,
+  evidenceSourcesFor, gameAwards, regionsReplay, tileMark, tileMarks, teamRosters,
 } from './supabase.js';
 import { signedUrls, uploadEvidence } from './evidence.js';
 
@@ -13,7 +13,7 @@ import { signedUrls, uploadEvidence } from './evidence.js';
  * practice game's own.
  */
 export const LIVE_SERVER = {
-  uploadEvidence, signedUrls, evidenceSourcesFor, tileMarks, tileMark, gameAwards, regionsReplay,
+  uploadEvidence, signedUrls, evidenceSourcesFor, tileMarks, tileMark, gameAwards, regionsReplay, teamRosters,
 };
 
 export const GameServerContext = createContext(LIVE_SERVER);

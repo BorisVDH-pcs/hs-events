@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom';
 import { boardMark, momentsBetween } from '../../lib/regionMoments.js';
 import { pts, tileInitial } from '../../lib/regions.js';
 import TileIcon from '../TileIcon.jsx';
+import { CROWN_BOX, CrownArt } from './RegionCrown.jsx';
 import './moments.css';
 
 const SLIP_MS = 5000;
 const CARD_MS = 3600;
+const CROWN_MS = 7000;
 
 /**
  * What just happened to my team, one thing at a time: [moment, next].
@@ -66,9 +68,9 @@ export default function RegionMoment({ moment, onDone, onLook }) {
 
   useEffect(() => {
     if (stays) { lookRef.current?.focus({ preventScroll: true }); return undefined; }
-    const id = setTimeout(() => close.current(), big ? CARD_MS : SLIP_MS);
+    const id = setTimeout(() => close.current(), big ? CARD_MS : kind === 'crown' ? CROWN_MS : SLIP_MS);
     return () => clearTimeout(id);
-  }, [stays, big]);
+  }, [stays, big, kind]);
 
   // Esc closes the card and nothing under it, so it is taken before the task
   // sheet and the map hear it.
@@ -92,6 +94,23 @@ export default function RegionMoment({ moment, onDone, onLook }) {
           <p className="moment-kicker">Your team opened</p>
           <h3>{region.name}</h3>
           <button type="button" onClick={look}>Look</button>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
+
+  if (kind === 'crown') {
+    return createPortal(
+      <div className={`moment slip crown${moment.onMap ? ' low' : ''}`} role="status">
+        <div className="moment-card">
+          <div className="moment-medal" aria-hidden="true">
+            <svg viewBox={CROWN_BOX}><CrownArt /></svg>
+          </div>
+          <p className="moment-kicker">Every task done</p>
+          <h3>{region.name} complete</h3>
+          <p className="moment-note">{region.points} of {pts(region.total)}</p>
+          {!moment.onMap && <button type="button" onClick={look}>Look</button>}
         </div>
       </div>,
       document.body,

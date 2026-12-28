@@ -58,13 +58,28 @@ function play(mode, board) {
   };
 }
 
+/**
+ * Changes a running game while it is on screen, to see what the page does with
+ * it (a ship sinking, an event starting). In the browser console:
+ *
+ *   __previewTweak.bingo = (board) => ({ ...board, game: { ...board.game, status: 'setup' } })
+ *
+ * and then come back to the tab, which reads the board again.
+ */
+const tweaks = {};
+
 export function seedRunningGames() {
+  window.__previewTweak = tweaks;
   const modeOf = Object.fromEntries(Object.entries(previewBoardGames).map(([mode, id]) => [id, mode]));
   const seeded = adminRpc.board_for_me;
   adminRpc.board_for_me = (args) => {
     const board = seeded(args);
     const mode = modeOf[args.p_game_id];
-    return board && mode ? play(mode, board) : board;
+    if (!board || !mode) return board;
+    // Battleships needs its ships and shots, which only a team's board has.
+    const full = mode === 'battleships'
+      ? { ...board, ...adminRpc.admin_board_for_team({ ...args, p_team_id: board.teams[1].id }) } : board;
+    return tweaks[mode] ? tweaks[mode](play(mode, full)) : play(mode, full);
   };
   const row = (mode) => ({
     game_id: previewBoardGames[mode], name: NAMES[mode], mode, status: 'active',

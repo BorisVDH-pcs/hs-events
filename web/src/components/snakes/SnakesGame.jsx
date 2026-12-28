@@ -99,7 +99,14 @@ export default function SnakesGame({
   return (
     <>
       {result && <p className="banner">{result}</p>}
-      {game.status === 'finished' && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
+      {game.status === 'finished' && (
+        <Awards
+          game={game} refreshKey={events?.[0]?.id} winner={teams.find((t) => t.id === game.winner_team_id)?.name}
+          podium={standings.filter((s) => s.board_tile > 0).slice(0, 3).map((s) => ({
+            s: { place: s.place, name: s.team_name }, shown: `Tile ${s.board_tile}`, mine: s.team_id === myTeamId,
+          }))}
+        />
+      )}
 
       <section className="boards">
         <div className="board-layout">

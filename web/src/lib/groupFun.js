@@ -2,6 +2,8 @@
 // scripts/group-fun-selftest.mjs can run it under plain Node. The rules live
 // in supabase/migrations/20261225100100 to 20261225100600.
 
+import { isPracticeId } from './practice.js';
+
 export const ANNOUNCEMENT_MAX = 280;
 
 // A banner is news. After a day it is still in the feed, and off the screen.
@@ -70,10 +72,10 @@ export function markText(mark) {
 }
 
 const AWARD = {
-  most_helped:  { icon: '🏅', title: 'Most tiles helped' },
-  first_tile:   { icon: '⚡', title: 'First tile' },
-  winning_tile: { icon: '🎯', title: 'The winning tile' },
-  last_minute:  { icon: '⏳', title: 'Last-minute save' },
+  most_helped:  { icon: '🏅', art: 'onyx', title: 'Most tiles helped', what: 'The hardest worker of the event' },
+  first_tile:   { icon: '⚡', art: 'dragon_warhammer', title: 'First tile', what: 'The quickest off the mark' },
+  winning_tile: { icon: '🎯', art: 'twisted_bow', title: 'The winning tile', what: 'The one that decided it' },
+  last_minute:  { icon: '⏳', art: 'black_mask', title: 'Last-minute save', what: 'Finished just before time ran out' },
 };
 
 const tiles = (n) => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
@@ -92,6 +94,7 @@ export function awardsView(rows) {
       ...AWARD[key],
       who: listed(won.map((r) => r.player ?? 'Someone')),
       mine: won.some((r) => r.mine),
+      shared: won.length > 1,
       detail: key === 'most_helped'
         ? `${tiles(won[0].count)}${won.length === 1 ? ` · ${won[0].team}` : ' each'}`
         : `${won[0].tile} · ${won[0].team}`,
@@ -100,6 +103,30 @@ export function awardsView(rows) {
   const heroes = (rows ?? []).filter((r) => r.key === 'team_hero')
     .map((r) => ({ teamId: r.team_id, team: r.team, who: r.player ?? 'Someone', mine: r.mine === true, detail: tiles(r.count) }));
   return { awards, heroes };
+}
+
+/** The order the awards show tells them in: how it began, how it ended, and the biggest one last. */
+const SHOW_ORDER = ['first_tile', 'last_minute', 'winning_tile', 'most_helped'];
+export const inShowOrder = (awards) => SHOW_ORDER.map((key) => awards.find((a) => a.key === key)).filter(Boolean);
+
+/** Everybody who won something, for the names that roll by before one stays. */
+export const showNames = (rows) => [...new Set((rows ?? []).map((r) => r.player ?? 'Someone'))];
+
+const SHOW_KEY = (gameId) => `hs-events:awards-seen:${gameId}`;
+const SHOW_DAYS = 7;
+
+/**
+ * Whether the awards are kept back until the show, or a press on "Show the
+ * list": for a week after the end, until this browser has seen them.
+ */
+export function awardsHeld(gameId, endedAt, now = Date.now()) {
+  const ended = Date.parse(endedAt ?? '');
+  if (!Number.isFinite(ended) || now - ended > SHOW_DAYS * 86400000) return false;
+  try { return localStorage.getItem(SHOW_KEY(gameId)) !== '1'; } catch { return false; }
+}
+export function markAwardsSeen(gameId) {
+  if (isPracticeId(gameId)) return;
+  try { localStorage.setItem(SHOW_KEY(gameId), '1'); } catch { /* the list shows next time */ }
 }
 
 /** What an organiser can pick for reminders, in minutes. */

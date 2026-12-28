@@ -12,7 +12,7 @@ import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
 import RegionMap from './RegionMap.jsx';
 import RegionMoment, { useMoments } from './RegionMoments.jsx';
-import RegionReplay, { useReplay } from './RegionReplay.jsx';
+import RegionReplay, { podiumRows, useReplay } from './RegionReplay.jsx';
 import RegionOverview from './RegionOverview.jsx';
 import RegionPanel from './RegionPanel.jsx';
 import RegionTilePanel from './RegionTilePanel.jsx';
@@ -91,6 +91,7 @@ export default function RegionsGame({
       setOpening(m.region.key);
       return null;
     }
+    if (m.kind === 'crown') return { ...m, onMap: !tileId || view.tiles.find((t) => t.id === tileId)?.region === m.region.key };
     const mine = tileId === m.tile.id;
     // A region earned is for the whole team, unless this player has a task open.
     return { ...m, big: mine || (m.line && !tileId), byTeam: !mine };
@@ -102,7 +103,20 @@ export default function RegionsGame({
     myPick.current = key;
     try { return await actions.pick(key); } catch (e) { myPick.current = null; throw e; }
   };
+  // A region done to its last task: out to the world map, where its crown
+  // falls. Not for a player who is on a task elsewhere; they get the slip.
+  const [crowned, setCrowned] = useState(null);
+  const crown = (m) => {
+    setTileId(null);
+    setSelected(null);
+    setCrowned({ key: m.region.key, id: m.id });
+    showBoard();
+    requestAnimationFrame(() => document.getElementById('regions-map-section')?.scrollIntoView({ block: 'nearest' }));
+  };
+  useEffect(() => { if (moment?.kind === 'crown' && moment.onMap) crown(moment); }, [moment?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const look = (m) => {
+    if (m.kind === 'crown') { crown(m); return; }
     setTileId(null);
     if (m.kind === 'open') { setSelected(m.region.key); setOpening(m.region.key); } else setSelected(null);
     showBoard();
@@ -141,7 +155,7 @@ export default function RegionsGame({
       view={view} pickable={isActive ? pickable : new Set()} presence={presence}
       selected={selected} onSelect={select} finished={finished}
       focus={focus} activeTile={tileId} onTile={setTileId} onBack={leave}
-      opening={opening}
+      opening={opening} crowned={crowned}
     />
   );
 
@@ -185,7 +199,12 @@ export default function RegionsGame({
       {replay.frames.length > 0 && (
         <RegionReplay key={game.id} replay={replay} teams={teams} standings={standings} myTeamId={myTeamId} />
       )}
-      {finished && !replay.holding && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
+      {finished && !replay.holding && (
+        <Awards
+          game={game} refreshKey={events?.[0]?.id} winner={teams.find((t) => t.id === game.winner_team_id)?.name}
+          podium={podiumRows(standings, myTeamId)}
+        />
+      )}
 
       <section className="boards">
         <div className="board-layout territory-layout regions-layout">

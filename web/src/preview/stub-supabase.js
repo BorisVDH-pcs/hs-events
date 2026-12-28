@@ -402,6 +402,13 @@ export const tileMark = (tileId, on) => {
   if (on) groupFunFixtures.marks.push({ tile_id: tileId, name: 'You', mine: true });
   return Promise.resolve(null);
 };
+export const teamRosters = async (gameId) => {
+  const { data: teams } = await adminFrom('teams').eq('game_id', gameId);
+  const names = ['Zezima', 'Sanchez', 'Thammaron', 'Nieve', 'Duradel', 'B0aty', 'Gunnarican', 'Jashin', 'Sub', 'Iron Ursa', 'Mossy Mage', 'Yew Turn'];
+  return (teams ?? []).flatMap((t, i) => names.slice(i, i + (i === 1 ? 11 : 5)).map((name, j) => ({
+    team_id: t.id, profile_id: `r-${name}`, role: j === 0 ? 'captain' : 'member', name,
+  })));
+};
 export const gameAwards = () => Promise.resolve(groupFunFixtures.awards);
 
 // Player stats (players-fixtures.js fills it in). Nobody by default.

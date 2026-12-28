@@ -856,6 +856,18 @@ export const tileMark = async (tileId, on) => {
 /** End-of-game awards. Empty until the game is over. */
 export const gameAwards = (gameId) => rpc('game_awards', { p_game_id: gameId });
 
+/** Who is on which team of a game, for its opening: [{ team_id, profile_id, role, name }]. */
+export async function teamRosters(gameId) {
+  const { data, error } = await supabase
+    .from('team_members')
+    .select('team_id, profile_id, role, profiles(display_name), teams!inner(game_id)')
+    .eq('teams.game_id', gameId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(({ team_id, profile_id, role, profiles }) => ({
+    team_id, profile_id, role, name: (Array.isArray(profiles) ? profiles[0] : profiles)?.display_name ?? null,
+  }));
+}
+
 /** Everybody's totals over the finished events, and one player's own events (lib/playerStats.js). */
 export const playerStats = (profileId = null) => rpc('player_stats', { p_profile_id: profileId });
 

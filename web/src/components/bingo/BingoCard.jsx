@@ -26,6 +26,8 @@ export default function BingoCard({ size, tiles, doneIds = null, selectedId, onS
   const compact = size >= 8;
   // Six and seven across: room for a caption on a wide screen, not on a phone.
   const mid = size === 6 || size === 7;
+  // From the middle of the card, 0, to its corners, 1: the order it turns over in when the event starts.
+  const far = (r, c) => (size > 1 ? Math.hypot(r * 2 - size + 1, c * 2 - size + 1) / ((size - 1) * Math.SQRT2) : 0);
 
   return (
     <div className="board bingo-board">
@@ -41,7 +43,7 @@ export default function BingoCard({ size, tiles, doneIds = null, selectedId, onS
         {Array.from({ length: size }, (_, r) => (
           <Fragment key={`row${r}`}>
             <div className="axis">{r + 1}</div>
-            {cardCells(size).slice(r * size, (r + 1) * size).map(({ position, label }) => {
+            {cardCells(size).slice(r * size, (r + 1) * size).map(({ position, label }, c) => {
               const tile = byPosition.get(position);
               if (!tile) return <div key={position} className="cell empty" />;
 
@@ -60,6 +62,7 @@ export default function BingoCard({ size, tiles, doneIds = null, selectedId, onS
                 <button
                   key={position}
                   className={cls}
+                  style={{ '--d': far(r, c).toFixed(2) }}
                   title={`${label} — ${tile.name ?? 'tile'}${
                     state === 'done' ? ' · completed' : state === 'progress' ? ' · in progress' : ''}`}
                   aria-pressed={selectedId === tile.id}
