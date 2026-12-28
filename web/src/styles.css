@@ -1017,7 +1017,7 @@ button.cell.pet-target:active { transform: scale(.93); transition-duration: .09s
 /* ---- active tiles ---- */
 
 .active-tiles { margin: 1.25rem 0; }
-.side-col { display: grid; gap: 1.1rem; align-content: start; }
+.side-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-content: start; }
 /* Each block in the side column reads as its own grouped surface rather than
    text floating loose against the page — the same card vocabulary the admin
    console uses, with a little less padding since these sit in a narrower
@@ -4569,11 +4569,11 @@ button.bingo-cell.clickable:active { transform: scale(.95); transition-duration:
     -webkit-backdrop-filter: none;
   }
 }
-.bingo-tile-panel h2 { margin: 0; font-size: 1.05rem; }
+.bingo-tile-panel h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
 .bingo-tile-panel p { margin: 0; }
 .bingo-tile-head {
   display: grid;
-  grid-template-columns: 3.5rem 1fr auto;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
   gap: .7rem;
   align-items: start;
 }

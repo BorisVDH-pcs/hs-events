@@ -165,20 +165,20 @@ export default function BingoGame({
             <PhoneSheet open={Boolean(selected)} label="Tile" onClose={() => setSelectedId(null)}>
               {selected ? (
                 <>
-                <BingoTilePanel
-                  tile={selected}
-                  gameId={game.id}
-                  teamId={myTeamId}
-                  submittable={submittable}
-                  closedReason={closedReason}
-                  readOnly={Boolean(viewTeamId)}
-                  evidence={evidence}
-                  onRefresh={onRefresh}
-                  marks={marks}
-                  onMark={toggle}
-                  onClose={() => setSelectedId(null)}
-                />
-                {!viewTeamId && tileTools?.(selected)}
+                  <BingoTilePanel
+                    tile={selected}
+                    gameId={game.id}
+                    teamId={myTeamId}
+                    submittable={submittable}
+                    closedReason={closedReason}
+                    readOnly={Boolean(viewTeamId)}
+                    evidence={evidence}
+                    onRefresh={onRefresh}
+                    marks={marks}
+                    onMark={toggle}
+                    onClose={() => setSelectedId(null)}
+                  />
+                  {!viewTeamId && tileTools?.(selected)}
                 </>
               ) : (
                 <GameHint

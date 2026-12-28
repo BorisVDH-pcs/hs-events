@@ -59,7 +59,8 @@
   padding: 2.2rem .75rem .65rem; background: linear-gradient(transparent, rgb(0 0 0 / .88));
   font-size: var(--t-subhead); font-weight: 600; text-align: left;
 }
-.practice-card .icon, .practice-card svg { flex: none; color: var(--gold); }
+.practice-card svg { flex: none; color: var(--gold); }
+@media (min-width: 700px) { .practice-card ul { grid-template-columns: repeat(4, 1fr); } }
 .page-head + .card-more { margin: 0 0 var(--s-3); }
 .to-do { color: var(--gold); }
 
