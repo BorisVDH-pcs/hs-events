@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { uploadPetJar } from '../lib/petJar.js';
+import { useGameServer } from '../lib/gameServer.js';
 import { NoAnswer } from '../lib/sendOnce.js';
 import { fromPosition, coordLabel } from '../lib/board.js';
 import TileIcon from './TileIcon.jsx';
@@ -22,6 +22,7 @@ export default function PetJar({
   gameId, teamId, count, tiles, onRefresh,
   pickMode = false, onPickMode, preview, onDismissPreview,
 }) {
+  const { uploadPetJar } = useGameServer();
   const [staged, setStaged] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);

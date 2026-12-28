@@ -1,6 +1,6 @@
-/* A practice game (RegionsPractice.jsx). */
+/* A practice game (PracticeFrame.jsx). */
 .practice-tools {
-  display: grid; gap: .4rem; justify-items: start;
+  grid-column: 1 / -1; display: grid; gap: .4rem; justify-items: start;
   margin-top: .75rem; padding: .75rem;
   border: 1px dashed var(--gold); border-radius: var(--r-md);
 }

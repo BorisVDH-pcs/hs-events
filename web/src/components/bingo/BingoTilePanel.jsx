@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { coordLabel, fromPosition } from '../../lib/board.js';
 import { tileState } from '../../lib/bingo.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
-import { openBingoTile } from '../../lib/supabase.js';
+import { useGameServer } from '../../lib/gameServer.js';
 import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
@@ -30,6 +30,7 @@ export default function BingoTilePanel({
   tile, gameId, teamId, submittable, closedReason, readOnly, evidence, onRefresh, onClose,
   marks, onMark,
 }) {
+  const { openBingoTile } = useGameServer();
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
   const state = tileState(tile);

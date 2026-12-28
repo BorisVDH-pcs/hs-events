@@ -28,9 +28,12 @@ const SLIDE_MS = 700;
  * Every move is the server's (snakes_roll and friends); this page only shows
  * it. The marker is walked there square by square from the move's
  * `team_moved` event, so a roll reads as a roll and a snake as a snake.
+ *
+ * `tileTools` and `side` are a practice game's: its buttons under the current
+ * tile, and its controls in the right column. A real game passes neither.
  */
 export default function SnakesGame({
-  game, teams, myTeamId, myRole, tiles, standings, jumps, events, evidence, onRefresh,
+  game, teams, myTeamId, myRole, tiles, standings, jumps, events, evidence, onRefresh, tileTools, side = null,
 }) {
   const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);  // a tile number pressed on the board
@@ -145,6 +148,7 @@ export default function SnakesGame({
                 lastMove={lastMove}
                 petClaims={petClaims}
                 onRefresh={onRefresh}
+                tileTools={tileTools}
               />
             </div>
             {browsing && (
@@ -159,6 +163,7 @@ export default function SnakesGame({
                 />
               </div>
             )}
+            {side}
           </div>
         </div>
       </section>

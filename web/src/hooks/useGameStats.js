@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '../lib/supabase.js';
-import { subscribeToGameEvents } from '../lib/gameEvents.js';
+import { useGameServer } from '../lib/gameServer.js';
 
 /**
  * The full event history for a game, separate from useGame's `events` (which
@@ -10,37 +9,35 @@ import { subscribeToGameEvents } from '../lib/gameEvents.js';
  * which is what keeps this cheap on a long game with a busy feed.
  */
 export function useGameStats(gameId) {
+  const { gameHistory, watchGame } = useGameServer();
   const [events, setEvents] = useState([]);
   const [profiles, setProfiles] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!supabase || !gameId) return;
+    if (!gameId) return undefined;
     let cancelled = false;
     setLoading(true);
 
-    Promise.all([
-      supabase.from('game_events').select('*').eq('game_id', gameId).order('created_at'),
-      supabase.from('profiles').select('id, display_name'),
-    ]).then(([{ data: rows }, { data: people }]) => {
+    gameHistory(gameId).then((all) => {
       if (cancelled) return;
-      setEvents(rows ?? []);
-      setProfiles(Object.fromEntries((people ?? []).map((p) => [p.id, p.display_name])));
+      setEvents(all.events);
+      setProfiles(all.profiles);
       setLoading(false);
     });
 
     return () => { cancelled = true; };
-  }, [gameId]);
+  }, [gameId, gameHistory]);
 
   useEffect(() => {
-    if (!supabase || !gameId) return undefined;
+    if (!gameId) return undefined;
     // Shares one channel with useGame and App -- see lib/gameEvents.js. The
     // guard against a duplicate id stays: the initial fetch above and a row
     // arriving here can overlap.
-    return subscribeToGameEvents(gameId, (row) => setEvents((prev) => (
+    return watchGame(gameId, (row) => setEvents((prev) => (
       prev.some((e) => e.id === row.id) ? prev : [...prev, row]
     )));
-  }, [gameId]);
+  }, [gameId, watchGame]);
 
   // Stable across renders that don't touch `events`/`profiles`, which is the
   // point — a stats card recomputing on every unrelated tick is exactly what

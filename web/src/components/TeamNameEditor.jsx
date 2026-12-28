@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { renameTeam } from '../lib/supabase.js';
+import { useGameServer } from '../lib/gameServer.js';
 
 /** Shared editor: authorization is enforced again inside rename_team(). */
 export default function TeamNameEditor({ team, onRenamed }) {
+  const { renameTeam } = useGameServer();
   const [name, setName] = useState(team.name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);

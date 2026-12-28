@@ -1,29 +1,21 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import part from './components/part.jsx';
 import Announcements from './components/Announcements.jsx';
-import Awards from './components/Awards.jsx';
-import NextMove from './components/NextMove.jsx';
 import {
-  supabase, isSupabaseConfigured, claimTile, spendPetJar, myModeratorModes,
+  supabase, isSupabaseConfigured, myModeratorModes,
   gameSignupJoin, gameSignupLeave,
 } from './lib/supabase.js';
 import { useGame } from './hooks/useGame.js';
 import { subscribeToGameEvents } from './lib/gameEvents.js';
-import { coordLabel, fromPosition } from './lib/board.js';
 import Login from './components/Login.jsx';
 import FireEffect from './components/FireEffect.jsx';
-import EventFeed from './components/EventFeed.jsx';
-import StartTimeBadge from './components/StartTimeBadge.jsx';
 import MoreMenu from './components/MoreMenu.jsx';
 import EventSwitcher from './components/EventSwitcher.jsx';
 import Icon from './components/Icon.jsx';
 import PlayerBar from './components/PlayerBar.jsx';
-import TeamNameEditor from './components/TeamNameEditor.jsx';
 import Wordmark from './components/Wordmark.jsx';
 import { REPO_URL, modeLabel, pageTitle } from './lib/site.js';
 import { PlayerViewContext, viewForTarget } from './lib/playerView.js';
-import EvidencePanel from './components/EvidencePanel.jsx';
-import BoardLegend from './components/BoardLegend.jsx';
 import NoTeamWaiting from './components/NoTeamWaiting.jsx';
 import { useConfirm } from './components/ConfirmDialog.jsx';
 import Home from './components/Home.jsx';
@@ -33,8 +25,6 @@ import BuyIn from './components/BuyIn.jsx';
 import { listGameHistory, listMyGames } from './lib/games.js';
 import { announceEntry } from './lib/entries.js';
 import { readMuted, writeMuted } from './lib/sound.js';
-import { REVEAL_DELAY_MS, SHOT_RESULT_DURATION_MS } from './lib/fireEffect.js';
-import { tileProgressText } from './lib/tileProgress.js';
 import { ACTING_ENABLED, setViewOnly, setEvidenceHidden } from './lib/viewOnly.js';
 import useAway from './hooks/useAway.js';
 import useAchievementNews from './hooks/useAchievementNews.js';
@@ -59,22 +49,21 @@ const GAME_PARTS = {
   territory: () => import('./components/territory/TerritoryLive.jsx'),
   regions: () => import('./components/regions/RegionsLive.jsx'),
   challenge: () => import('./components/challenge/ChallengeGame.jsx'),
-  battleships: () => import('./components/battleshipsParts.js'),
+  battleships: () => import('./components/battleships/BattleshipsGame.jsx'),
 };
 const BingoGame = part(GAME_PARTS.bingo);
 const SnakesGame = part(GAME_PARTS.snakes);
 const TerritoryLive = part(GAME_PARTS.territory);
 const RegionsLive = part(GAME_PARTS.regions);
 const ChallengeGame = part(GAME_PARTS.challenge);
+const BattleshipsGame = part(GAME_PARTS.battleships);
 // A made-up game an organiser tries things in, by mode (lib/practice.js).
-const PRACTICE_PARTS = { regions: part(() => import('./components/regions/RegionsPractice.jsx')) };
-const EnemyGrid = part(GAME_PARTS.battleships, 'EnemyGrid');
-const Sinkings = part(GAME_PARTS.battleships, 'Sinkings');
-const MyFleet = part(GAME_PARTS.battleships, 'MyFleet');
-const ActiveTiles = part(GAME_PARTS.battleships, 'ActiveTiles');
-const CaptainPlacement = part(GAME_PARTS.battleships, 'CaptainPlacement');
-const PetJar = part(GAME_PARTS.battleships, 'PetJar');
-const StatsPanel = part(GAME_PARTS.battleships, 'StatsPanel');
+const PRACTICE_PARTS = {
+  regions: part(() => import('./components/regions/RegionsPractice.jsx')),
+  bingo: part(() => import('./components/bingo/BingoPractice.jsx')),
+  battleships: part(() => import('./components/battleships/BattleshipsPractice.jsx')),
+  snakes: part(() => import('./components/snakes/SnakesPractice.jsx')),
+};
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -90,8 +79,6 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [signupBusy, setSignupBusy] = useState(false);
   const [shot, setShot] = useState(null);
-  const [shotResult, setShotResult] = useState(null);
-  const [busyTileId, setBusyTileId] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   // The modes a moderator runs. Empty for a player, and for an admin, whose
   // is_admin already covers every mode.
@@ -117,13 +104,6 @@ export default function App() {
   // (PlayerBar). A wide screen shows all three at once and ignores it.
   const [view, setView] = useState('board');
   const showTarget = useCallback((id) => setView(viewForTarget(id)), []);
-  // A locked-in square the team has pressed to re-read its evidence. Held as an
-  // id rather than the row, so it survives a refresh of the tile list.
-  const [openTileId, setOpenTileId] = useState(null);
-  // Spending a pet-jar preview: the board becomes the picker, so the mode and
-  // its result live here rather than inside the card that starts it.
-  const [petPick, setPetPick] = useState(false);
-  const [petPreview, setPetPreview] = useState(null);
   // Lazily initialised so the stored answer is read once, not on every render.
   const [muted, setMuted] = useState(readMuted);
   // The "Suggest a tile" screen, in place of the board. A screen of its own
@@ -142,14 +122,6 @@ export default function App() {
     }),
     openGuide,
   }), [openGuide]);
-  const resultRevealTimerRef = useRef(null);
-  const resultHideTimerRef = useRef(null);
-
-  useEffect(() => () => {
-    clearTimeout(resultRevealTimerRef.current);
-    clearTimeout(resultHideTimerRef.current);
-  }, []);
-
   useEffect(() => {
     if (!supabase) { setReady(true); return; }
     supabase.auth.getSession().then(({ data }) => {
@@ -523,58 +495,6 @@ export default function App() {
   if (!ready) return <main className="app"><p>Loading…</p></main>;
   if (!session) return <main className="app"><Login /></main>;
 
-  async function onClaim(tile) {
-    // A grid cell is a small target, especially on a phone, and locking a tile
-    // in is not free: it takes one of the team's active slots until the tile is
-    // fired. Firing already confirms in ActiveTiles; locking in should too.
-    const { row, col } = fromPosition(tile.position);
-    if (!(await confirm(
-      `Lock in ${coordLabel(row, col)}? It takes one of your active slots.`,
-      { title: `Lock in ${coordLabel(row, col)}`, confirmLabel: 'Lock it in' }
-    ))) return;
-
-    setBusyTileId(tile.id);
-    setNotice(null);
-    try {
-      await claimTile(tile.id);
-      await game.refresh();
-    } catch (err) {
-      setNotice(err.message);
-    } finally {
-      setBusyTileId(null);
-    }
-  }
-
-  /**
-   * Spend one pet-jar preview on the square just pressed.
-   *
-   * Asked for first, because a preview is earned one screenshot at a time and
-   * the board is a hundred small targets — a mis-press used to spend a charge
-   * on a square nobody chose, with nothing to undo it. The coordinate is in
-   * the question so the answer is against the square the player meant.
-   */
-  async function onPetPick(tile) {
-    const { row, col } = fromPosition(tile.position);
-    const label = coordLabel(row, col);
-    if (!(await confirm(
-      `Spend a preview on ${label}? It shows the task, not whether a ship is there.`,
-      { title: `Preview ${label}`, confirmLabel: 'Spend it' }
-    ))) return;
-
-    setBusyTileId(tile.id);
-    setNotice(null);
-    try {
-      const result = await spendPetJar(tile.id);
-      setPetPreview({ ...result, coord: label });
-      setPetPick(false);
-      await game.refresh();
-    } catch (err) {
-      setNotice(err.message);
-    } finally {
-      setBusyTileId(null);
-    }
-  }
-
   /**
    * Put a hand up for the game on screen, or take it down again.
    *
@@ -601,17 +521,14 @@ export default function App() {
     }
   }
 
-  // Moving to another game. Four pieces of state below are keyed to the board
-  // being left, and none of them survive the move meaningfully:
+  // Moving to another game. Two pieces of state below are keyed to the board
+  // being left, and neither survives the move meaningfully:
   //
-  //   shot        -- would fire a cannon and a hit sound for the other game;
-  //   openTileId  -- a tile id from the old board, so the evidence panel would
-  //                  open on a square that is not there;
-  //   busyTileId  -- leaves a square spinning forever, nothing will clear it;
-  //   notice      -- an error about a game no longer on screen.
+  //   shot    -- would fire a cannon and a hit sound for the other game;
+  //   notice  -- an error about a game no longer on screen.
   //
-  // petPick/petPreview go the same way: the picking mode would be armed over
-  // another game's board, and the preview names a tile that is not on it.
+  // What a Battleships board holds of its own (the open square, the preview
+  // being spent) goes with its component, which is keyed to the game and team.
   //
   // useGame needs no help: `load` is keyed on gameId and the channel cleanup
   // clears its pending reveal timers.
@@ -726,15 +643,8 @@ export default function App() {
   }
 
   function resetBoardState() {
-    clearTimeout(resultRevealTimerRef.current);
-    clearTimeout(resultHideTimerRef.current);
     setShot(null);
-    setShotResult(null);
-    setOpenTileId(null);
-    setBusyTileId(null);
     setNotice(null);
-    setPetPick(false);
-    setPetPreview(null);
     setPractice(null);
     setBoardTab('enemy');
     setView('board');
@@ -757,38 +667,9 @@ export default function App() {
   // stays invisible until the one game whose column is somehow null renders a
   // board with a slot missing.
   const maxActive = game.game?.max_active_tiles ?? 3;
-  // A parked tile is active but holds no slot: an organiser revoked the
-  // submission that finished it, so the claim and its evidence survive and the
-  // team has to lock it in again. Counting it here would say a team of three
-  // was full when the database would happily give them a fourth.
-  const activeCount = tiles.filter(
-    (t) => t.claim_status === 'active' && !t.paused,
-  ).length;
   const isActive = game.game?.status === 'active';
-  // The database enum still calls this phase `placement`; the players call it
-  // preparation. Renaming the value itself would break every guard that
-  // compares against the string, so the rename is in the words, not the schema.
-  const isPreparation = game.game?.status === 'placement';
   const isFinished = game.game?.status === 'finished';
-  const canClaim = isActive && Boolean(myTeamId) && activeCount < maxActive;
-  // PROTOTYPE: the short form of NextMove's title, for the tab-row label —
-  // same three states, same wording, kept in sync with components/NextMove.jsx
-  // by hand since the inline spot only ever wants the title, never the eyebrow
-  // or the longer detail sentence.
-  const nextMoveTitle = activeCount >= maxActive
-    ? 'Finish an active tile'
-    : activeCount > 0
-      ? 'Continue an active tile, or claim another'
-      : 'Claim a square in enemy waters';
   const myTeam = teams.find((t) => t.id === myTeamId) ?? null;
-  // Derived rather than trusted: the last charge can be spent in another tab,
-  // or the game can finish, while the mode is armed. Reading it from the count
-  // means the board cannot be left offering a preview there is nothing to pay
-  // for, without a second effect to switch it off.
-  const petPicking = petPick && !isFinished && (myTeam?.pet_jar_count ?? 0) > 0;
-  // Re-read from `tiles` so the panel's counts follow a refresh rather than
-  // freezing at whatever they were when the square was pressed.
-  const openTile = tiles.find((t) => t.id === openTileId && t.revealed) ?? null;
   const playMine = () => { resetBoardState(); setPlaying((v) => !v); window.scrollTo({ top: 0 }); };
   const openConsole = () => {
     resetBoardState(); setPlaying(false); setViewAs(null); setHome(false); setPlayers(null); window.scrollTo({ top: 0 });
@@ -1053,7 +934,7 @@ export default function App() {
 
       {practice && !home && (
         <Suspense fallback={<p>Loading game…</p>}>
-          <Practice onLeave={openConsole} />
+          <Practice onLeave={openConsole} muted={muted} boardTab={boardTab} onBoardTab={setBoardTab} />
         </Suspense>
       )}
 
@@ -1192,246 +1073,27 @@ export default function App() {
       )}
 
       {game.game && !waitingScreen && isBattleships && (
-        <>
-          {/* The name/status/team line and its "reconnecting" warning moved up
-              into the sticky header (#app-header). */}
-
-          {game.game.status === 'finished' && (
-            <p className="banner">
-              {teams.find((t) => t.id === game.game.winner_team_id)?.name} wins.
-            </p>
-          )}
-          {isFinished && (
-            <Awards
-              game={game.game} refreshKey={events?.[0]?.id}
-              winner={teams.find((t) => t.id === game.game.winner_team_id)?.name}
-            />
-          )}
-
-          {/* Placement can happen well ahead of the scheduled time, but the
-              time itself is still worth a captain keeping an eye on while
-              arranging ships — it says nothing changes if it runs out. */}
-          {isPreparation && myTeamId && (
-            <StartTimeBadge startsAt={game.game.starts_at} mode={game.game.mode} />
-          )}
-
-          {/* Prep only, and first: naming the team is the opening move, and
-              once the game starts the name is settled. An admin can still
-              rename either team from the console if one has to be fixed
-              mid-event — rename_team itself has no phase guard. */}
-          {isPreparation && myRole === 'captain' && myTeam && (
-            <section className="card">
-              <h2>Your team</h2>
-              <TeamNameEditor team={myTeam} onRenamed={() => game.refresh()} />
-            </section>
-          )}
-
-          {isPreparation && myTeamId && (
-            <CaptainPlacement
-              isCaptain={myRole === 'captain'}
-              teamId={myTeamId}
-              teamName={myTeam?.name ?? 'your'}
-              fleet={game.game.fleet}
-              shipsPlaced={myFleet.length}
-              onPlaced={() => game.refresh()}
-            />
-          )}
-
-          {/* No board layout to sit beside yet, so full width same as always.
-              Once the boards appear the feed moves into the left column. */}
-          {isPreparation && <EventFeed events={events} teams={teams} myTeamId={myTeamId} />}
-
-          {/* Nothing here means anything until the game starts: there is no
-              enemy to shoot at, your own fleet is the thing you are still
-              arranging above, and no tile can be locked in yet. Showing all
-              three during preparation left the placement board sharing the
-              screen with two boards that could only say "not yet", and pushed
-              the one thing a captain has to do off the top. */}
-          {!isPreparation && (
-          <>
-          {/* PROTOTYPE: the live prompt (claim / continue / finish) moved into
-              the tab row below as a one-line label — see .next-move-tab. The
-              full card stays only for "finished", which the tab-row label
-              doesn't cover and which already reads as an event, not an
-              ongoing prompt. */}
-          {isFinished && (
-            <NextMove
-              activeCount={activeCount}
-              maxActive={maxActive}
-              canClaim={canClaim}
-              isFinished={isFinished}
-            />
-          )}
-          <section className="boards">
-            <div className="board-layout">
-              {/* Stats sit above the activity feed in the same left-hand
-                  column: read-only context first, then the scrolling log
-                  underneath it, height-capped so a long game doesn't grow
-                  the page underneath it. */}
-              <div className="feed-col">
-                <StatsPanel gameId={boardGameId} teams={teams} myTeamId={myTeamId} />
-                <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
-              </div>
-
-              <div className="board-col">
-                {/* The same tab strip the admin console uses, so this reads as
-                    part of the app rather than a second idea about tabs. */}
-                <div className="tabs board-tabs" id="board-tabs-row">
-                  <button
-                    className={boardTab === 'enemy' ? 'on' : ''}
-                    onClick={() => setBoardTab('enemy')}
-                  >
-                    {/* Somebody looking in on another team's game: it is not
-                        their fleet, and the banner says whose it is. */}
-                    {spectating && !ownBoard ? 'Their shots' : 'Enemy waters'}
-                  </button>
-                  <button
-                    className={boardTab === 'fleet' ? 'on' : ''}
-                    onClick={() => setBoardTab('fleet')}
-                  >
-                    {spectating && !ownBoard ? 'Their fleet' : 'Your fleet'}
-                  </button>
-                  {!isFinished && (
-                    <span className="next-move-tab">{nextMoveTitle}</span>
-                  )}
-                </div>
-
-                <Sinkings
-                  scope={`${boardGameId}:${myTeamId}`}
-                  live={isActive && Boolean(myTeamId) && !viewing}
-                  tiles={tiles}
-                  myShipCells={myShipCells}
-                  enemyShots={enemyShots}
-                  fleet={game.game.fleet}
-                  teams={teams}
-                  myTeamId={myTeamId}
-                  muted={muted}
-                  onSide={setBoardTab}
-                >
-                {(wreck) => (boardTab === 'enemy' ? (
-                  <div id="enemy-board-section">
-                    <EnemyGrid
-                      tiles={tiles}
-                      onClaim={onClaim}
-                      onInspect={(tile) =>
-                        setOpenTileId((id) => (id === tile.id ? null : tile.id))}
-                      openTileId={openTileId}
-                      canClaim={canClaim}
-                      busyTileId={busyTileId}
-                      shotResult={shotResult}
-                      petPick={petPicking}
-                      onPetPick={onPetPick}
-                      wreck={wreck?.side === 'enemy' ? wreck : null}
-                    />
-                    <BoardLegend view="enemy" />
-                    {openTile && (
-                      <EvidencePanel
-                        title={openTile.name}
-                        coord={coordLabel(
-                          fromPosition(openTile.position).row,
-                          fromPosition(openTile.position).col
-                        )}
-                        meta={
-                          // No claim: only a finished game opens such a tile
-                          // (20261207200000) -- one this team never went for.
-                          !openTile.claim_id
-                            ? (openTile.previewed
-                              ? 'Previewed from the pet jar, never locked in'
-                              : 'Never locked in')
-                            : tileProgressText(openTile) +
-                              (openTile.claim_status === 'fired'
-                                ? ` · fired, ${openTile.claim_result}` +
-                                  (openTile.ship_sunk ? ' — ship sunk!' : '')
-                                : openTile.paused
-                                  ? ' · unlocked by an organiser — lock it in again'
-                                  : ' · not yet fired')
-                        }
-                        empty={!openTile.claim_id ? null : undefined}
-                        items={evidence.filter((e) => e.claim_id === openTile.claim_id)}
-                        onClose={() => setOpenTileId(null)}
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <div id="fleet-board-section">
-                    <MyFleet
-                      myShipCells={myShipCells}
-                      enemyShots={enemyShots}
-                      tiles={tiles}
-                      wreck={wreck?.side === 'fleet' ? wreck : null}
-                    />
-                    <BoardLegend view="fleet" />
-                  </div>
-                ))}
-                </Sinkings>
-              </div>
-
-              {/* The two slots are what a player checks and acts on most
-                  often mid-game, so they sit at the very top of the column
-                  beside the board rather than under the score. */}
-              <div className="side-col">
-                {/* Hidden once the game is finished. The slots carry working
-                    upload controls, and a submit that completes a tile fires
-                    the shot — so leaving them on screen after a result
-                    invited a team to finish a tile it was still working on
-                    and fire into a match that was already decided. 0027
-                    refuses that server-side; this stops the page offering it
-                    in the first place. */}
-                {!isFinished && (
-                  <ActiveTiles
-                    tiles={tiles}
-                    maxActive={maxActive}
-                    gameId={boardGameId}
-                    teamId={myTeamId}
-                    onRefresh={() => game.refresh()}
-                    onFired={(tile, result) => {
-                      // Sound/animation come from the realtime subscription
-                      // above, not from here — but this client already knows
-                      // the result, so an un-delayed refresh would color the
-                      // tile and show its result before its own gif/sound had
-                      // even started. Wait out the same beat everyone else's
-                      // realtime-triggered reveal does.
-                      clearTimeout(resultRevealTimerRef.current);
-                      clearTimeout(resultHideTimerRef.current);
-                      setShotResult(null);
-                      resultRevealTimerRef.current = setTimeout(() => {
-                        // A shot can be submitted while "Your fleet" is open.
-                        // Bring its destination into view so the local result
-                        // is never hidden on the other board tab.
-                        setBoardTab('enemy');
-                        setShotResult({ tileId: tile.id, result, nonce: Date.now() });
-                        game.refresh();
-                        resultHideTimerRef.current = setTimeout(
-                          () => setShotResult(null),
-                          SHOT_RESULT_DURATION_MS
-                        );
-                      }, REVEAL_DELAY_MS);
-                    }}
-                  />
-                )}
-
-                {!isFinished && myTeamId && (
-                  <PetJar
-                    gameId={boardGameId}
-                    teamId={myTeamId}
-                    count={myTeam?.pet_jar_count ?? 0}
-                    tiles={tiles}
-                    onRefresh={() => game.refresh()}
-                    pickMode={petPicking}
-                    // Turning the mode on brings the board it applies to into
-                    // view: the button is in the side column, which is on
-                    // screen next to either board tab.
-                    onPickMode={(on) => { setPetPick(on); if (on) setBoardTab('enemy'); }}
-                    preview={petPreview}
-                    onDismissPreview={() => setPetPreview(null)}
-                  />
-                )}
-              </div>
-            </div>
-          </section>
-          </>
-          )}
-        </>
+        <BattleshipsGame
+          // Another game or another team is another board: nothing pressed on
+          // this one, nor an error about it, belongs there.
+          key={`${boardGameId}:${myTeamId}`}
+          game={game.game}
+          teams={teams}
+          myTeamId={myTeamId}
+          myRole={myRole}
+          tiles={tiles}
+          myShipCells={myShipCells}
+          myFleet={myFleet}
+          enemyShots={enemyShots}
+          events={events}
+          evidence={evidence}
+          onRefresh={game.refresh}
+          muted={muted}
+          moments={!viewing}
+          theirs={spectating && !ownBoard}
+          boardTab={boardTab}
+          onBoardTab={setBoardTab}
+        />
       )}
       </Suspense>
       {game.game && !waitingScreen && (

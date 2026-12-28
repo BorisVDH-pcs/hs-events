@@ -17,6 +17,15 @@
 
 import { supabase } from './supabase.js';
 
+/** Everything that has happened in a game, oldest first, and who the players are: { events, profiles }. */
+export async function gameHistory(gameId) {
+  const [{ data: rows }, { data: people }] = await Promise.all([
+    supabase.from('game_events').select('*').eq('game_id', gameId).order('created_at'),
+    supabase.from('profiles').select('id, display_name'),
+  ]);
+  return { events: rows ?? [], profiles: Object.fromEntries((people ?? []).map((p) => [p.id, p.display_name])) };
+}
+
 const entries = new Map(); // gameId -> { channel, listeners, statusListeners, lastStatus }
 
 /**

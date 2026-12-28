@@ -1108,6 +1108,7 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
 
   const runningFirst = (a, b) => (b.status === 'active') - (a.status === 'active');
   const currentGames = games.filter((g) => g.status !== 'finished').sort(runningFirst);
+  const practiceModes = PRACTICE_MODES.filter((m) => isAdmin || modes.includes(m));
   const finishedGames = games.filter((g) => g.status === 'finished');
   const runningCount = games.filter((g) => g.status === 'active').length;
 
@@ -1323,16 +1324,22 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
         )}
       </section>
 
-      {onPractice && PRACTICE_MODES.filter((m) => isAdmin || modes.includes(m)).map((m) => (
-        <section key={m} className="card practice-card">
-          <img src={`${import.meta.env.BASE_URL}${m}/practice.webp`} alt="" loading="lazy" />
-          <div className="practice-card-text">
-            <h3>Practise {labelOfMode(m)}</h3>
-            <p>Try everything in a made-up game. Only you see it, and nothing is saved.</p>
-            <button type="button" onClick={() => onPractice(m)}><Icon name="play" size={18} />Start practising</button>
-          </div>
+      {onPractice && practiceModes.length > 0 && (
+        <section className="card practice-card">
+          <h2>Practise a game</h2>
+          <p className="muted">Try everything in a made-up game. Only you see it, and nothing is saved.</p>
+          <ul>
+            {practiceModes.map((m) => (
+              <li key={m}>
+                <button type="button" onClick={() => onPractice(m)}>
+                  <img src={`${import.meta.env.BASE_URL}practice/${m}.webp`} alt="" loading="lazy" />
+                  <span><Icon name="play" size={16} />{labelOfMode(m)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
-      ))}
+      )}
 
       {(isAdmin || modes.includes('challenge')) && (
         <WomDeletions refreshKey={womDeletionsKey} confirm={confirm} />

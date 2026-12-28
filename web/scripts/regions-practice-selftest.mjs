@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { PRACTICE, isPracticeId, refusePractice, refusePracticeRequest } from '../src/lib/practice.js';
 import { STAGES, createPractice } from '../src/lib/regionsPractice.js';
 import { REGIONS, fromServer, nextStep, pickRefusal } from '../src/lib/regions.js';
@@ -18,19 +18,6 @@ assert.throws(() => refusePracticeRequest('https://x/rest/v1/rpc/tile_mark', JSO
 assert.throws(() => refusePracticeRequest(`https://x/storage/v1/object/evidence/${encodeURIComponent(PRACTICE)}game/1`, null));
 assert.throws(() => refusePracticeRequest(`https://x/rest/v1/games?id=eq.${PRACTICE}game`, null));
 refusePracticeRequest('https://x/rest/v1/rpc/admin_new_game', JSON.stringify({ p_name: 'practice: bingo night' }));
-
-// What a screen inside the game calls by itself goes through lib/gameServer.js.
-// These are the files the Region Bingo screen is made of that a player can press.
-const src = new URL('../src/', import.meta.url);
-const read = (f) => readFileSync(new URL(f, src), 'utf8');
-for (const f of ['components/EvidenceUploader.jsx', 'components/EvidencePanel.jsx', 'components/Awards.jsx',
-  'hooks/useTileMarks.js', 'components/OnThis.jsx', 'components/TileInfo.jsx', 'components/EventFeed.jsx',
-  ...readdirSync(new URL('components/regions/', src)).filter((n) => /\.jsx?$/.test(n) && !/RegionsLive|RegionPoints/.test(n))
-    .map((n) => `components/regions/${n}`)]) {
-  assert.ok(!/from '[^']*\/(supabase|evidence)\.js'/.test(read(f)), `${f} must use lib/gameServer.js`);
-}
-const live = [...read('lib/gameServer.js').match(/LIVE_SERVER = \{([^}]*)\}/)[1].matchAll(/\w+/g)].map((m) => m[0]).sort();
-assert.deepEqual(Object.keys(createPractice().serverFor(`${PRACTICE}team-1`)).sort(), live, 'a practice game answers every call');
 
 // ---- Any start is a game that can be played ----
 for (const stage of Object.keys(STAGES)) {

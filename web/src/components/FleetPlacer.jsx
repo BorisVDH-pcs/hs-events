@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { placeFleet } from '../lib/supabase.js';
+import { useGameServer } from '../lib/gameServer.js';
 import {
   GRID, colLetter, coordLabel, cellKey, shipFootprint, placementError, blockedCells,
 } from '../lib/board.js';
@@ -16,6 +16,7 @@ const SHIP_NAMES = { 2: 'Cutter', 3: 'Frigate', 4: 'Galleon', 5: 'Man o’ War' 
  * is for feedback, not enforcement.
  */
 export default function FleetPlacer({ teamId, teamName, fleet, onPlaced }) {
+  const { placeFleet } = useGameServer();
   const [placed, setPlaced] = useState([]);   // [{ size, cells }]
   const [dir, setDir] = useState('h');
   const [selected, setSelected] = useState(null);   // index into remaining
