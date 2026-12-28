@@ -6,7 +6,7 @@ import {
   regionAt, regionStatus, regionsEventText, resultText, squaresOf, teamsWithoutCaptain, tilesIn,
 } from '../src/lib/regions.js';
 
-import { boardMark, momentsBetween } from '../src/lib/regionMoments.js';
+import { boardMark, isFull, momentsBetween } from '../src/lib/regionMoments.js';
 import { openedBy, replayFrames } from '../src/lib/regionReplay.js';
 import { EAST, LABEL_AT, WEST, WESTERN, WHOLE, WORLD, mainBox, pathBox } from '../src/lib/regionWorld.js';
 
@@ -275,8 +275,16 @@ assert.equal(between(boardOf(['misthalin'], ['b']), boardOf(['misthalin'], ['a',
 const every = REGIONS.map((r) => r.key);
 assert.equal(between(boardOf(every, ['b']), boardOf(every, ['a', 'b']))[0].line, false, 'nor with every region open');
 const news = between(boardOf(['misthalin'], ['b']), boardOf(['misthalin', 'asgarnia', 'kandarin'], ['a', 'b', 'c']));
-assert.deepEqual(news.map((m) => m.kind), ['task', 'open'], 'after a while away: one of each');
-assert.equal(news[1].region.key, 'kandarin', 'the newest region');
+assert.deepEqual(news.map((m) => m.kind), ['task', 'crown', 'open'], 'after a while away: one of each');
+assert.equal(news[2].region.key, 'kandarin', 'the newest region');
+
+const kinds = (a, b) => between(a, b).map((m) => m.kind);
+assert.deepEqual(kinds(boardOf(['misthalin'], []), boardOf(['misthalin'], ['a'])), ['task'], 'over the line is not a crown');
+assert.deepEqual(kinds(boardOf(['misthalin'], ['a']), boardOf(['misthalin'], ['a', 'b'])), ['task', 'crown'], 'the last task is');
+assert.deepEqual(kinds(boardOf(['misthalin', 'asgarnia'], ['a', 'b']), boardOf(['misthalin', 'asgarnia'], ['a', 'b', 'c']))
+  .filter((k) => k === 'crown').length, 1, 'one crown for the region just done, not again for an old one');
+assert.equal(isFull({ opened: true, points: 0, total: 0 }), false, 'a region without tasks has nothing to crown');
+assert.equal(isFull({ opened: false, points: 0, total: null }), false);
 
 // ---- The replay ----
 assert.deepEqual(replayFrames([]), []);

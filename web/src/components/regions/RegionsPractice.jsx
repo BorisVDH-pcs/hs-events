@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { GameServerContext } from '../../lib/gameServer.js';
 import { fromServer } from '../../lib/regions.js';
 import { createPractice } from '../../lib/regionsPractice.js';
 import Icon, { SectionTitle } from '../Icon.jsx';
 import { Sheet, useNarrow } from '../PhoneSheet.jsx';
+import part from '../part.jsx';
+import useEventStart from '../../hooks/useEventStart.js';
 import RegionsGame from './RegionsGame.jsx';
 import './practice.css';
 
+const EventStart = part(() => import('../fun/EventStart.jsx'));
 const COUNTDOWN_MS = 10_000;
 
 /** What a made-up screenshot looks like, or the picture that was picked. */
@@ -80,6 +83,9 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
     return () => clearTimeout(id);
   }, [status, endsAt]);
   const running = status === 'active' && Date.parse(endsAt) > Date.now();
+
+  // A game begun at the start has the opening of one.
+  const opening = useEventStart({ game: shown.game, enabled: true, within: 60_000 });
 
   const { needsStart } = shown.view;
 
@@ -159,7 +165,14 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
           {controls}
         </Sheet>
       )}
-      <div className="game-body practice">
+      {opening.show && (
+        <Suspense fallback={null}>
+          <EventStart
+            game={shown.game} teams={sim.teams} myTeamId={teamId} uid={`${teamId}-0`} countdown onDone={opening.done}
+          />
+        </Suspense>
+      )}
+      <div className={`game-body practice${opening.landing ? ' just-started' : ''}`}>
         <RegionsGame
           key={`${shown.game.id}:${teamId}`}
           game={shown.game}

@@ -1,12 +1,15 @@
 import { Fragment } from 'react';
-import { GRID, colLetter, coordLabel, cellKey, fromPosition, sunkShipIds } from '../lib/board.js';
+import { GRID, colLetter, coordLabel, cellKey, fromPosition, sunkShipIds, toPosition } from '../lib/board.js';
 
 /**
  * Your own board: where your ships sit, and where the enemy has shot.
  * `myShipCells` comes straight from the database — RLS guarantees the opponent
  * cannot run this same query against your team.
+ *
+ * `wreck` is the ship going down right now (fun/Sinkings.jsx): its squares
+ * burn on until the scene over the board is done, and are then marked in turn.
  */
-export default function MyFleet({ myShipCells, enemyShots, tiles }) {
+export default function MyFleet({ myShipCells, enemyShots, tiles, wreck = null }) {
   const ships = new Set(myShipCells.map((c) => cellKey(c.row, c.col)));
 
   // Which ship occupies each cell, so a hit can be traced back to whether
@@ -43,7 +46,9 @@ export default function MyFleet({ myShipCells, enemyShots, tiles }) {
               const key = cellKey(row, col);
               const isShip = ships.has(key);
               const shot = shots.get(key);
-              const sunk = shot === 'hit' && sunkShips.has(shipAt.get(key));
+              const position = toPosition(row, col);
+              const sunk = shot === 'hit' && sunkShips.has(shipAt.get(key)) && !wreck?.burning?.has(position);
+              const justSunk = wreck ? wreck.fresh.indexOf(position) : -1;
 
               const cls = [
                 'cell',
@@ -54,12 +59,16 @@ export default function MyFleet({ myShipCells, enemyShots, tiles }) {
                 shot === 'miss' ? 'miss' : '',
                 // A deader red once the whole ship is down, not just the square.
                 sunk ? 'sunk' : '',
+                justSunk >= 0 ? 'just-sunk' : '',
               ].filter(Boolean).join(' ');
 
               return (
                 // Labelled like the enemy board, so the two grids sitting
                 // side by side read the same way.
-                <div key={key} className={cls} title={coordLabel(row, col)}>
+                <div
+                  key={key} className={cls} title={coordLabel(row, col)}
+                  style={justSunk >= 0 ? { '--w': `${0.3 + justSunk * 0.15}s` } : undefined}
+                >
                   {shot === 'hit' ? <span className="mark">{sunk ? '☠' : '✸'}</span>
                     : shot === 'miss' ? <span className="mark">○</span>
                     : <span className="coord-label">{coordLabel(row, col)}</span>}
@@ -69,6 +78,7 @@ export default function MyFleet({ myShipCells, enemyShots, tiles }) {
           </Fragment>
         ))}
       </div>
+      {wreck?.scene}
     </div>
   );
 }

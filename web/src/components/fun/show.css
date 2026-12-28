@@ -1,0 +1,122 @@
+/* The awards one by one (AwardsShow.jsx), over the whole page. */
+.show {
+  position: fixed; inset: 0; z-index: 5000; overflow: hidden;
+  background: radial-gradient(ellipse 90% 60% at 50% 40%, #2a2140, #0c0a14 70%);
+  color: #fff; text-align: center; cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+}
+.show :is(h2, .show-title strong) { font-family: "Palatino Linotype", Palatino, Georgia, serif; }
+.show-floor { position: absolute; inset: 78% -10% 0; background: linear-gradient(#5a3a20, #1c100a); border-top: 3px solid #c2911f; }
+.show-light {
+  position: absolute; top: -12%; left: 50%; width: 80vmin; height: 118%; margin-left: -40vmin;
+  transform-origin: 50% 0;
+  background: linear-gradient(rgba(255, 236, 180, .42), rgba(255, 236, 180, .06) 88%, transparent);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+}
+.show-light.a { animation: show-sway 5.5s ease-in-out infinite alternate; }
+.show-light.b { animation: show-sway 4.3s ease-in-out infinite alternate-reverse; opacity: .7; }
+@keyframes show-sway { from { transform: rotate(-17deg); } to { transform: rotate(17deg); } }
+.show-curtain {
+  position: absolute; top: 0; bottom: 0; z-index: 6; width: 52%;
+  background: repeating-linear-gradient(90deg, #4c0910 0, #8e1420 26px, #b3202e 38px, #8e1420 50px, #4c0910 76px);
+  border-bottom: 10px solid #c2911f; box-shadow: 0 0 40px #000;
+  transition: transform 1.5s cubic-bezier(.6, 0, .2, 1);
+}
+.show-curtain.left { left: 0; }
+.show-curtain.right { right: 0; }
+.show.open .show-curtain.left { transform: translateX(-88%); }
+.show.open .show-curtain.right { transform: translateX(88%); }
+.show-title {
+  position: absolute; inset: 0; z-index: 7; padding: 0 1rem;
+  display: grid; place-content: center; gap: .3rem; pointer-events: none;
+  transition: opacity .5s; animation: fun-stamp .7s .35s both;
+}
+.show-title small { font-size: 1.1rem; font-weight: 600; text-shadow: 0 2px 8px #000; }
+.show-title strong { font-weight: 800; font-size: clamp(3rem, 14vw, 6.5rem); line-height: 1; color: #ffe08a; text-shadow: 0 4px 0 #6b3a05, 0 10px 34px #000; }
+.show.open .show-title { opacity: 0; animation: none; }
+
+.show-play { position: absolute; inset: 0 7% 10%; z-index: 3; display: grid; place-items: center; }
+.show h2 { margin: 0; font-weight: 700; font-size: clamp(1.8rem, 7.5vw, 3.2rem); line-height: 1.1; color: #ffe9b8; text-wrap: balance; overflow-wrap: anywhere; }
+.show-award { display: grid; justify-items: center; width: 100%; animation: fun-in .4s both; }
+.show-medal { position: relative; display: block; width: 8.5rem; height: 8.5rem; margin-bottom: 1rem; }
+.show-medal b {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 5px solid var(--gold);
+  background: radial-gradient(circle at 50% 30%, #c9b27a, #6a5526);
+  box-shadow: 0 0 0 5px #6d4d10, 0 0 50px rgba(242, 193, 78, .45);
+  font-size: 4rem; animation: fun-stamp .55s .1s both;
+}
+.show-medal img { position: static; width: 62%; height: 62%; object-fit: contain; }
+.show-award p { margin: .4rem 0 0; color: rgba(255, 255, 255, .82); font-size: 1.05rem; text-wrap: balance; }
+.show-name { display: grid; place-items: center; min-height: 5.2rem; width: 100%; }
+.show-name span { font-size: 1.6rem; font-weight: 600; color: rgba(255, 255, 255, .62); }
+.show-name .roll { font-size: 2rem; animation: show-roll .085s linear both; }
+@keyframes show-roll { from { opacity: .2; transform: translateY(16px); } }
+.show-name strong {
+  font-size: calc(clamp(2.5rem, 11vw, 4.4rem) / min(var(--long), 2)); line-height: 1.05; font-weight: 800;
+  text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 6px 26px #000;
+  animation: fun-stamp .45s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.show-award.mine .show-name strong { color: #ffe08a; }
+.show-award .show-detail { margin: 0; font-weight: 600; color: #fff; }
+
+.show-heroes, .show-end { position: relative; width: min(30rem, 100%); }
+.show-heroes ul { display: grid; gap: .6rem; max-height: 62vh; margin: 1.4rem 0 0; padding: 0; list-style: none; overflow: hidden; }
+.show-heroes ul.many { grid-template-columns: 1fr 1fr; gap: .4rem; }
+.show-heroes li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .8rem; align-items: center;
+  padding: .75rem 1rem; border-radius: var(--r-lg);
+  background: rgba(12, 10, 18, .82); border: 1px solid rgba(242, 193, 78, .4);
+  text-align: left; animation: fun-up .45s calc(.3s + var(--i) * .3s) both;
+}
+.show-heroes .many li { padding: .5rem .7rem; }
+.show-heroes li.mine { border-color: var(--gold); background: #2c2715; }
+.show-heroes li > * { overflow-wrap: anywhere; }
+.show-heroes li span { grid-column: 1; font-size: .88rem; color: rgba(255, 255, 255, .74); }
+.show-heroes li strong { grid-column: 1; font-size: 1.3rem; }
+.show-heroes .many strong { font-size: 1.05rem; }
+.show-heroes li small { grid-column: 2; grid-row: 1 / 3; font-size: 1rem; font-weight: 700; color: var(--gold-lit); }
+.show-heroes .many small { font-size: .8rem; }
+
+/* The podium fills from third to first, and only then who won is said. */
+.show-end { display: grid; justify-items: center; }
+.show-end .podium { width: 100%; margin: 2rem 0 1.4rem; }
+.show-end .podium-spot { animation-duration: .7s; }
+.show-end .podium-spot.slot-2 { animation-delay: .3s; }
+.show-end .podium-spot.slot-1 { animation-delay: 1s; }
+.show-end .podium-spot.slot-0 { animation-delay: 1.8s; }
+.show-end .podium-name .name { white-space: normal; }
+.show-end .podium-base { background-color: #1c1710; }
+.show-end > .confetti i { animation-delay: calc(1.9s + var(--t)); }
+.show-end h2 { animation: fun-up .5s 2.1s both; }
+.show-end > button { min-height: 48px; animation: fun-in .5s 2.8s both; }
+.show-end.plain h2 { margin-bottom: 1.6rem; animation-delay: .3s; }
+.show-end.plain > .confetti i { animation-delay: calc(.4s + var(--t)); }
+.show-end.plain > button { animation-delay: 1.2s; }
+
+.show-foot {
+  position: absolute; inset: auto 0 calc(2.6rem + env(safe-area-inset-bottom, 0px)); z-index: 5;
+  display: grid; gap: .3rem; justify-items: center;
+}
+.show-foot span { display: flex; gap: .45rem; }
+.show-foot i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.show-foot i.on { background: var(--gold); }
+.show-foot button { min-height: 44px; color: rgba(255, 255, 255, .85); }
+.show:not(.open) .show-foot { opacity: 0; pointer-events: none; }
+button.show-close {
+  position: absolute; z-index: 8; min-height: 44px;
+  top: calc(.8rem + env(safe-area-inset-top, 0px)); right: calc(.8rem + env(safe-area-inset-right, 0px));
+  background: rgba(10, 8, 14, .72); color: #fff; box-shadow: none;
+}
+
+/* Where it is started from (Awards.jsx). */
+.awards-tease { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; border-color: var(--gold-dim); }
+.awards-tease > span { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #c9b27a, #6a5526); }
+.awards-tease img { position: static; width: 1.9rem; height: 1.9rem; object-fit: contain; }
+.awards-tease > div { flex: 1 1 11rem; min-width: 0; display: grid; }
+.awards-tease small { color: var(--label-2); font-size: .85rem; line-height: 1.3; }
+.awards-tease button { min-height: 44px; }
+.awards-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.awards-head h2 { margin: 0; }
+.awards-head + ul { margin-top: .9rem; }
+@media (prefers-reduced-motion: reduce) { .show-light { display: none; } }

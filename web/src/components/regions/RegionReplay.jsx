@@ -128,12 +128,7 @@ export default function RegionReplay({ replay, teams, standings, myTeamId }) {
         {over ? (
           <Podium
             empty="–"
-            rows={standings.filter((s) => s.points > 0).slice(0, 3).map((s) => ({
-              s: { place: s.place, name: s.team_name },
-              shown: pts(s.points),
-              aside: `${(s.regions_open ?? []).length} ${(s.regions_open ?? []).length === 1 ? 'region' : 'regions'}`,
-              mine: s.team_id === myTeamId,
-            }))}
+            rows={podiumRows(standings, myTeamId)}
           />
         ) : (
           <ol className="replay-race" style={{ '--n': teams.length }}>
@@ -150,6 +145,14 @@ export default function RegionReplay({ replay, teams, standings, myTeamId }) {
     </section>
   );
 }
+
+/** The first three, for Podium. */
+export const podiumRows = (standings, myTeamId) => standings.filter((s) => s.points > 0).slice(0, 3).map((s) => ({
+  s: { place: s.place, name: s.team_name },
+  shown: pts(s.points),
+  aside: `${(s.regions_open ?? []).length} ${(s.regions_open ?? []).length === 1 ? 'region' : 'regions'}`,
+  mine: s.team_id === myTeamId,
+}));
 
 /** Whose dot is whose, beside the western part of the map on a phone. */
 function TeamKey({ teams }) {

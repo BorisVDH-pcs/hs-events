@@ -1,0 +1,16 @@
+/* What the celebrations share (components/fun). */
+.confetti { position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none; }
+.confetti i {
+  position: absolute; width: var(--w); height: calc(var(--w) * .6);
+  border-radius: 1px; opacity: 0;
+  animation: confetti-fly 2.1s linear var(--t) forwards;
+}
+@keyframes confetti-fly {
+  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  35% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); animation-timing-function: cubic-bezier(.4, 0, .9, .6); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + var(--f))) rotate(calc(var(--r) * 2.4)) rotateX(500deg); }
+}
+@keyframes fun-in { from { opacity: 0; } }
+@keyframes fun-up { from { opacity: 0; transform: translateY(18px); } }
+@keyframes fun-stamp { from { opacity: 0; transform: scale(2.2) rotate(-10deg); } 60% { opacity: 1; transform: scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }

@@ -510,6 +510,10 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
       },
       gameAwards: async () => awards(teamId),
       regionsReplay: async () => replay(),
+      // The first player of the team on screen is whoever is practising.
+      teamRosters: async () => TEAMS.flatMap((t) => t.players.map((name, i) => ({
+        team_id: t.id, profile_id: `${t.id}-${i}`, role: i === 0 ? 'captain' : 'member', name,
+      }))),
     }),
   };
 }

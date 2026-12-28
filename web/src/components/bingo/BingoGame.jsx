@@ -109,7 +109,9 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
           <Podium rows={podium} empty="–" />
         </section>
       ) : <p className="banner">{result}</p>)}
-      {isFinished && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
+      {isFinished && (
+        <Awards game={game} refreshKey={events?.[0]?.id} winner={teams.find((t) => t.id === game.winner_team_id)?.name} podium={podium} />
+      )}
 
       <section className="boards">
         <div className="board-layout">

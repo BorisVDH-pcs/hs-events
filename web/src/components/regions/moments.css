@@ -168,6 +168,36 @@
 .slip .moment-card:not(:has(.moment-medal)) > button { grid-column: 2; grid-row: 1 / 3; }
 .slip .moment-card:not(:has(.moment-medal)) h3 { margin: 0; }
 
+/* ---- a region done to its last task ----
+   The map flies out first (.7s), then the crown comes down on its name. */
+.regions-crown { pointer-events: none; }
+.regions-crown .crown-fall { transform-box: fill-box; transform-origin: 50% 100%; }
+.regions-crown.fresh .crown-fall { animation: crown-fall 1.25s .75s both; }
+@keyframes crown-fall {
+  0% { opacity: 0; transform: translateY(-190px) scale(3.4) rotate(-22deg); animation-timing-function: ease-in; }
+  15% { opacity: 1; }
+  52% { transform: translateY(0) scale(1.5, 1.2); animation-timing-function: ease-out; }
+  70% { transform: translateY(-16px) scale(1.35); animation-timing-function: ease-in; }
+  85% { transform: translateY(0) scale(1.15, .95); }
+  100% { transform: none; }
+}
+.crown-beam { fill: #ffe08a; animation: crown-beam 2.6s .75s both; }
+@keyframes crown-beam { 0% { opacity: 0; } 25% { opacity: 1; } 60% { opacity: .8; } 100% { opacity: 0; } }
+.crown-bit { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: crown-bit 1.5s linear calc(1.4s + var(--t)) forwards; }
+@keyframes crown-bit {
+  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  40% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(200deg); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 90px)) rotate(520deg); }
+}
+.regions-ping.crowned { animation: moment-ping 1.1s ease-out 1.4s both; }
+.moment.slip.crown .moment-card { border-color: var(--gold); }
+.moment.slip.crown .moment-medal svg { display: block; width: 100%; margin-top: .3rem; }
+.moment.slip.crown .moment-card h3 { margin: 0; }
+.moment.slip.crown button { margin-top: .5rem; }
+/* Under the map, which is what there is to see. */
+.moment.slip.crown.low { place-items: end center; padding-bottom: calc(5.6rem + env(safe-area-inset-bottom, 0px)); }
+.moment.slip.crown.low .moment-card { animation-delay: 1.5s; animation-fill-mode: both; }
+
 /* ---- the replay ---- */
 .replay { container-type: inline-size; margin-bottom: 1rem; }
 .replay-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .8rem; }
@@ -211,8 +241,8 @@
 
 /* Less motion asked for: the news without the show. */
 @media (prefers-reduced-motion: reduce) {
-  .regions-title, .regions-trace, .regions-ping, .moment-burst, .moment-rays { display: none; }
+  .regions-title, .regions-trace, .regions-ping, .crown-beam, .crown-bit, .moment-burst, .moment-rays { display: none; }
   .regions-map-view.opening :is(.regions-area, .regions-zoom-head, .regions-zoom-tile),
-  .moment, .moment-card, .moment :is(.moment-art, .moment-worth, .fill, .moment-earned) { animation: none; }
+  .regions-crown.fresh .crown-fall, .moment, .moment-card, .moment :is(.moment-art, .moment-worth, .fill, .moment-earned) { animation: none; }
   .replay-race li, .replay-race .bar { transition: none; }
 }

@@ -36,6 +36,9 @@ import { readMuted, writeMuted } from './lib/sound.js';
 import { REVEAL_DELAY_MS, SHOT_RESULT_DURATION_MS } from './lib/fireEffect.js';
 import { tileProgressText } from './lib/tileProgress.js';
 import { ACTING_ENABLED, setViewOnly, setEvidenceHidden } from './lib/viewOnly.js';
+import useAway from './hooks/useAway.js';
+import useAchievementNews from './hooks/useAchievementNews.js';
+import useEventStart from './hooks/useEventStart.js';
 import useUnseenEvents from './hooks/useUnseenEvents.js';
 import { refreshPush, switchPushOff } from './lib/push.js';
 
@@ -45,6 +48,9 @@ const Admin = part(() => import('./components/Admin.jsx'));
 const Guide = part(() => import('./components/Guide.jsx'));
 const MyAccount = part(() => import('./components/MyAccount.jsx'));
 const Players = part(() => import('./components/players/Players.jsx'));
+const Away = part(() => import('./components/fun/Away.jsx'));
+const Unlock = part(() => import('./components/fun/Unlock.jsx'));
+const EventStart = part(() => import('./components/fun/EventStart.jsx'));
 const TileSuggestions = part(() => import('./components/TileSuggestions.jsx'));
 
 const GAME_PARTS = {
@@ -63,6 +69,7 @@ const ChallengeGame = part(GAME_PARTS.challenge);
 // A made-up game an organiser tries things in, by mode (lib/practice.js).
 const PRACTICE_PARTS = { regions: part(() => import('./components/regions/RegionsPractice.jsx')) };
 const EnemyGrid = part(GAME_PARTS.battleships, 'EnemyGrid');
+const Sinkings = part(GAME_PARTS.battleships, 'Sinkings');
 const MyFleet = part(GAME_PARTS.battleships, 'MyFleet');
 const ActiveTiles = part(GAME_PARTS.battleships, 'ActiveTiles');
 const CaptainPlacement = part(GAME_PARTS.battleships, 'CaptainPlacement');
@@ -467,6 +474,20 @@ export default function App() {
     document.title = `${unseen ? `(${count}) ` : ''}${pageTitle(titleGame)}`;
   }, [titleGame, unseen]);
 
+  // The player's own game, on screen: not Home, nor somebody looking in.
+  const ownGame = showBoard && !viewing && !game.loading && Boolean(game.myTeamId);
+  // The opening of the event, once, over the player's own game.
+  const start = useEventStart({
+    game: game.game, enabled: ownGame,
+  });
+
+  // What the player missed since they last looked, on Home or back in a game,
+  // and then any achievement a finished event earned them.
+  const away = useAway({
+    uid, home: home && !players, games: myGames, board: ownGame ? game : null, myTeamId: game.myTeamId,
+  });
+  const unlocked = useAchievementNews({ uid, history });
+
   // Being added to a team writes no game_event, so the Realtime subscription
   // never fires for it. Poll while waiting so the page lets them in by itself
   // rather than needing to be told to refresh. Must sit above the early returns
@@ -640,12 +661,12 @@ export default function App() {
     loadGames();
   }
 
-  /** A player's page, or with null the list of all of them. */
-  function openPlayers(id = null) {
+  /** A player's page, or with null the list of all of them. `fresh` is an achievement to point out on it. */
+  function openPlayers(id = null, fresh = null) {
     resetBoardState();
     setViewAs(null);
     setHome(true);
-    setPlayers({ id });
+    setPlayers({ id, fresh });
     window.scrollTo({ top: 0 });
   }
 
@@ -948,9 +969,26 @@ export default function App() {
       )}
       <div className="app-body">
 
+      {away.recap && (
+        <Suspense fallback={null}>
+          <Away
+            key={away.recap.gameId} recap={away.recap} onClose={away.close}
+            onOpen={() => { const id = away.recap.gameId; away.close(); switchGame(id); }}
+          />
+        </Suspense>
+      )}
+      {home && !away.recap && !accountsOpen && unlocked.item && (
+        <Suspense fallback={null}>
+          <Unlock
+            key={unlocked.item.key} item={unlocked.item} onDone={unlocked.next}
+            onOpen={() => { const { key } = unlocked.item; unlocked.clear(); openPlayers(uid, key); }}
+          />
+        </Suspense>
+      )}
+
       {home && players && (
         <Suspense fallback={<p className="muted">Loading…</p>}>
-          <Players id={players.id} meId={uid} onOpen={openPlayers} />
+          <Players id={players.id} meId={uid} onOpen={(id) => openPlayers(id)} fresh={players.fresh} />
         </Suspense>
       )}
 
@@ -978,7 +1016,7 @@ export default function App() {
           waiting={waitingScreen || challengeWaiting}
           // Not over an organiser looking in: How to Play is one press away.
           // Nor over a game that has ended: its result is what they came for.
-          autoShow={!viewing && !loading && Boolean(game.game) && !waitingScreen
+          autoShow={!start.show && !viewing && !loading && Boolean(game.game) && !waitingScreen
             && !challengeWaiting && game.game.status !== 'finished'}
           onTabNeed={setBoardTab}
           onTargetNeed={showTarget}
@@ -1024,7 +1062,15 @@ export default function App() {
           same tab, same open tile — when the player comes back to it. Only a
           real player can be suggesting; an organiser viewing a team has no
           button for it, so `suggesting` never hides their view. */}
-      {showBoard && <div hidden={!isOrganiser && suggesting} className="game-body">
+      {showBoard && <div hidden={!isOrganiser && suggesting} className={`game-body${start.landing ? ' just-started' : ''}`}>
+      {start.show && (
+        <Suspense fallback={null}>
+          <EventStart
+            game={game.game} teams={teams} myTeamId={myTeamId} uid={uid}
+            countdown={start.countdown} onDone={start.done}
+          />
+        </Suspense>
+      )}
       {loading && <p>Loading game…</p>}
       {error && <p className="error">{error}</p>}
       {notice && <p className="error">{notice}</p>}
@@ -1155,7 +1201,12 @@ export default function App() {
               {teams.find((t) => t.id === game.game.winner_team_id)?.name} wins.
             </p>
           )}
-          {isFinished && <Awards gameId={game.game.id} refreshKey={events?.[0]?.id} />}
+          {isFinished && (
+            <Awards
+              game={game.game} refreshKey={events?.[0]?.id}
+              winner={teams.find((t) => t.id === game.game.winner_team_id)?.name}
+            />
+          )}
 
           {/* Placement can happen well ahead of the scheduled time, but the
               time itself is still worth a captain keeping an eye on while
@@ -1245,7 +1296,19 @@ export default function App() {
                   )}
                 </div>
 
-                {boardTab === 'enemy' ? (
+                <Sinkings
+                  scope={`${boardGameId}:${myTeamId}`}
+                  live={isActive && Boolean(myTeamId) && !viewing}
+                  tiles={tiles}
+                  myShipCells={myShipCells}
+                  enemyShots={enemyShots}
+                  fleet={game.game.fleet}
+                  teams={teams}
+                  myTeamId={myTeamId}
+                  muted={muted}
+                  onSide={setBoardTab}
+                >
+                {(wreck) => (boardTab === 'enemy' ? (
                   <div id="enemy-board-section">
                     <EnemyGrid
                       tiles={tiles}
@@ -1258,6 +1321,7 @@ export default function App() {
                       shotResult={shotResult}
                       petPick={petPicking}
                       onPetPick={onPetPick}
+                      wreck={wreck?.side === 'enemy' ? wreck : null}
                     />
                     <BoardLegend view="enemy" />
                     {openTile && (
@@ -1294,10 +1358,12 @@ export default function App() {
                       myShipCells={myShipCells}
                       enemyShots={enemyShots}
                       tiles={tiles}
+                      wreck={wreck?.side === 'fleet' ? wreck : null}
                     />
                     <BoardLegend view="fleet" />
                   </div>
-                )}
+                ))}
+                </Sinkings>
               </div>
 
               {/* The two slots are what a player checks and acts on most

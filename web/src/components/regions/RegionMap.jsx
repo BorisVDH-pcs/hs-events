@@ -7,6 +7,8 @@ import { tileProgressText } from '../../lib/tileProgress.js';
 import { REGIONS, pts, regionStatus, tileInitial } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import TileIcon from '../TileIcon.jsx';
+import { isFull } from '../../lib/regionMoments.js';
+import RegionCrown from './RegionCrown.jsx';
 import RegionBar from './RegionBar.jsx';
 import useRegionAreas from './useRegionAreas.js';
 import './moments.css';
@@ -78,6 +80,8 @@ export const REGION_TINT = {
  *              whole show (moments.css), which a press cuts short
  *   ping       { key, id, color }: a region to light up for a moment, again for
  *              every new id (the replay)
+ *   crowned    { key, id }: the crown of this region falls into place now. Every
+ *              region done to the last task wears one
  *   still      a picture of a finished game: nothing on it can be pressed
  *
  * The organiser's builder (RegionBuilderMap) draws the same map with its own
@@ -92,7 +96,7 @@ export const REGION_TINT = {
 export default function RegionMap({
   view, pickable = NONE, presence = NOBODY, selected, onSelect, finished,
   focus = null, activeTile = null, onTile, onBack, describe = null, renderZoom = null,
-  aside = null, still = false, opening = null, ping = null,
+  aside = null, still = false, opening = null, ping = null, crowned = null,
 }) {
   const wrapRef = useRef(null);
   const areas = useRegionAreas();
@@ -210,6 +214,12 @@ export default function RegionMap({
         {isOpening && !skipped && areas?.regions[focus] && (
           <path d={areas.regions[focus]} pathLength="1" className="regions-trace" style={{ strokeWidth: 5 * k }} />
         )}
+        {crowned && !focus && shown.some((r) => r.key === crowned.key) && (
+          <path
+            key={`crown-${crowned.id}`} d={areas.regions[crowned.key]} className="regions-ping crowned"
+            style={{ stroke: '#ffe08a' }} vectorEffect="non-scaling-stroke"
+          />
+        )}
         {ping && shown.some((r) => r.key === ping.key) && (
           <path
             key={ping.id} d={areas.regions[ping.key]} className="regions-ping"
@@ -236,6 +246,12 @@ export default function RegionMap({
                   <text x={x} y={y + name * 1.15} className="sub" style={{ fontSize: name * .86, strokeWidth: 3 * k }}>
                     {sub}
                   </text>
+                )}
+                {!describe && isFull(r) && (
+                  <RegionCrown
+                    key={crowned?.key === r.key ? crowned.id : 'worn'} fresh={crowned?.key === r.key}
+                    x={x} y={y - name * .95} k={k} size={split ? 26 : 34}
+                  />
                 )}
                 {teams.map((t, i) => (
                   <circle

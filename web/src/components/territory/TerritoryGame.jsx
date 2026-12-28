@@ -116,7 +116,9 @@ export default function TerritoryGame({
   return (
     <>
       {result && <p className="banner">{result}</p>}
-      {game.status === 'finished' && <Awards gameId={game.id} refreshKey={events?.[0]?.id} />}
+      {game.status === 'finished' && (
+        <Awards game={game} refreshKey={events?.[0]?.id} winner={teams.find((t) => t.id === game.winner_team_id)?.name} />
+      )}
 
       <section className="boards">
         <div className="board-layout territory-layout">
