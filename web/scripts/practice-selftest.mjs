@@ -128,12 +128,17 @@ for (const mode of ['bingo', 'battleships', 'snakes']) {
   const mine = () => sim.standings().find((r) => r.team_id === me);
   assert.equal(sim.tilesFor(me).length, 25);
   assert.equal(mine().points, 0);
+  // A whole row, tile by tile: a point each and nothing for the row.
+  for (const t of sim.tilesFor(me).slice(0, 5)) sim.finishTask(me, t.id);
+  assert.deepEqual([mine().tiles_completed, mine().points, mine().place], [5, 5, 1]);
+  assert.equal(sim.game.line_bonus, 0);
+  assert.ok(!('lines_made' in sim.eventsFor(me).find((e) => e.type === 'tile_completed').payload));
   sim.mateFinishes(me);
   const todo = sim.tilesFor(me).filter((t) => t.claim_status !== 'completed');
   assert.ok(await sim.serverFor(me).openBingoTile(todo[0].id));
   sim.finishCard(me);
   assert.deepEqual([sim.game.status, sim.game.ended_reason, sim.game.winner_team_id], ['finished', 'full_card', me]);
-  assert.equal(mine().points, 25, 'no line bonus');
+  assert.equal(mine().points, 25);
 
   const timed = bingo({ stage: 'late', random: seeded(9) });
   assert.equal(await timed.serverFor(timed.me).settleBingo(), false);
@@ -141,6 +146,7 @@ for (const mode of ['bingo', 'battleships', 'snakes']) {
   assert.throws(() => timed.mateFinishes(timed.me), /Time is up/);
   assert.equal(await timed.serverFor(timed.me).settleBingo(), true);
   assert.equal(timed.game.ended_reason, 'time_up');
+  assert.ok(!('points' in timed.eventsFor(timed.me).find((e) => e.type === 'game_ended').payload), 'counted in tiles');
 }
 
 // ---- Battleships ----

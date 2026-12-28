@@ -1,5 +1,5 @@
-// A practice game of Bingo, by docs/bingo-rules.md: one 5x5 card, four teams
-// and a clock. What it is and is not
+// A practice game of Bingo, by docs/bingo-rules.md: one 5x5 card, four teams, and a
+// clock. Every tile counts by itself: no line bonus. What it is and is not
 // is in practiceGame.js; the rules that count are bingo_standings,
 // complete_bingo_tile and bingo_settle in supabase/migrations.
 
@@ -9,7 +9,6 @@ import { HOUR, STAGES, practiceGame, practiceTeams, practiceTile } from './pract
 import { cardCells } from './bingo.js';
 
 const SIZE = 5;
-const LINE_BONUS = 0;
 const LENGTH = 72 * HOUR;
 /** What all teams finish together over a whole event. */
 const TILES_DONE = 56;
@@ -20,20 +19,13 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
   const cells = cardCells(SIZE);
   const tiles = dealTasks(cells.length, random)
     .map((task, i) => practiceTile(`${PRACTICE}tile-${i + 1}`, { position: cells[i].position, ...task }));
-  /** Every row and column, as the tiles on it. */
-  const lines = Array.from({ length: SIZE }, (_, k) => [
-    tiles.filter((_t, i) => cells[i].row === k + 1),
-    tiles.filter((_t, i) => cells[i].col === k + 1),
-  ]).flat();
 
   const core = practiceGame({
-    mode: 'bingo', game: { grid_size: SIZE, line_bonus: LINE_BONUS }, teams, tiles,
+    mode: 'bingo', game: { grid_size: SIZE, line_bonus: 0 }, teams, tiles,
     share: STAGES[stage](random), length: LENGTH, random, urlFor, onDone: finish,
   });
   const { isDone, done, claimOf } = core;
   const todo = (teamId) => tiles.filter((t) => !isDone(teamId, t.id));
-  const full = (teamId, line) => line.every((t) => isDone(teamId, t.id));
-  const linesOf = (teamId) => lines.filter((line) => full(teamId, line)).length;
 
   /** bingo_standings */
   function standings() {
@@ -45,7 +37,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
         tiles_completed: mine.length, tiles_total: tiles.length,
         last_completed_at: last?.doneAt ?? null, reached: last?.order ?? Infinity,
         completed_tile_ids: mine.map((x) => x.id),
-        lines: linesOf(t.id), points: mine.length + linesOf(t.id) * LINE_BONUS,
+        lines: 0, points: mine.length,
       };
     });
     // A tie goes to whoever got there first.
@@ -57,7 +49,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
   function finishGame(reason) {
     const top = standings().find((r) => r.tiles_completed > 0);
     core.end(reason, top?.team_id, 'game_ended', {
-      tiles_completed: top?.tiles_completed ?? 0, tiles_total: tiles.length, points: top?.points ?? 0,
+      tiles_completed: top?.tiles_completed ?? 0, tiles_total: tiles.length,
     });
   }
 
@@ -66,8 +58,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     const row = standings().find((r) => r.team_id === teamId);
     core.push('tile_completed', teamId, {
       tile_id: t.id, position: t.position, tile_name: t.name,
-      tiles_completed: row.tiles_completed, tiles_total: tiles.length, points: row.points, line_bonus: LINE_BONUS,
-      lines_made: lines.filter((line) => line.includes(t) && full(teamId, line)).length,
+      tiles_completed: row.tiles_completed, tiles_total: tiles.length,
     });
     if (row.tiles_completed === tiles.length) finishGame('full_card');
   }
