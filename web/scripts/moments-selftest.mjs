@@ -4,7 +4,7 @@ import { tileMoment } from '../src/lib/tileMoments.js';
 import assert from 'node:assert/strict';
 import { enemyWrecks, fleetAfter, myWrecks, newWreck } from '../src/lib/sinkings.js';
 import { NAMES, SOLO_TEAMS, lineUp, markStartSeen, startIsNews, startSeen, teamMs } from '../src/lib/eventStart.js';
-import { awardsHeld, awardsView, inShowOrder, markAwardsSeen, showNames } from '../src/lib/groupFun.js';
+import { awardsHeld, awardsView, inShowOrder, markAwardsSeen } from '../src/lib/groupFun.js';
 import { AWAY_MS, longAway, readSeen, recapBetween, sinceText, snapshot, writeSeen } from '../src/lib/away.js';
 import { freshOnes, historyMark, keep, readKept } from '../src/lib/achievementNews.js';
 import { PRACTICE } from '../src/lib/practice.js';
@@ -77,7 +77,6 @@ const won = (key, player, rest = {}) => ({ key, player, mine: false, team_id: 'a
 const rows = [won('most_helped', 'Bob', { count: 4 }), won('most_helped', 'Hans', { count: 4 }), won('first_tile', 'Bob'), won('team_hero', 'Bob', { count: 4 })];
 const told = inShowOrder(awardsView(rows).awards);
 assert.deepEqual(told.map((a) => [a.key, a.shared]), [['first_tile', false], ['most_helped', true]], 'the biggest last');
-assert.deepEqual(showNames(rows), ['Bob', 'Hans']);
 assert.equal(awardsHeld('g', iso(5), now), true);
 assert.equal(awardsHeld('g', iso(24 * 8), now), false, 'an old event just shows its list');
 assert.equal(awardsHeld('g', null, now), false);

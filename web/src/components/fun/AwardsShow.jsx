@@ -2,39 +2,47 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Podium from '../Podium.jsx';
 import TileIcon from '../TileIcon.jsx';
-import { Confetti, useEscape, useSteps, useStillPage } from './kit.jsx';
+import { useEscape, useStillPage } from './kit.jsx';
 import './show.css';
 
-const CURTAIN_MS = 2700;
-const AWARD_MS = 5200;
+/* One name after the other, and then time to read them all. */
+const FIRST_MS = 1750;
+const EACH_MS = 1700;
+const READ_MS = 3450;
 const HEROES_MS = 5200;
 
 /**
- * The awards of a finished event, one by one behind a curtain, then the hero
- * of each team and the winner. It goes on by itself, and a press goes on now.
+ * The awards of a finished event on one page, the names filling in one by
+ * one, then the hero of each team and the winner. It goes on by itself, and a
+ * press goes on now. Quiet on purpose: names fade in, and nothing flies.
  *
  *   awards, heroes   awardsView(), in the order they are told
- *   names            who the names roll through before one stays
  *   headline         who won
  *   podium           rows for Podium, or none
  *   onDone           closes it
  */
-export default function AwardsShow({ title, awards, heroes, names, headline, podium, onDone }) {
-  const acts = useMemo(() => [
-    ...awards.map((a) => ({ kind: 'award', a })),
-    ...(heroes.length > 1 ? [{ kind: 'heroes' }] : []),
-    { kind: 'end' },
-  ], [awards, heroes]);
-  const last = acts.length - 1;
-  const [n, setN] = useState(-1); // -1 is the curtain
-  const next = useCallback(() => setN((k) => Math.min(last, k + 1)), [last]);
-  const act = acts[n] ?? null;
+export default function AwardsShow({ title, awards, heroes, headline, podium, onDone }) {
+  const acts = useMemo(() => ['awards', ...(heroes.length > 1 ? ['heroes'] : []), 'end'], [heroes]);
+  const [n, setN] = useState(0);
+  const [told, setTold] = useState(0); // how many awards have their name
+  const act = acts[n];
+  const last = n === acts.length - 1;
+  const ms = act === 'awards' ? FIRST_MS + (awards.length - 1) * EACH_MS + READ_MS : HEROES_MS;
+
+  const on = useCallback(() => setN((k) => Math.min(acts.length - 1, k + 1)), [acts]);
+  // The first press fills in the names that are still to come.
+  const press = () => { if (act === 'awards' && told < awards.length) setTold(awards.length); else on(); };
 
   useEffect(() => {
-    if (n >= last) return undefined;
-    const id = setTimeout(next, n < 0 ? CURTAIN_MS : acts[n].kind === 'heroes' ? HEROES_MS : AWARD_MS);
+    if (told >= awards.length) return undefined;
+    const id = setTimeout(() => setTold((k) => k + 1), told ? EACH_MS : FIRST_MS);
     return () => clearTimeout(id);
-  }, [n, last, acts, next]);
+  }, [told, awards]);
+  useEffect(() => {
+    if (last) return undefined;
+    const id = setTimeout(on, ms);
+    return () => clearTimeout(id);
+  }, [n, last, ms, on]);
 
   useEscape(onDone);
   useStillPage();
@@ -43,13 +51,27 @@ export default function AwardsShow({ title, awards, heroes, names, headline, pod
     // The buttons do the same for a keyboard.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
-      className={`show${n >= 0 ? ' open' : ''}`} role="dialog" aria-modal="true" aria-label={`The awards of ${title}`}
-      onClick={n < last ? next : undefined}
+      className="show" role="dialog" aria-modal="true" aria-label={`The awards of ${title}`}
+      onClick={last ? undefined : press}
     >
-      <i className="show-light a" /><i className="show-light b" /><i className="show-floor" />
+      <Light />
+      <div className="show-top">
+        <span className="show-bars" aria-hidden="true">
+          {acts.map((a, i) => <i key={a} className={last || i < n ? 'full' : i === n ? 'now' : ''} style={{ '--ms': `${ms}ms` }}><b /></i>)}
+        </span>
+        <small>{title}</small>
+        <button type="button" className="show-close" aria-label="Close" onClick={(e) => { e.stopPropagation(); onDone(); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
       <div className="show-play" aria-live="polite">
-        {act?.kind === 'award' && <Award key={n} a={act.a} names={names} />}
-        {act?.kind === 'heroes' && (
+        {act === 'awards' && (
+          <div className="show-all">
+            <h2>The awards</h2>
+            <ul>{awards.map((a, i) => <Award key={a.key} a={a} told={i < told} />)}</ul>
+          </div>
+        )}
+        {act === 'heroes' && (
           <div className="show-heroes">
             <h2>Hero of each team</h2>
             <ul className={heroes.length > 5 ? 'many' : undefined}>
@@ -61,53 +83,51 @@ export default function AwardsShow({ title, awards, heroes, names, headline, pod
             </ul>
           </div>
         )}
-        {act?.kind === 'end' && (
+        {act === 'end' && (
           <div className={`show-end${podium.length ? '' : ' plain'}`}>
-            <Confetti n={90} far={1.35} />
             <h2>{headline}</h2>
             {podium.length > 0 && <Podium rows={podium} empty="–" />}
             <button type="button" onClick={onDone}>See all results</button>
           </div>
         )}
       </div>
-      <i className="show-curtain left" /><i className="show-curtain right" />
-      <div className="show-title" aria-hidden={n >= 0}><small>{title}</small><strong>The awards</strong></div>
-      {n < last && (
-        <div className="show-foot">
-          <span aria-hidden="true">{acts.map((_, i) => <i key={i} className={i <= n ? 'on' : ''} />)}</span>
-          <button type="button" className="link" onClick={(e) => { e.stopPropagation(); next(); }}>Tap to go on</button>
-        </div>
-      )}
-      <button type="button" className="show-close" onClick={(e) => { e.stopPropagation(); onDone(); }}>Close</button>
+      {!last && <button type="button" className="show-next" onClick={(e) => { e.stopPropagation(); press(); }}>Next</button>}
     </div>,
     document.body,
   );
 }
 
-/** One award: the names roll, and one stays. */
-function Award({ a, names }) {
-  const step = useSteps([1100, 2400]);
-  const [k, setK] = useState(0);
-  useEffect(() => {
-    if (step !== 0) return undefined;
-    const id = setInterval(() => setK((x) => x + 1), 85);
-    return () => clearInterval(id);
-  }, [step]);
-  const won = step >= 1;
+/** One award: what it is for, until its name is told. */
+function Award({ a, told }) {
+  const who = a.mine && !a.shared ? 'You!' : a.who;
   return (
-    <div className={`show-award${a.mine ? ' mine' : ''}`}>
-      <span className="show-medal">
-        {won && <Confetti n={a.mine ? 90 : 46} far={a.mine ? 1.3 : 0.9} gold={!a.mine} />}
-        <b><TileIcon slug={a.art} fallback={<span>{a.icon}</span>} /></b>
-      </span>
-      <h2>{a.title}</h2>
-      <p>{a.what}</p>
-      <div className="show-name">
-        {!won && step < 0 && <span className="wait">goes to…</span>}
-        {!won && step === 0 && <span key={k} className="roll" aria-hidden="true">{names[k % names.length]}</span>}
-        {won && <strong style={{ '--long': Math.max(1, a.who.length / 13) }}>{a.mine && !a.shared ? 'You!' : a.who}</strong>}
+    <li className={`${told ? 'told' : ''}${a.mine ? ' mine' : ''}`}>
+      <span className="show-art"><TileIcon slug={a.art} fallback={<span>{a.icon}</span>} /></span>
+      <div>
+        <h3>{a.title}</h3>
+        {told
+          // A long or shared name gets smaller, not cut off.
+          ? <><strong style={{ '--long': Math.max(1, who.length / 13) }}>{who}</strong><small>{a.detail}</small></>
+          : <p>{a.what}</p>}
       </div>
-      <p className="show-detail">{won ? a.detail : '\u00a0'}</p>
+    </li>
+  );
+}
+
+/** The same numbers every time, so a redraw does not move the specks. */
+const random = (i, k) => { const s = Math.sin(i * 91.7 + k * 13.3) * 9973.1; return s - Math.floor(s); };
+const SPECKS = Array.from({ length: 26 }, (_, i) => ({
+  left: `${4 + random(i, 1) * 92}%`, top: `${12 + random(i, 2) * 84}%`,
+  '--s': `${2 + random(i, 3) ** 2 * 5}px`, '--o': 0.25 + random(i, 4) * 0.45,
+  '--d': `${9 + random(i, 5) * 9}s`, '--w': `${-random(i, 6) * 18}s`, '--x': `${random(i, 7) * 50 - 25}px`,
+}));
+
+/** What is behind it: a warm light from above, and specks of gold drifting up through it. */
+function Light() {
+  return (
+    <div className="show-light" aria-hidden="true">
+      <i className="glow" /><i className="pool" />
+      {SPECKS.map((style, i) => <b key={i} style={style} />)}
     </div>
   );
 }
