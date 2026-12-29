@@ -404,6 +404,7 @@ assert.equal(modeLabel(null), 'Event', 'and an unknown mode says something rathe
   assert.equal(clockLine({ ...loot, endsAt: after(-16) }, date, now), 'time is up');
   assert.equal(clockLine({ ...loot, rankedBy: 'wom', endsAt: after(-5) }, date, now), 'time is up');
   assert.equal(clockLine({ status: 'setup', startsAt: after(180) }, date, now), 'starts in 3h · Fri');
+  assert.equal(clockLine({ status: 'setup', startsAt: after(180) }, date, now, true), 'Fri', 'the big countdown already says how long');
   assert.equal(clockLine({ status: 'setup', startsAt: after(-3) }, date, now), 'starting soon');
   assert.equal(clockLine({ status: 'setup', startsAt: null }, date, now), null);
   assert.equal(clockLine({ status: 'finished', endsAt: after(60) }, date, now), null);

@@ -263,7 +263,7 @@ function LeadCard({ game, onPick, due = false }) {
     ['seconds', remaining.seconds, 'Seconds'],
   ];
 
-  const when = whenLine(game);
+  const when = whenLine(game, counting);
 
   return (
     <button
@@ -421,11 +421,14 @@ function rankedOn(game) {
  * Both times are nullable and plenty of events never get one, so this is
  * routinely half a line or none at all -- which is why every caller checks
  * before drawing a row for it.
+ *
+ * `counting` is the lead card with its big countdown showing: the line then
+ * gives the date alone instead of the time left a second time.
  */
-function whenLine(game) {
+function whenLine(game, counting = false) {
   const parts = [];
   if (game.signups > 0) parts.push(`${game.signups} signed up`);
-  const clock = clockLine(game, (at) => DATE_FORMAT.format(at));
+  const clock = clockLine(game, (at) => DATE_FORMAT.format(at), Date.now(), counting);
   if (clock) parts.push(clock);
   const line = parts.join(' · ');
   return line.charAt(0).toUpperCase() + line.slice(1);
