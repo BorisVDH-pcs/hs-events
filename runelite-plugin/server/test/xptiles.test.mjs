@@ -98,10 +98,25 @@ ok('an unranked start is 0, and a player\'s accounts add up',
   Number(s1.players.find((p) => p.name === 'Red Mate')?.gained) === 550000, s1.players);
 ok('not done below the target', !(await done(T.s1, team.Red)));
 await later('6 minutes');
-ok('"Update me" asks for my own accounts only',
-  (await site(ids.mate, 'select regions_xp_update_me($1) n', [g]))[0].n === 2 && (await asked()).every((r) => r.k.startsWith('mate')));
-ok('and not twice in five minutes', (await site(ids.mate, 'select regions_xp_update_me($1) n', [g]))[0].n === 0);
-ok('the page says it is asking', (await xp(ids.mate)).me.every((m) => m.asking));
+const press = async (who) => (await site(who, 'select regions_xp_update_me($1) n', [g]))[0].n;
+ok('six minutes on, a press reads my own accounts, a teammate\'s not yet',
+  (await press(ids.mate)) === 2 && (await asked()).every((r) => r.k.startsWith('mate')));
+ok('and not twice in five minutes', (await press(ids.mate)) === 0);
+ok('the page says how many are to go', (v = (await xp(ids.mate)).team).asking === 2 && v.accounts === 3 && v.read_at, v);
+await answerAll({ 'mate iron': { cooking: 300500 }, 'mate alt': { cooking: 250000 } }); await clock();
+await later('16 minutes');
+await q(`insert into xp_requests (request_id, team_id, rsn_key, asked_at, handled_at) select -n, $1, 'x', now() - interval '5 hours', now() - interval '5 hours' from generate_series(1, 2400) n`, [team.Red]);
+ok('with the day nearly used up, only my own', (await press(ids.red)) === 1 && (await asked()).map((r) => r.k).join() === 'red main');
+await answerAll({ 'red main': { cooking: 10.4e6, ehb: 160.5 } }); await clock();
+await q('delete from xp_requests where request_id < 0');
+await later('16 minutes');
+await q(`insert into xp_requests (request_id, team_id, rsn_key, asked_at, handled_at) select -n, $1, 'x', now() - interval '30 minutes', now() - interval '30 minutes' from generate_series(1, 400) n`, [team.Red]);
+ok('sixteen minutes on, a press reads the whole team, but nothing goes out past 400 in an hour',
+  (await press(ids.mate)) === 3 && (await asked()).length === 0);
+await q('delete from xp_requests where request_id < 0');
+await clock();
+ok('the next minute asks for them all', (await asked()).length === 3 && (await xp(ids.red)).team.asking === 3, await asked());
+await answerAll({ 'red main': { cooking: 10.4e6, ehb: 160.5 } });
 await answerAll({ 'mate iron': { cooking: 400500 }, 'mate alt': { cooking: 0 } });
 v = await xp(ids.mate);
 ok('1M finishes the 1M tile and not the 3M one', (await done(T.s1, team.Red)) && !(await done(T.s3, team.Red)), v);

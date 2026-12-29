@@ -887,11 +887,11 @@ export const adminSetTileWorth = (gameId, position, worth) =>
 export const adminTileWorths = (gameId) =>
   rpc('admin_tile_worths', { p_game_id: gameId });
 
-/** Region Bingo: my team's XP and EHB tiles, who gained what, and my own accounts. Null for no team. */
+/** Region Bingo: my team's XP and EHB tiles, who gained what, how the reading of the team goes, and my own accounts. Null for no team. */
 export const regionsXp = (gameId) => rpc('regions_xp', { p_game_id: gameId });
 
-/** Have my accounts read from the hiscores now. Answers how many are; 0 when they were a moment ago. */
-export const regionsXpUpdateMe = (gameId) => {
+/** Have my team's accounts read from the hiscores now. Answers how many are; 0 when they were a moment ago. */
+export const regionsXpUpdateTeam = (gameId) => {
   assertWritable();
   return rpc('regions_xp_update_me', { p_game_id: gameId });
 };

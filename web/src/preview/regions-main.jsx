@@ -38,7 +38,7 @@ function BeforeStart() {
   );
 }
 
-// Tasks that count themselves, at made-up counts. "Update me" answers after a few seconds.
+// Tasks that count themselves, at made-up counts. "Update team" answers after a few seconds.
 function XpTiles() {
   const [{ game, teams, me }] = useState(() => createPractice({ stage: 'start' }));
   const at = new Date(Date.now() - 5 * 3600000).toISOString();
@@ -61,12 +61,11 @@ function XpTiles() {
   );
 }
 {
-  const mine = { rsn: 'Zezima', read_at: new Date(Date.now() - 74 * 60000).toISOString(), problem: null, asking: false };
-  const alt = { ...mine, rsn: 'Zezima Alt' };
-  xpFixture.updateMe = () => {
-    mine.asking = true;
-    setTimeout(() => { mine.asking = false; mine.read_at = new Date().toISOString(); alt.read_at = mine.read_at; }, 4000);
-    return 1;
+  const team = { accounts: 12, asking: 0, read_at: new Date(Date.now() - 74 * 60000).toISOString() };
+  xpFixture.updateTeam = () => {
+    team.asking = 9;
+    setTimeout(() => { team.asking = 0; team.read_at = new Date().toISOString(); }, 4000);
+    return 9;
   };
   xpFixture.read = () => ({
     tiles: [
@@ -74,7 +73,8 @@ function XpTiles() {
         players: [{ name: 'Zezima', gained: 1210400 }, { name: 'Iron Ursa', gained: 980000 }, { name: 'Nieve', gained: 454720 }] },
       { tile_id: 'xp-2', metric: 'ehb', target: 80, gained: 31.47, waiting: 0, players: [{ name: 'B0aty', gained: 31.47 }] },
     ],
-    me: [{ ...mine }, { ...alt }],
+    me: [{ rsn: 'Zezima', problem: null }],
+    team: { ...team },
   });
 }
 

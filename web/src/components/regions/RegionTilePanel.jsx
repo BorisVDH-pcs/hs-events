@@ -24,7 +24,7 @@ import { useNarrow } from '../PhoneSheet.jsx';
  */
 export default function RegionTilePanel({
   tile, regionName, gameId, teamId, submittable, closedReason, evidence, onOpen, onRefresh, onBack,
-  me, onUpdateMe, regionTiles = [],
+  me, reading, onUpdateTeam, regionTiles = [],
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
@@ -77,9 +77,9 @@ export default function RegionTilePanel({
         </p>
       )}
 
-      {tile.counter && <XpCounter counter={tile.counter} done={state === 'done'} me={me} onUpdateMe={state === 'done' ? null : onUpdateMe} />}
+      {tile.counter && <XpCounter counter={tile.counter} done={state === 'done'} me={me} reading={reading} onUpdateTeam={state === 'done' ? null : onUpdateTeam} />}
 
-      {showUploader && tile.counter && !loot && !byHand && myAccountNote(me)?.tone === 'warn' && (
+      {showUploader && tile.counter && !loot && !byHand && myAccountNote(me) && (
         <button type="button" className="link" onClick={() => setByHand(true)}>Hand in screenshots instead</button>
       )}
 

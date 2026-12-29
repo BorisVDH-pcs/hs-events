@@ -91,14 +91,18 @@ export function withCounters(view, xp) {
   };
 }
 
-/** What to tell a player about their own accounts, or null when all is well. */
-export function myAccountNote(me, now = Date.now()) {
-  if (!me?.length) return { tone: 'warn', text: 'Add your RuneScape name under My Account, or your XP does not count.' };
+/** What is wrong with a player's own accounts, or null when nothing is. */
+export function myAccountNote(me) {
+  if (!me?.length) return 'Add your RuneScape name under My Account, or your XP does not count.';
   const bad = me.find((m) => m.problem);
-  if (bad) return { tone: 'warn', text: `${bad.rsn}: ${bad.problem}` };
-  if (me.some((m) => m.asking)) return { tone: 'busy', text: 'Reading your XP…' };
-  const read = me.map((m) => Date.parse(m.read_at)).filter(Number.isFinite);
-  if (!read.length) return null;
-  const min = Math.max(0, Math.round((now - Math.min(...read)) / 60_000));
-  return { tone: 'ok', text: `Your XP was last read ${min < 1 ? 'just now' : min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ago`}.` };
+  return bad ? `${bad.rsn}: ${bad.problem}` : null;
+}
+
+/** How the reading of the whole team is going (regions_xp's `team`), or null when there is nothing to say. */
+export function teamReadNote(team, now = Date.now()) {
+  if (team?.asking > 0) return `Reading your team’s XP… ${team.asking} of ${team.accounts} to go.`;
+  const read = Date.parse(team?.read_at);
+  if (!Number.isFinite(read)) return null;
+  const min = Math.max(0, Math.round((now - read) / 60_000));
+  return `Your team’s XP was last read ${min < 1 ? 'just now' : min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ago`}.`;
 }

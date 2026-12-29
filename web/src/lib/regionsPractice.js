@@ -350,10 +350,11 @@ export function createPractice({ stage = 'random', board: played = null, random 
       // The counts are on the board already, so that a press shows at once.
       regionsXp: async () => ({
         tiles: [],
-        me: [{ rsn: you(teamId), read_at: readAt.get(teamId) ?? new Date(Date.now() - HOUR).toISOString(), problem: null, asking: false }],
+        me: [{ rsn: you(teamId), problem: null }],
+        team: { accounts: 1, asking: 0, read_at: readAt.get(teamId) ?? new Date(Date.now() - HOUR).toISOString() },
       }),
-      // Reading my XP finds some, or the button would seem to do nothing.
-      regionsXpUpdateMe: async () => {
+      // Reading the XP finds some, or the button would seem to do nothing.
+      regionsXpUpdateTeam: async () => {
         readAt.set(teamId, nowIso());
         const one = new Map(counting(teamId).filter((t) => t.counter.metric !== 'gp').map((t) => [t.counter.metric, t.id]));
         for (const id of one.values()) gainSome(teamId, id);

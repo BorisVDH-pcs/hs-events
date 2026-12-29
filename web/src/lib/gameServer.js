@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import {
-  claimTile, evidenceSourcesFor, fireTile, gameAwards, openBingoTile, placeFleet, regionsReplay, regionsXp, regionsXpUpdateMe, renameTeam,
+  claimTile, evidenceSourcesFor, fireTile, gameAwards, openBingoTile, placeFleet, regionsReplay, regionsXp, regionsXpUpdateTeam, renameTeam,
   settleBingo, snakesOpenTile, snakesRoll, snakesSpendRollback, spendPetJar, teamRosters,
 } from './supabase.js';
 import { signedUrls, tradePet, uploadEvidence } from './evidence.js';
@@ -19,7 +19,7 @@ import { uploadPetJar } from './petJar.js';
 export const LIVE_SERVER = {
   // any game
   uploadEvidence, signedUrls, evidenceSourcesFor, gameAwards, teamRosters, renameTeam,
-  regionsReplay, regionsXp, regionsXpUpdateMe, replayEvents,
+  regionsReplay, regionsXp, regionsXpUpdateTeam, replayEvents,
   openBingoTile, settleBingo,
   snakesRoll, snakesOpenTile, snakesSpendRollback, tradePet,
   // battleships
