@@ -377,7 +377,7 @@ const regionGame = addGame({
     squaresOf(REGIONS[i].key).slice(0, n).forEach((position, j) => {
       const tile = fromLibrary(library[k++ % library.length], Math.floor((position - 1) / 10) + 1, ((position - 1) % 10) + 1);
       tile.worth = 1 + ((i + j * 3) % 5) * (j === 0 ? 1 : 2);
-      if (j === 1 && i < 2) tile.name = ['4M Cooking XP', 'Earn 80 EHB'][i];
+      if (j === 1 && i < 4) Object.assign(tile, { name: ['4M Cooking XP', 'Earn 80 EHB', '1M Fishing XP', '2M Woodcutting XP'][i], icon: ['cooking_skill', 'slayer_helmet', 'fishing_skill', 'woodcutting_skill'][i] });
       tilesByGame[regionGame].push(tile);
     });
   });

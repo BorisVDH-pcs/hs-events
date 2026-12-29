@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminSetTileCounter, adminXpTiles } from '../../lib/supabase.js';
-import { REGIONS, regionAt } from '../../lib/regions.js';
-import { WOM_COUNTERS, amountText, counterLabel, guessCounter, readAmount } from '../../lib/xpTiles.js';
+import { REGIONS, regionAt, tileInitial } from '../../lib/regions.js';
+import { WOM_COUNTERS, amountText, counterLabel, counterShare, guessCounter, readAmount } from '../../lib/xpTiles.js';
 import CardHead from '../CardHead.jsx';
+import TileIcon from '../TileIcon.jsx';
 
 const POLL_MS = 60_000;
 const regionName = (position) => REGIONS.find((r) => r.key === regionAt(position))?.name ?? '';
@@ -10,8 +11,8 @@ const regionName = (position) => REGIONS.find((r) => r.key === regionAt(position
 /**
  * Region Bingo's XP and EHB tiles, for the organiser: which tiles count
  * themselves and to what, each team's count, and the accounts the site cannot
- * read. The tiles whose names already say it ("4M Cooking XP") are offered in
- * one press; any other is picked by hand.
+ * read. The tiles whose names already say it ("4M Cooking XP") are listed with
+ * their switch off; any other is picked by hand.
  */
 export default function RegionCounters({ game, tiles, teams, active = true }) {
   const [data, setData] = useState(null);
@@ -35,6 +36,12 @@ export default function RegionCounters({ game, tiles, teams, active = true }) {
   const free = tiles.filter((t) => !counting.some((c) => c.tile_id === t.id))
     .sort((a, b) => a.position - b.position);
   const offers = free.map((t) => ({ tile: t, guess: guessCounter(t.name) })).filter((o) => o.guess);
+  // One list: the tiles that count, and the ones that could.
+  const rows = [
+    ...counting.map((c) => ({ tile: byId.get(c.tile_id), on: true, metric: c.metric, target: c.target, teams: c.teams })),
+    ...(editable ? offers.map(({ tile, guess }) => ({ tile, on: false, ...guess, teams: [] })) : []),
+  ].sort((a, b) => a.tile.position - b.tile.position);
+  const others = free.filter((t) => !offers.some((o) => o.tile.id === t.id));
   const teamName = (id) => teams.find((t) => t.id === id)?.name ?? '';
 
   async function save(list) {
@@ -55,7 +62,7 @@ export default function RegionCounters({ game, tiles, teams, active = true }) {
     <section className="card region-counters">
       <CardHead
         title="XP and EHB tiles"
-        lead="These tiles count what the whole team gains and complete themselves."
+        lead="Switched on, a tile adds up what the whole team gains and completes itself."
         more={'Counting starts when a team opens the region. Each player is read from Wise Old Man then, again about every '
           + 'two hours, and when they press "Update me". The hiscores only change when a player logs out. '
           + 'Screenshots still work on these tiles.'}
@@ -65,61 +72,61 @@ export default function RegionCounters({ game, tiles, teams, active = true }) {
 
       {data && (
         <>
-          {editable && offers.length > 0 && (
-            <div className="region-counters-offer">
-              <p>
-                {offers.length === 1 ? 'This tile looks' : `These ${offers.length} tiles look`} like {offers.length === 1 ? 'one' : 'ones'} the site can count:
-              </p>
-              <ul>
-                {offers.map(({ tile, guess }) => (
-                  <li key={tile.id}>
-                    <span><b>{tile.name}</b> <span className="muted">{regionName(tile.position)}</span></span>
-                    <span>{amountText(guess.metric, guess.target)} {counterLabel(guess.metric)}</span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" disabled={busy}
-                onClick={() => save(offers.map(({ tile, guess }) => [tile.id, guess.metric, guess.target]))}>
-                {offers.length === 1 ? 'Let it count by itself' : 'Let them all count by themselves'}
-              </button>
+          {rows.length === 0 && <p className="muted">No tile asks for XP or EHB yet. Add one below.</p>}
+          {rows.length > 0 && (
+            <div className="xp-tiles-bar">
+              <p><b>{counting.length}</b> of {rows.length} count by themselves</p>
+              {editable && offers.length > 1 && (
+                <button type="button" disabled={busy}
+                  onClick={() => save(offers.map(({ tile, guess }) => [tile.id, guess.metric, guess.target]))}>
+                  Turn all on
+                </button>
+              )}
             </div>
           )}
-
-          {counting.length === 0 && offers.length === 0 && <p className="muted">No tile counts by itself yet.</p>}
-          {counting.length > 0 && (
-            <ul className="region-counters-list">
-              {counting.map((c) => {
-                const tile = byId.get(c.tile_id);
-                return (
-                  <li key={c.tile_id}>
-                    <div className="region-counters-head">
-                      <span><b>{tile.name}</b> <span className="muted">{regionName(tile.position)}</span></span>
-                      <span className="region-counters-target">{amountText(c.metric, c.target)} {counterLabel(c.metric)}</span>
-                      {editable && (
-                        <button type="button" className="ghost" disabled={busy} aria-label={`Stop counting ${tile.name}`}
-                          onClick={() => save([[c.tile_id, null, null]])}>Stop</button>
-                      )}
-                    </div>
-                    {c.teams.map((t) => (
-                      <p key={t.team_id} className="region-counters-team">
+          <ul className="xp-tiles-grid">
+            {rows.map(({ tile, on, metric, target, teams: progress }) => (
+              <li key={tile.id} className={on ? 'on' : undefined}>
+                <div className="xp-tiles-head">
+                  <span className="xp-tiles-icon"><TileIcon slug={tile.icon} fallback={<span>{tileInitial(tile.name)}</span>} /></span>
+                  <span className="xp-tiles-name">
+                    <b>{tile.name}</b>
+                    <span className="muted">
+                      {regionName(tile.position)}{game.region_passive === regionAt(tile.position) ? ', from the start' : ''}
+                    </span>
+                  </span>
+                  <span className="xp-tiles-target">{amountText(metric, target)}{metric === 'ehb' ? ' EHB' : ' XP'}</span>
+                  {editable && (
+                    <label className="switch">
+                      <input type="checkbox" role="switch" checked={on} disabled={busy} aria-label={`Count ${tile.name} by itself`}
+                        onChange={() => save([on ? [tile.id, null, null] : [tile.id, metric, target]])} />
+                      <span className="switch-track" aria-hidden="true" />
+                    </label>
+                  )}
+                </div>
+                {progress.length > 0 && (
+                  <div className="xp-tiles-teams">
+                    {progress.map((t) => (
+                      <div key={t.team_id} className={t.done ? 'done' : undefined}>
                         <span>{teamName(t.team_id)}</span>
-                        <span>{t.done ? '✓ ' : ''}{amountText(c.metric, t.gained)}</span>
-                      </p>
+                        <span>{t.done ? '✓ ' : ''}{amountText(metric, t.gained)}</span>
+                        <i><i style={{ width: `${counterShare({ gained: t.gained, target }) * 100}%` }} /></i>
+                      </div>
                     ))}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
 
-          {editable && free.length > 0 && (
+          {editable && others.length > 0 && (
             <details className="region-counters-add">
-              <summary>Add another tile</summary>
+              <summary>+ Add another tile</summary>
               <div className="row">
                 <label className="field"><span>Tile</span>
                   <select value={pick.tileId} onChange={(e) => setPick({ ...pick, tileId: e.target.value })}>
                     <option value="">Choose a tile</option>
-                    {free.map((t) => <option key={t.id} value={t.id}>{regionName(t.position)}: {t.name}</option>)}
+                    {others.map((t) => <option key={t.id} value={t.id}>{regionName(t.position)}: {t.name}</option>)}
                   </select>
                 </label>
                 <label className="field"><span>Counts</span>
@@ -141,15 +148,16 @@ export default function RegionCounters({ game, tiles, teams, active = true }) {
 
           {(data.problems.length > 0 || data.no_name.length > 0) && counting.length > 0 && (
             <div className="region-counters-problems">
-              <h3>These players are not counted</h3>
+              <h3><span aria-hidden="true">⚠ </span>Players the site cannot count</h3>
               <ul>
                 {data.problems.map((p) => (
                   <li key={`${p.team_id}${p.rsn}`}>
-                    <b>{p.player ?? p.rsn}</b>{p.player && p.player !== p.rsn ? ` (${p.rsn})` : ''}, {teamName(p.team_id)}: {p.problem}
+                    <span><b>{p.player ?? p.rsn}</b>{p.player && p.player !== p.rsn ? ` (${p.rsn})` : ''}, {teamName(p.team_id)}</span>
+                    <span className="muted">{p.problem}</span>
                   </li>
                 ))}
                 {data.no_name.map((p) => (
-                  <li key={`${p.team_id}${p.player}`}><b>{p.player}</b>, {teamName(p.team_id)}: no RuneScape name on the site.</li>
+                  <li key={`${p.team_id}${p.player}`}><span><b>{p.player}</b>, {teamName(p.team_id)}</span><span className="muted">No RuneScape name on the site.</span></li>
                 ))}
               </ul>
             </div>
