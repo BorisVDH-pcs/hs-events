@@ -19,7 +19,7 @@ import {
   adminListTileSubmissions, adminAcceptTileSubmission, adminRefuseTileSubmission,
   adminNewChallenge, adminChallengeEntries, adminChallengeSetFigure,
   adminChallengeVerify, adminChallengeSetTeam, adminChallengeWom,
-  adminChallengeWomLink, adminChallengeWomRetry, adminChallengeSetMetrics,
+  adminRegionWom, adminChallengeWomLink, adminChallengeWomRetry, adminChallengeSetMetrics,
   challengeStart, challengeList,
   challengeStandings, womPulse,
   adminBuyins, adminBuyinSet, adminBuyinMark, adminBuyinRefuse, adminBuyinUndo,
@@ -30,6 +30,7 @@ import TerritoryHomes from './territory/TerritoryHomes.jsx';
 import TerritoryAdminTrack from './territory/TerritoryAdminTrack.jsx';
 import RegionPoints from './regions/RegionPoints.jsx';
 import RegionCounters from './regions/RegionCounters.jsx';
+import RegionWom from './regions/RegionWom.jsx';
 import RegionStandings from './regions/RegionStandings.jsx';
 import { REGIONS, boardProblems, pts, regionAt } from '../lib/regions.js';
 import SnakesJumpEditor from './snakes/SnakesJumpEditor.jsx';
@@ -1144,6 +1145,10 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
       if (challenge) {
         wom = await run(() => adminChallengeWom(g.id), null, { refresh: [] });
         if (!worked(wom)) return;
+      } else if (g.mode === 'regions') {
+        // Its team competition goes the same way.
+        wom = await run(() => adminRegionWom(g.id), null, { refresh: [] });
+        if (!worked(wom)) return;
       }
       if (!(await confirm(
         challenge
@@ -1156,7 +1161,7 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
           confirmLabel: 'Delete it',
           danger: true,
           requireText: g.name,
-          details: challenge ? <ChallengeDeleteWarning wom={wom} /> : null,
+          details: wom ? <ChallengeDeleteWarning wom={wom} /> : null,
         }
       ))) return;
       // WOM answers after this returns, so its answer is the
@@ -1165,7 +1170,7 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
       const deleted = await run(
         () => adminDeleteGame(g.id),
         asked
-          ? `Event deleted. Wise Old Man has been asked to delete competition ${asked}; `
+          ? `${challenge ? 'Event' : 'Game'} deleted. Wise Old Man has been asked to delete competition ${asked}; `
             + 'its answer shows under Wise Old Man deletes.'
           : 'Game deleted.',
       );
@@ -1659,7 +1664,8 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
                   onClick={async () => {
                     if (!(await confirm(
                       'Cleared: every completed tile and submission, every region a team opened and every '
-                      + 'pick, the activity feed, and the winner. Every region is locked again.\n'
+                      + 'pick, the activity feed, and the winner. Every region is locked again. The Wise Old Man '
+                      + 'competition is deleted; the next start makes a new one.\n'
                       + 'Kept: the tiles and their points, the line, the teams and the roster.\n\n'
                       + (game.ends_at && Date.parse(game.ends_at) <= Date.now()
                         ? 'The end time has already passed — set a new one before starting again.\n\n'
@@ -2223,6 +2229,17 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
             </div>
           )}
 
+          {regionsMode && (
+            <div className="config-pane" hidden={configTab !== 'wom'}>
+              <RegionWom
+                key={game.id}
+                game={game}
+                confirm={confirm}
+                active={activePane === 'configure' && configTab === 'wom'}
+              />
+            </div>
+          )}
+
           <div className="config-pane" hidden={configTab !== 'teams'}>
           <UnplacedPlayers
             key={game.id}
@@ -2614,6 +2631,7 @@ const REGIONS_CONFIG_TABS = [
   ...CONFIG_TABS.slice(0, 2),
   { key: 'points', label: 'Points' },
   { key: 'xp', label: 'XP & GP tiles' },
+  { key: 'wom', label: 'Wise Old Man' },
   ...CONFIG_TABS.slice(2),
 ];
 

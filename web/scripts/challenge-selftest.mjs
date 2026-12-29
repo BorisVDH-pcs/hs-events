@@ -6,7 +6,7 @@ import {
   challengeEventText, closesAt, figureLabel, figureToStored, isKnownMetric, metricIcon,
   metricInitials, metricLabel, metricsLabel, rankedLabel, searchMetrics,
   setupMetrics, storedToInput,
-  womCompetitionUrl, womDeletionState, womDeletionsPoll, womLabel, womLeftByDelete,
+  regionWomUrl, womCompetitionUrl, womDeletionState, womDeletionsPoll, womLabel, womLeftByDelete,
 } from '../src/lib/challenge.js';
 import { ICONS } from '../src/lib/icons.js';
 import { PER_MILLION } from '../src/lib/millions.js';
@@ -105,6 +105,8 @@ assert.equal(womCompetitionUrl(162883, 'participants'),
   'https://wiseoldman.net/competitions/162883/participants');
 // Null until the create request comes back, and a link to nowhere is worse
 // than no link.
+assert.equal(regionWomUrl({ id: 7, metric: 'ehb' }), 'https://wiseoldman.net/competitions/7?metric=ehb');
+assert.equal(regionWomUrl(null), null);
 assert.equal(womCompetitionUrl(null), null);
 assert.equal(womCompetitionUrl(undefined), null);
 assert.equal(womCompetitionUrl(''), null);

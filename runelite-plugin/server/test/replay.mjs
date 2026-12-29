@@ -83,6 +83,11 @@ const STAND_INS = `
                                   timeout_milliseconds int default 5000, body jsonb default null)
   returns bigint language sql as $$ insert into net.sent (method, url, body) values ('DELETE', url, body) returning id $$;
 
+  -- http: the types region_wom_call names.
+  create type extensions.http_header as (field text, value text);
+  create type extensions.http_request as (method text, uri text, headers extensions.http_header[], content_type text, content text);
+  create type extensions.http_response as (status int, content_type text, headers extensions.http_header[], content text);
+
   -- pg_cron: keep the job, run nothing.
   create schema cron;
   create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text, active boolean default true);
@@ -117,10 +122,11 @@ export async function replay({ quiet = true, pictures = 'assumed' } = {}) {
   await db.exec(STAND_INS);
   const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
   for (const file of files) {
-    // pg_net is not built for PGlite; its schema is stood in for above. Nor is
+    // pg_net and http are not built for PGlite; pg_net's schema is stood in for
+    // above, and what calls http is replaced by the test that needs it. Nor is
     // pg_cron, whose migration carries on without the extension by itself.
     const sql = readFileSync(new URL(file, MIGRATIONS), 'utf8')
-      .replace(/^\s*create extension if not exists pg_net[^;]*;/gim, '');
+      .replace(/^\s*create extension if not exists (pg_net|http)\b[^;]*;/gim, '');
     try {
       await db.exec(sql);
     } catch (e) {

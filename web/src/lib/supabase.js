@@ -907,6 +907,16 @@ export const adminSetTileCounter = (gameId, tileId, metric, target) =>
 export const adminSetRegionLoot = (gameId, region, shared, dinkMin) =>
   rpc('admin_set_region_loot', { p_game_id: gameId, p_region: region, p_shared: shared, p_dink_min: dinkMin });
 
+/** Region Bingo: the game's team competition on Wise Old Man, for the organiser. Never its code. */
+export const adminRegionWom = (gameId) => rpc('admin_region_wom', { p_game_id: gameId });
+
+/** Have one or not, and which bosses and skills get a tab. Switching it off deletes the one there is. */
+export const adminSetRegionWom = (gameId, enabled, metrics) =>
+  rpc('admin_set_region_wom', { p_game_id: gameId, p_enabled: enabled, p_metrics: metrics });
+
+/** Try again after a competition that was lost or deleted, or names that were refused. */
+export const adminRegionWomRetry = (gameId) => rpc('admin_region_wom_retry', { p_game_id: gameId });
+
 /** Every team, furthest along first — also who wins if the game ends now. */
 export const snakesStandings = (gameId) =>
   rpc('snakes_standings', { p_game_id: gameId });

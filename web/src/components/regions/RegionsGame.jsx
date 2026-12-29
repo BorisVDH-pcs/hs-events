@@ -4,6 +4,7 @@ import { canSubmit, timeIsUp } from '../../lib/bingo.js';
 import {
   REGIONS, nextStep, pickRefusal, pts, regionByKey, regionStatus, resultText,
 } from '../../lib/regions.js';
+import { regionWomUrl } from '../../lib/challenge.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import Awards from '../Awards.jsx';
 import useXpTiles from '../../hooks/useXpTiles.js';
@@ -225,6 +226,12 @@ export default function RegionsGame({
           <div className={`feed-col${replay.holding ? ' held' : ''}`}>
             <div id="regions-standings-section">
               <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => { select(key); showBoard(); }} />
+              {view.wom && (
+                <a className="regions-wom" href={regionWomUrl(view.wom)} target="_blank" rel="noreferrer noopener">
+                  <span><b>Boss kills and XP</b><span className="muted">Every team, on Wise Old Man</span></span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              )}
             </div>
             <EventFeed events={events} teams={teams} myTeamId={myTeamId} />
           </div>

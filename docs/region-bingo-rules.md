@@ -129,6 +129,26 @@ the site then counts it and completes the tile by itself.
 - No screenshots are asked for. Only a player whose own account cannot be read is
   offered to hand them in.
 
+### The Wise Old Man competition
+
+**(decided, 2026-12-29)** Every region bingo has a public team competition on Wise Old Man,
+so that players can follow boss kills and XP themselves. It is there to look at: no tile
+uses it. The link is under the standings; the organiser's page is Set up → Wise Old Man.
+
+- The site makes it within a minute or so of the start, with every account of
+  everybody on a team, and it counts from then. It needs the game to have an end time.
+- The organiser picks the tabs (bosses, skills, EHB; 40 at most, total XP and EHB
+  unless changed). Players can look up any other there with "Preview another metric".
+- Teams, team names, tabs and the end time are compared every minute and sent when
+  they changed. Ending the game early ends it too.
+- A name that Wise Old Man refuses, such as a player who opted out there, is left out and
+  shown to the organiser.
+- A reset, deleting the game or switching it off deletes the competition.
+- When a create gets no answer, the site does not try again by itself: there may be
+  a competition already, and its code cannot be had again.
+- It shows how much the other teams gain, and so roughly where they play. The site
+  itself still keeps opened regions secret.
+
 ### GP tiles
 
 A tile with the rule "Total value in millions" adds up what drops were worth. A region can have
