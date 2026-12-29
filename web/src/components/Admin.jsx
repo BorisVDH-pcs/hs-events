@@ -67,7 +67,7 @@ import { useConfirm } from './ConfirmDialog.jsx';
 import LiveWarning from './LiveWarning.jsx';
 import { useLiveGame } from '../hooks/useLiveGame.js';
 import { statusLabel } from '../lib/status.js';
-import { PRACTICE_MODES } from '../lib/practice.js';
+import { practiceModesFor } from '../lib/practice.js';
 
 /**
  * The one line under an event's name: what it is waiting for. What is missing
@@ -1328,7 +1328,7 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
           <h2>Practise a game</h2>
           <p className="muted">Try everything in a made-up game. Only you see it, and nothing is saved.</p>
           <ul>
-            {PRACTICE_MODES.map((m) => (
+            {practiceModesFor({ isAdmin, modes }).map((m) => (
               <li key={m}>
                 <button type="button" onClick={() => onPractice(m)}>
                   <img src={`${import.meta.env.BASE_URL}practice/${m}.webp`} alt="" loading="lazy" />

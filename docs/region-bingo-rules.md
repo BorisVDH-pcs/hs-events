@@ -198,7 +198,8 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
   whole team sees it land once. Only the look: it is worth no points. The
   practice game plays it too, with **Finish a whole region**.
 - **Practice game**: Events → **Practise a game** opens the players' screen on
-  a made-up game, at a random point, for admins and every moderator. It lives in the page (`web/src/lib/regionsPractice.js`): nothing
+  a made-up game, at a random point, for admins and Region
+  Bingo moderators only. It lives in the page (`web/src/lib/regionsPractice.js`): nothing
   is sent, saved or announced. `web/src/lib/practice.js` says what stops it. A
   change to the rules above has to be made there too.
 - **Celebrations** (`lib/regionMoments.js`, `RegionMoments.jsx`,
