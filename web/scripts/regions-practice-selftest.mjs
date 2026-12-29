@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { PRACTICE, isPracticeId, refusePractice, refusePracticeRequest } from '../src/lib/practice.js';
-import { STAGES, createPractice } from '../src/lib/regionsPractice.js';
-import { REGIONS, fromServer, nextStep, pickRefusal } from '../src/lib/regions.js';
+import { STAGES, boardFrom, createPractice } from '../src/lib/regionsPractice.js';
+import { REGIONS, fromServer, nextStep, pickRefusal, squaresOf } from '../src/lib/regions.js';
 import { replayFrames } from '../src/lib/regionReplay.js';
 import { awardsView } from '../src/lib/groupFun.js';
 import { evidenceEventText } from '../src/lib/eventText.js';
@@ -160,6 +160,44 @@ for (let seed = 1; seed <= 40; seed += 1) {
       assert.deepEqual([count(), done()], [was[0] + 1, was[1]]);
     }
   }
+}
+
+// ---- On a real event's tiles ----
+{
+  const event = { id: 'real-game', name: 'Leagues', region_threshold: 85 };
+  const drops = (n, more) => Array.from({ length: n }, (_, i) => ({ id: `real-drop-${i}`, label: `Drop ${i}`, points: 1, grp: null, max_times: null, ...more(i) }));
+  const rules = [
+    { completion: 'points', required_evidence: 30, options: [] },
+    { completion: 'points', required_evidence: 4, options: drops(2, () => ({ max_times: 2 })) },
+    { completion: 'each_set', required_evidence: 1, per_set: 2, options: drops(6, (i) => ({ grp: `Boss ${i % 2}` })) },
+    { completion: 'one_set', required_evidence: 1, options: drops(6, (i) => ({ grp: `Set ${i % 2}` })) },
+    { completion: 'points_per_set', required_evidence: 1, per_set: 3, options: drops(2, (i) => ({ grp: `Boss ${i}` })) },
+    { completion: 'value', required_evidence: 25000, options: [] },
+  ];
+  const rows = REGIONS.flatMap((r) => squaresOf(r.key).slice(0, 10)).map((position, i) => ({
+    id: `real-tile-${position}`, library_id: 'real-library', claimed: false, row: 1, col: 1, position,
+    name: `Task ${position}`, icon: null, description: `About ${position}`, per_set: 1, ...rules[i % rules.length],
+  }));
+  const worths = rows.map(({ position }, i) => ({ position, worth: 1 + (i % 4) }));
+  const real = boardFrom(event, rows, worths);
+  assert.ok(!JSON.stringify(real).includes('real-'), 'no real id comes along');
+  assert.equal(boardFrom(event, rows.slice(10), worths), null, 'a region without tiles');
+  assert.equal(boardFrom(event, [], []), null);
+  for (const stage of Object.keys(STAGES)) {
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const sim = createPractice({ stage, board: real, random: seeded(seed * 7919) });
+      assert.equal(sim.game.region_threshold, 85);
+      assert.ok(sim.canOpen(sim.me) || sim.canFinish(sim.me), 'there is something to do');
+      sim.playToEnd();
+      const all = viewOf(sim);
+      assert.equal(all.tiles.length, rows.length, 'the end shows the whole board');
+      assert.equal(all.tiles.find((t) => t.position === rows[0].position).description, `About ${rows[0].position}`);
+      for (const w of worths) assert.equal(sim.board(sim.me, true).regions.worth[w.position], w.worth);
+    }
+  }
+  const sim = createPractice({ stage: 'start', board: real, random: seeded(3) });
+  while (sim.canOpen(sim.me) || sim.canFinish(sim.me)) if (!sim.mateOpens(sim.me)) sim.mateFinishes(sim.me);
+  assert.ok([...viewOf(sim).regions.values()].every((r) => r.points === r.total), 'every kind of tile can be finished');
 }
 
 console.log('regions practice self-test: all passed');

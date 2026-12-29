@@ -68,6 +68,7 @@ export function usePractice(create) {
  *   practice     usePractice
  *   game         the game as it is drawn now
  *   rows         what can be made to happen, [{ icon, label, run, off }]; anything else is skipped
+ *   note         one line more on the bar
  *   lead         more controls, above those
  *   heading      what `rows` is called
  *   sheet        the controls as a sheet on a wide screen too, where the game has no column for them yet
@@ -77,7 +78,7 @@ export function usePractice(create) {
  *   children     ({ side, tileTools(finish, { off, brief, one }) }) => the game's own screen
  */
 export default function PracticeFrame({
-  practice, game, rows, lead = null, heading = 'Make it happen', sheet = false, onLeave, switchTeams, onStart, children,
+  practice, game, rows, note = null, lead = null, heading = 'Make it happen', sheet = false, onLeave, switchTeams, onStart, children,
 }) {
   const { sim, teamId, setTeamId, refresh, start, running } = practice;
   const [open, setOpen] = useState(false);
@@ -133,7 +134,10 @@ export default function PracticeFrame({
   return (
     <GameServerContext.Provider value={server}>
       <div className="practice-bar" role="region" aria-label="Practice game">
-        <p>{narrow ? 'Nothing is saved' : <><b>Practice game</b> Only you see this, and nothing is saved.</>}</p>
+        <p>
+          {narrow ? `Nothing is saved${note ? '.' : ''}` : <><b>Practice game</b> Only you see this, and nothing is saved.</>}
+          {note && ` ${note}`}
+        </p>
         {inSheet && <button type="button" className="ghost" onClick={() => setOpen(true)}>Controls</button>}
         {switchTeams && (
           <select aria-label="Team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>

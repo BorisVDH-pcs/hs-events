@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fromServer } from '../../lib/regions.js';
-import { createPractice } from '../../lib/regionsPractice.js';
+import { boardFrom, createPractice } from '../../lib/regionsPractice.js';
+import { adminListTiles, adminTileWorths, supabase } from '../../lib/supabase.js';
 import PracticeFrame, { usePractice } from '../practice/PracticeFrame.jsx';
 import RegionsGame from './RegionsGame.jsx';
 
@@ -8,12 +9,41 @@ const COUNTDOWN_MS = 11_500;
 const FINAL_MS = 3_599_000;
 
 /**
- * A practice game of Region Bingo: the players' own screen (RegionsGame) on a
- * made-up event (lib/regionsPractice.js), for an organiser who wants to try
- * things without setting one up. See PracticeFrame.
+ * The newest Region Bingo that is not over, as a board to practise on; null
+ * when there is none, or its board is not complete. Read from the server each
+ * time and never kept in the site's files: teams may not know the tasks of
+ * regions they have not opened, and the server only gives the whole board to
+ * whoever may manage the event.
  */
-export default function RegionsPractice({ onLeave = null, teams: switchTeams = false }) {
-  const practice = usePractice(createPractice);
+async function loadBoard() {
+  const { data, error } = await supabase.from('games').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  const game = data.find((g) => g.mode === 'regions' && g.status !== 'finished');
+  if (!game) return null;
+  const [rows, worths] = await Promise.all([adminListTiles(game.id), adminTileWorths(game.id)]);
+  return boardFrom(game, rows, worths);
+}
+
+/**
+ * A practice game of Region Bingo: the players' own screen (RegionsGame) on a
+ * made-up event (lib/regionsPractice.js) with the tiles of the real one, for
+ * an organiser who wants to try things without setting one up. See PracticeFrame.
+ */
+export default function RegionsPractice(props) {
+  const [loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    let gone = false;
+    loadBoard().then(
+      (board) => ({ board, note: board ? `Tiles from ${board.name}.` : 'Made-up tasks: no event has a complete board yet.' }),
+      () => ({ board: null, note: 'Made-up tasks: the event’s tiles could not be loaded.' }),
+    ).then((next) => { if (!gone) setLoaded(next); });
+    return () => { gone = true; };
+  }, []);
+  return loaded ? <Playing {...props} {...loaded} /> : <p>Loading game…</p>;
+}
+
+function Playing({ board, note, onLeave = null, teams: switchTeams = false }) {
+  const practice = usePractice(useCallback((how) => createPractice({ ...how, board }), [board]));
   const { sim, teamId, version, refresh, running } = practice;
   const [captain, setCaptain] = useState(true);
 
@@ -43,6 +73,7 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
   return (
     <PracticeFrame
       practice={practice}
+      note={note}
       game={shown.game}
       onLeave={onLeave}
       switchTeams={switchTeams}
