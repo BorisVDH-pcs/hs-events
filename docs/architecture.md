@@ -347,7 +347,9 @@ off until an organiser turns it on.
 - **"I'm on this"** lives in `tile_marks` and writes **no** event: the feed is
   public, and which tile a team is working on is that team's business. Only
   `tile_marks_for_me` reads it, for the caller's own team. Pages poll it every
-  30 seconds. A mark goes when the tile is done, or after a day.
+  30 seconds. A mark goes when the tile is done, or after a day. Bingo and
+  Territory only: Region Bingo dropped it on 2026-12-29 (the database would
+  still accept a mark there, but the site offers none).
 - **Awards** (`game_awards`) are worked out when asked for, never stored, so a
   screenshot revoked after the end moves them. Empty until the game is over.
 - **Dealing teams** (`admin_deal_signups`) evens out team sizes at random. It

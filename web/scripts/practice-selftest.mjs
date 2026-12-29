@@ -70,6 +70,18 @@ for (const t of all) {
   assert.ok(existsSync(new URL(`../public/icons/${t.icon}.png`, import.meta.url)), `${t.name}: ${t.icon}`);
 }
 
+// ---- "I'm on this" (bingo; Region Bingo has none) ----
+{
+  const sim = bingo({ stage: 'halfway', random: seeded(5) });
+  const server = sim.serverFor(sim.me);
+  const open = sim.tilesFor(sim.me).find((t) => t.claim_status !== 'completed');
+  await server.tileMark(open.id, true);
+  assert.deepEqual(await server.tileMarks(), [{ tile_id: open.id, name: 'You', mine: true }]);
+  sim.finishTask(sim.me, open.id);
+  assert.deepEqual(await server.tileMarks(), [], 'a finished task drops its marks');
+  assert.ok(!asked.regions.has('tileMark') && !asked.regions.has('tileMarks'));
+}
+
 // ---- Any start is a game that can be played, and played to its end ----
 const check = (sim, team) => {
   const feed = sim.eventsFor(team);
