@@ -8852,6 +8852,8 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
   background: var(--panel-solid); box-shadow: 0 8px 24px rgb(0 0 0 / .5);
 }
 .new-version button { min-height: 44px; border-radius: var(--r-pill); white-space: nowrap; }
+/* Above "New version", should both be there. */
+.no-connection { z-index: 46; padding: .6rem 1.1rem; font-size: .9rem; }
 /* Clear of the row of pages at the bottom of a phone. */
 @media (max-width: 1099px) { .new-version { bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); } }
 

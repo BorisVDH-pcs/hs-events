@@ -46,6 +46,10 @@ export function validateUsername(username) {
 
 /** Turns Supabase's auth errors into something a player can act on. */
 export function friendlyAuthError(message) {
+  // How Safari, Chrome and Firefox say that nothing came back.
+  if (/load failed|failed to fetch|networkerror/i.test(message)) {
+    return 'No connection. Check your internet and try again.';
+  }
   if (/invalid login credentials/i.test(message)) return 'Wrong username or password.';
   if (/user already registered/i.test(message)) return 'That username is taken.';
   // The database's own check on names (20261225130200). Supabase passes on that

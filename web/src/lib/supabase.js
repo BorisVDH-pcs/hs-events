@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { actingTeam, assertWritable } from './viewOnly.js';
 import { dinkUrl, isMissingFunction } from './pluginTokens.js';
 import { refusePracticeRequest } from './practice.js';
+import { keepTrying } from './keepTrying.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -26,15 +27,25 @@ if (!isSupabaseConfigured) {
 // names that team in `x-act-as-team`; the server reads it for organisers only.
 // Database requests only (/rest/v1/): sign-in, storage and Realtime never get
 // it, and nothing is added at all the rest of the time. Every request passes
-// here, so this is also where one about a practice game is stopped.
+// here, so this is also where one about a practice game is stopped, and where
+// one that gets no answer is dealt with (lib/keepTrying.js).
+const sendIt = keepTrying((url, init) => fetch(url, init), { currentToken });
+
 async function actingFetch(input, init) {
   const team = actingTeam();
   const url = typeof input === 'string' ? input : input?.url ?? String(input);
   refusePracticeRequest(url, init?.body);
-  if (!team || !url.includes('/rest/v1/')) return fetch(input, init);
+  if (!team || !url.includes('/rest/v1/')) return sendIt(url, init);
   const headers = new Headers(init?.headers);
   headers.set('x-act-as-team', team);
-  return fetch(input, { ...init, headers });
+  return sendIt(url, { ...init, headers });
+}
+
+// For a request that is tried again: null when nobody is signed in, undefined
+// when that cannot be told without a connection.
+async function currentToken() {
+  const { data, error } = await supabase.auth.getSession();
+  return data?.session?.access_token ?? (error ? undefined : null);
 }
 
 export const supabase = isSupabaseConfigured
