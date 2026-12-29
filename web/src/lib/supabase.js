@@ -849,14 +849,6 @@ export const adminAnnounce = (gameId, message) =>
 export const adminRemoveAnnouncement = (eventId) =>
   rpc('admin_remove_announcement', { p_event_id: eventId });
 
-/** "I'm on this": [{ tile_id, name, mine }] for the caller's own team, and nobody else's. */
-export const tileMarks = (gameId) => rpc('tile_marks_for_me', { p_game_id: gameId });
-
-export const tileMark = async (tileId, on) => {
-  assertWritable();
-  return rpc('tile_mark', { p_tile_id: tileId, p_on: on });
-};
-
 /** End-of-game awards. Empty until the game is over. */
 export const gameAwards = (gameId) => rpc('game_awards', { p_game_id: gameId });
 

@@ -5,7 +5,6 @@ import { markerColor, teamInitials } from '../../lib/snakes.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import { ordinal } from '../../lib/history.js';
 import Awards from '../Awards.jsx';
-import useTileMarks from '../../hooks/useTileMarks.js';
 import EventFeed from '../EventFeed.jsx';
 import PhoneSheet, { useNarrow } from '../PhoneSheet.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
@@ -61,8 +60,6 @@ export default function TerritoryGame({
   const myTeam = lettered.find((t) => t.id === myTeamId) ?? null;
   const rows = useMemo(() => rank(lettered, owners, captures, bonuses), [lettered, owners, captures, bonuses]);
   const tileFor = (key) => tiles.find((t) => t.position === placePosition(key)) ?? null;
-
-  const { marks, toggle } = useTileMarks(game.id, isActive && Boolean(myTeamId), events?.[0]?.id ?? null);
 
   useSettleAtEnd({
     active: isActive, gameId: game.id, endsAt: game.ends_at, now, setNow,
@@ -168,8 +165,6 @@ export default function TerritoryGame({
                     onSelect={(key) => { setSelected(key); setFocus({ key, at: Date.now() }); }}
                     onRefresh={onRefresh}
                     onClose={() => setSelected(null)}
-                    marks={marks}
-                    onMark={toggle}
                   />
                   {placeTools?.(selected)}
                 </>

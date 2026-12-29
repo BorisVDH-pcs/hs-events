@@ -17,7 +17,6 @@ import { LeadBanner, useLead } from '../fun/Lead.jsx';
 import Podium from '../Podium.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
 import Awards from '../Awards.jsx';
-import useTileMarks from '../../hooks/useTileMarks.js';
 import { ordinal } from '../../lib/history.js';
 import GameHint from '../GameHint.jsx';
 import { usePlayerView } from '../../lib/playerView.js';
@@ -66,7 +65,6 @@ export default function BingoGame({
     settle: () => settleBingo(game.id), onRefresh,
   });
 
-  const { marks, toggle } = useTileMarks(game.id, isActive && Boolean(myTeamId), events?.[0]?.id ?? null);
   const lineBonus = game.line_bonus ?? 0;
 
   // A tile finished: the player's own takes the stage, a teammate's is a slip.
@@ -184,7 +182,6 @@ export default function BingoGame({
               doneIds={doneIds}
               whose={viewTeamId ?? myTeamId}
               selectedId={selectedId}
-              marks={viewTeamId ? null : marks}
               onSelect={(tile) => setSelectedId((id) => (id === tile.id ? null : tile.id))}
             />
           </div>
@@ -202,8 +199,6 @@ export default function BingoGame({
                     readOnly={Boolean(viewTeamId)}
                     evidence={evidence}
                     onRefresh={onRefresh}
-                    marks={marks}
-                    onMark={toggle}
                     onClose={() => setSelectedId(null)}
                   />
                   {!viewTeamId && tileTools?.(selected)}

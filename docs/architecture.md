@@ -344,12 +344,8 @@ off until an organiser turns it on.
   reach open pages, the feed and Discord by the paths that were already there.
   The banner (`Announcements.jsx`) shows the newest per game, for a day at most.
   Taking one down deletes the row; Discord keeps what it was sent.
-- **"I'm on this"** lives in `tile_marks` and writes **no** event: the feed is
-  public, and which tile a team is working on is that team's business. Only
-  `tile_marks_for_me` reads it, for the caller's own team. Pages poll it every
-  30 seconds. A mark goes when the tile is done, or after a day. Bingo and
-  Territory only: Region Bingo dropped it on 2026-12-29 (the database would
-  still accept a mark there, but the site offers none).
+- **"I'm on this"** was taken off the site on 2026-12-29. `tile_marks`,
+  `tile_mark` and `tile_marks_for_me` are still in the database, unused.
 - **Awards** (`game_awards`) are worked out when asked for, never stored, so a
   screenshot revoked after the end moves them. Empty until the game is over.
 - **Dealing teams** (`admin_deal_signups`) evens out team sizes at random. It
