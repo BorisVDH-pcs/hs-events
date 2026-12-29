@@ -109,9 +109,6 @@ export function awardsView(rows) {
 const SHOW_ORDER = ['first_tile', 'last_minute', 'winning_tile', 'most_helped'];
 export const inShowOrder = (awards) => SHOW_ORDER.map((key) => awards.find((a) => a.key === key)).filter(Boolean);
 
-/** Everybody who won something, for the names that roll by before one stays. */
-export const showNames = (rows) => [...new Set((rows ?? []).map((r) => r.player ?? 'Someone'))];
-
 const SHOW_KEY = (gameId) => `hs-events:awards-seen:${gameId}`;
 const SHOW_DAYS = 7;
 

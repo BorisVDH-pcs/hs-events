@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useGameServer } from '../lib/gameServer.js';
-import { awardsHeld, awardsView, inShowOrder, markAwardsSeen, showNames } from '../lib/groupFun.js';
+import { awardsHeld, awardsView, inShowOrder, markAwardsSeen } from '../lib/groupFun.js';
 import part from './part.jsx';
 import TileIcon from './TileIcon.jsx';
 import './fun/show.css';
@@ -39,13 +39,12 @@ export default function Awards({ game, refreshKey = null, winner = null, podium 
 
   const { awards, heroes } = useMemo(() => awardsView(rows), [rows]);
   const told = useMemo(() => inShowOrder(awards), [awards]);
-  const names = useMemo(() => showNames(rows), [rows]);
   if (awards.length === 0) return null;
 
   const show = playing && (
     <Suspense fallback={null}>
       <AwardsShow
-        title={game.name} awards={told} heroes={heroes} names={names} podium={podium}
+        title={game.name} awards={told} heroes={heroes} podium={podium}
         headline={winner ? `${winner} wins!` : 'That was the event!'} onDone={open}
       />
     </Suspense>
