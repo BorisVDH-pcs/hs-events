@@ -752,6 +752,14 @@ begin
       v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%off a%', sqlerrm);
     end;
 
+    v_step := 'a loot tile may ask for 1.5B, and stops at 3B';
+    perform admin_set_tile(g3, 1::smallint, 1::smallint, jsonb_build_object('name', 'Loot', 'rule', 'value', 'amount', '15000'));
+    select required_evidence into n from tiles where game_id = g3 and position = 1;
+    perform admin_set_tile(g3, 1::smallint, 1::smallint, jsonb_build_object('name', 'Loot', 'rule', 'value', 'amount', '40000'));
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 15000
+      and (select required_evidence from tiles where game_id = g3 and position = 1) = 30000, n::text);
+    perform admin_clear_tile(g3, 1::smallint, 1::smallint);
+
     v_step := 'column 11 is off the board';
     begin
       perform admin_set_tile(g3, 5::smallint, 11::smallint, jsonb_build_object('name', 'Too wide'));
