@@ -211,7 +211,6 @@ export function practiceGame({
     const claim = claimOf(teamId, tileId);
     claim.players.push(...players);
     Object.assign(claim, { doneAt: nowIso(), order: nextOrder() });
-    marks = marks.filter((m) => m.team !== teamId || m.tile_id !== tileId);
     return { completed: true, ...onDone(teamId, tileById.get(tileId), claim) };
   }
 
