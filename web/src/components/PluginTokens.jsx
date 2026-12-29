@@ -121,18 +121,23 @@ export default function PluginTokens({ hidden = false, onAvailable }) {
           <ol className="token-once-steps">
             <li>
               In Dink&apos;s settings, paste the link into
-              {' '}<strong>Primary Webhook URLs</strong>, on its own line.
+              {' '}<strong>Primary Webhook URLs</strong>, on a new line.
+            </li>
+            {/* From Dink's own code (BaseNotifier): an override that holds
+                anything replaces the primary list for that kind of drop, and
+                every box takes one link per line. */}
+            <li>
+              Look at <strong>Loot Webhook Override</strong> and <strong>Pet Webhook
+              Override</strong>. If there is already a link in one, add yours there too, on a
+              new line under it. If it is empty, leave it empty.
             </li>
             <li>
               Turn on <strong>Enable loot</strong> and <strong>Enable pets</strong>,
               with <strong>Send Image</strong> on for both.
             </li>
-            {/* Both from Dink's own settings (DinkPluginConfig): a drop under
-                the minimum is never sent, and an override takes loot away
-                from the primary list altogether. */}
+            {/* DinkPluginConfig: a drop under the minimum is never sent. */}
             <li>
-              Keep <strong>Min Loot value</strong> at 0 and <strong>Loot Webhook
-              Override</strong> empty.
+              Keep <strong>Min Loot value</strong> at 0.
             </li>
           </ol>
           <p className="muted">

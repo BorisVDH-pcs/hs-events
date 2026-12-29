@@ -639,10 +639,11 @@ Boris agreed to a sketch of it.
 - **Make a token.** An optional name ("Laptop", at most 40 characters), then
   one press. The answer is shown as the whole Dink link, not the bare token,
   because the link is what the player pastes. It is shown only this once,
-  with a Copy button and the two steps in Dink: paste into "Primary Webhook
-  URLs" on a line of its own, then turn on "Enable loot" and "Enable pets"
-  with "Send Image" on, and leave "Min Loot value" at 0 and "Loot Webhook
-  Override" empty (see "Dink, as it really is").
+  with a Copy button and the steps in Dink: paste into "Primary Webhook
+  URLs" on a new line; where "Loot Webhook Override" or "Pet Webhook
+  Override" already holds a link, add it there too on a new line, and leave
+  an empty one empty; turn on "Enable loot" and "Enable pets" with "Send
+  Image" on; keep "Min Loot value" at 0 (see "Dink, as it really is").
 - **The list** shows each live token's name, when it was made and when Dink
   last used it, or "never used", which is the clue that a link went into the
   wrong box. Never the token.
@@ -1169,11 +1170,15 @@ says. Each point is either handled here or a setup instruction for players.
   `.png`, so the type is read from the part's content type, never the name.
 - **All of Dink's notifiers are off by default.** A player turns on Loot and
   Pet, and keeps "Send image" on for both (on by default).
-- **Two settings can stop loot reaching us**, and the token screen's steps
-  name both (checked in `DinkPluginConfig.java` on 2026-11-21). "Min Loot
+- **Some settings can stop drops reaching us**, and the token screen's steps
+  name them (checked in `DinkPluginConfig.java` on 2026-11-21, and in
+  `BaseNotifier.java` and `DiscordMessageHandler.java` on 2026-12-29). "Min Loot
   value" is 0 by default; a drop under it is not sent. "Loot Webhook
   Override", when it holds a link, sends loot there *instead of* the primary
-  URLs, so a player who uses it would send us pets but no loot.
+  URLs, and "Pet Webhook Override" does the same for pets. Every box takes
+  several links, one per line, and sends to all of them, so a player who uses
+  an override for Discord adds our link under it. In an empty override our
+  link alone would stop their loot going to the primary URLs.
 
 ## To run
 
