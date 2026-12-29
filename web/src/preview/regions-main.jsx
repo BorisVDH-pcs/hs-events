@@ -11,8 +11,8 @@ import { createRoot } from 'react-dom/client';
 import RegionsGame from '../components/regions/RegionsGame.jsx';
 import RegionsPractice from '../components/regions/RegionsPractice.jsx';
 import Wordmark from '../components/Wordmark.jsx';
-import { REGIONS, fromServer } from '../lib/regions.js';
-import { createPractice } from '../lib/regionsPractice.js';
+import { REGIONS, fromServer, regionAt, squaresOf } from '../lib/regions.js';
+import { boardFrom, createPractice } from '../lib/regionsPractice.js';
 import { xpFixture } from './stub-supabase.js';
 import '../styles.css';
 import '../admin.css';
@@ -78,7 +78,24 @@ function XpTiles() {
   });
 }
 
+// A practice game on an event's board where three tasks count themselves.
+const loadCounting = async () => {
+  const rows = REGIONS.flatMap((r) => squaresOf(r.key).slice(0, 5)).map((position, i) => ({
+    id: `demo-${position}`, position, name: `Task ${i + 1}`, icon: 'antique_lamp', description: null,
+    completion: 'points', required_evidence: 1 + (i % 3), per_set: 1, options: [],
+  }));
+  const karamja = rows.filter((r) => regionAt(r.position) === 'karamja');
+  const counters = [['1M Fishing XP', 'fishing_skill', 'fishing', 1e6], ['3M Fishing XP', 'fishing_skill', 'fishing', 3e6], ['Earn 80 EHB', 'slayer_helmet', 'ehb', 80]]
+    .map(([name, icon, metric, target], i) => {
+      Object.assign(karamja[i], { name, icon, required_evidence: 2 });
+      return { tile_id: karamja[i].id, metric, target };
+    });
+  return boardFrom({ name: 'Demo event', region_threshold: 60, region_passive: 'karamja' }, rows,
+    rows.map(({ position }) => ({ position, worth: 1 })), counters);
+};
+
 function Harness() {
+  const [counting, setCounting] = useState(false);
   const [xp, setXp] = useState(false);
   const [prep, setPrep] = useState(false);
   return (
@@ -87,8 +104,9 @@ function Harness() {
       <div className="tabs">
         <button onClick={() => setPrep((p) => !p)}>{prep ? 'Show running game' : 'Show before start'}</button>
         <button onClick={() => setXp((x) => !x)}>{xp ? 'Back' : 'XP tiles'}</button>
+        <button onClick={() => setCounting((c) => !c)}>{counting ? 'Made-up tasks' : 'Practise XP tiles'}</button>
       </div>
-      {xp ? <XpTiles /> : prep ? <BeforeStart /> : <RegionsPractice teams />}
+      {counting ? <RegionsPractice load={loadCounting} teams /> : xp ? <XpTiles /> : prep ? <BeforeStart /> : <RegionsPractice teams />}
     </main>
   );
 }

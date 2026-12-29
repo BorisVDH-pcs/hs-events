@@ -124,7 +124,8 @@ the site then counts it and completes the tile by itself.
   its player logs out before the end.
 - Where the XP came from cannot be seen. A tile that says how to earn it trusts
   its players.
-- Screenshots still work on these tiles.
+- No screenshots are asked for. Only a player whose own account cannot be read is
+  offered to hand them in.
 
 ### Unlocking a region
 

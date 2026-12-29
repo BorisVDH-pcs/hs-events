@@ -212,6 +212,40 @@ for (let seed = 1; seed <= 40; seed += 1) {
       }
     }
   }
+  // Tiles that count themselves: no screenshots, one shared count, from the region's opening.
+  const at = squaresOf('karamja');
+  const counters = [[at[0], 'fishing', 1e6], [at[1], 'fishing', 3e6], [at[2], 'ehb', 80], [squaresOf('desert')[0], 'fishing', 1e6]]
+    .map(([position, metric, target]) => ({ tile_id: `real-tile-${position}`, metric, target }));
+  const counted = boardFrom({ ...event, region_passive: 'karamja' }, rows, worths, counters);
+  assert.ok(!JSON.stringify(counted).includes('real-'));
+  const xp = createPractice({ stage: 'start', board: counted, random: seeded(11) });
+  const tileAt = (position, g = xp) => viewOf(g).tiles.find((t) => t.position === position);
+  assert.equal(tileAt(at[1]).counter.gained, 0);
+  xp.gainSome(xp.me, tileAt(at[1]).id);
+  const some = tileAt(at[1]).counter.gained;
+  assert.ok(some > 0 && some === tileAt(at[0]).counter.gained && tileAt(at[2]).counter.gained === 0);
+  xp.finishTask(xp.me, tileAt(at[1]).id);
+  assert.deepEqual([at[0], at[1], at[2]].map((p) => tileAt(p).claim_status), ['completed', 'completed', null], 'the largest finishes the smaller');
+  assert.equal(xp.evidenceFor(xp.me).length, 0);
+  xp.pick(xp.me, 'morytania');
+  assert.equal(await xp.serverFor(xp.me).regionsXpUpdateMe(), 1);
+  assert.ok(tileAt(at[2]).counter.gained > 0);
+  assert.throws(() => xp.finishTask(xp.me, `${PRACTICE}tile-${squaresOf('desert')[0]}`), /not opened/);
+  let partway = 0;
+  for (const stage of Object.keys(STAGES)) {
+    for (let seed = 1; seed <= 15; seed += 1) {
+      const g = createPractice({ stage, board: counted, random: seeded(seed * 7919) });
+      for (const t of viewOf(g).tiles.filter((x) => x.counter)) {
+        assert.equal(t.counter.gained >= t.counter.target, t.claim_status === 'completed');
+        if (t.counter.gained > 0 && !t.claim_status) partway += 1;
+      }
+      while (g.finishRegion(g.me));
+      g.playToEnd();
+      assert.equal(awardsView(await g.serverFor(g.me).gameAwards()).heroes.length, 4);
+    }
+  }
+  assert.ok(partway > 10, 'a game that is under way shows progress');
+
   const sim = createPractice({ stage: 'start', board: real, random: seeded(3) });
   while (sim.canOpen(sim.me) || sim.canFinish(sim.me)) if (!sim.mateOpens(sim.me)) sim.mateFinishes(sim.me);
   assert.ok([...viewOf(sim).regions.values()].every((r) => r.points === r.total), 'every kind of tile can be finished');

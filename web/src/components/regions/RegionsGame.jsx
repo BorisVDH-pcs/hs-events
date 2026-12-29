@@ -267,7 +267,7 @@ export default function RegionsGame({
                     onRefresh={onRefresh}
                     onBack={() => setTileId(null)}
                     me={xp?.me}
-                    onUpdateMe={submittable && region.opened ? updateMe : null}
+                    onUpdateMe={submittable && region.opened ? async () => { const n = await updateMe(); onRefresh?.(); return n; } : null}
                   />
                   {tileTools?.(tile)}
                 </>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fromServer } from '../../lib/regions.js';
 import { boardFrom, createPractice } from '../../lib/regionsPractice.js';
-import { adminListTiles, adminTileWorths, supabase } from '../../lib/supabase.js';
+import { adminListTiles, adminTileWorths, adminXpTiles, supabase } from '../../lib/supabase.js';
 import PracticeFrame, { usePractice } from '../practice/PracticeFrame.jsx';
 import RegionsGame from './RegionsGame.jsx';
 
@@ -20,25 +20,30 @@ async function loadBoard() {
   if (error) throw error;
   const game = data.find((g) => g.mode === 'regions' && g.status !== 'finished');
   if (!game) return null;
-  const [rows, worths] = await Promise.all([adminListTiles(game.id), adminTileWorths(game.id)]);
-  return boardFrom(game, rows, worths);
+  const [rows, worths, xp] = await Promise.all([
+    adminListTiles(game.id), adminTileWorths(game.id),
+    // Without it these tiles ask for screenshots, which can be practised just as well.
+    adminXpTiles(game.id).catch(() => null),
+  ]);
+  return boardFrom(game, rows, worths, xp?.tiles);
 }
 
 /**
  * A practice game of Region Bingo: the players' own screen (RegionsGame) on a
  * made-up event (lib/regionsPractice.js) with the tiles of the real one, for
  * an organiser who wants to try things without setting one up. See PracticeFrame.
+ * `load` is where the board comes from; the harness brings its own.
  */
-export default function RegionsPractice(props) {
+export default function RegionsPractice({ load = loadBoard, ...props }) {
   const [loaded, setLoaded] = useState(null);
   useEffect(() => {
     let gone = false;
-    loadBoard().then(
+    load().then(
       (board) => ({ board, note: board ? `Tiles from ${board.name}.` : 'Made-up tasks: no event has a complete board yet.' }),
       () => ({ board: null, note: 'Made-up tasks: the event’s tiles could not be loaded.' }),
     ).then((next) => { if (!gone) setLoaded(next); });
     return () => { gone = true; };
-  }, []);
+  }, [load]);
   return loaded ? <Playing {...props} {...loaded} /> : <p>Loading game…</p>;
 }
 
@@ -92,6 +97,7 @@ function Playing({ board, note, onLeave = null, teams: switchTeams = false }) {
         playing && { icon: 'award', label: 'Finish a whole region', run: () => sim.finishRegion(teamId), off: !sim.canFinish(teamId) },
         playing && { icon: 'done', label: 'A teammate finishes a task', run: () => sim.mateFinishes(teamId), off: !sim.canFinish(teamId) },
         playing && { icon: 'activity', label: 'A teammate hands in a screenshot', run: () => sim.mateHandsIn(teamId), off: !sim.canHandIn(teamId) },
+        playing && sim.counts && { icon: 'activity', label: 'A teammate gains XP', run: () => sim.mateGains(teamId), off: !sim.canGain(teamId) },
         playing && { icon: 'place', label: 'A teammate opens a region', run: () => sim.mateOpens(teamId), off: !sim.canOpen(teamId) },
         playing && (sim.leads(teamId)
           ? { icon: 'standings', label: 'Another team takes the lead', run: () => sim.takeLead(rival) }
@@ -115,7 +121,9 @@ function Playing({ board, note, onLeave = null, teams: switchTeams = false }) {
           actions={actions}
           onRefresh={refresh}
           tileTools={(tile) => (running && tile.claim_status !== 'completed'
-            ? tileTools(() => sim.finishTask(teamId, tile.id), {
+            ? tileTools(() => sim.finishTask(teamId, tile.id), tile.counter ? {
+              gain: { label: tile.counter.metric === 'ehb' ? 'Gain some EHB' : 'Gain some XP', run: () => sim.gainSome(teamId, tile.id) },
+            } : {
               one: sim.needsMore(teamId, sim.tileById.get(tile.id)) ? () => sim.handInOne(teamId, tile.id) : null,
             }) : null)}
           side={side}
