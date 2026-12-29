@@ -35,6 +35,10 @@ export function evidenceEventText(payload = {}, fallbackWho = 'Someone') {
   if (perGroup && payload.option_label) {
     return `${by} submitted ${payload.option_label} for ${tile}${progress ? ` (${progress})` : ''}.`;
   }
+  if (rule === 'value' && payload.worth_gp) {
+    // A test game that counts to the coin (20261229250000).
+    return `${by} submitted a drop worth ${Number(payload.worth_gp).toLocaleString('en-GB')} GP for ${tile}.`;
+  }
   if (rule === 'value') {
     // Every number in a value event is in tenths of a million, including the
     // target — see lib/millions.js.
