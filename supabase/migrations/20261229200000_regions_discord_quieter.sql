@@ -1,15 +1,15 @@
--- Region Bingo: the game's shared Discord channel says less, and names the
--- region a team completed.
+-- Region Bingo: the game's shared Discord channel says nothing of single tiles,
+-- and names the regions teams complete and open.
 --
 -- Until now it got a line for every completed tile and every opened region,
 -- and named no region at all (20261226230000). Agreed 2026-12-29: during play
 -- it only says that a team has enough points in a region to pick its next one,
--- and which region that was. The start, a reset, the winner, announcements and
+-- and that a team opened a region, each with the region's name. The start, a reset, the winner, announcements and
 -- reminders are sent as before.
 --
 -- Only Discord changes. The site's feed keeps its rows, and still tells other
 -- teams nothing of which region: the name is read here from the secret half of
--- the event. The region a team opens next is not told in Discord either.
+-- the event.
 
 -- An empty line means "nothing to say". Null still means "not mine", which
 -- would fall through to discord_line's shared wording.
@@ -19,19 +19,22 @@ language plpgsql stable security definer set search_path = public
 as $$
 declare
   p       jsonb := p_event.payload;
-  v_rname text;
+  v_rname text  := coalesce(
+    p_event.payload ->> 'region_name',
+    (select d.details ->> 'region_name' from region_event_details d where d.event_id = p_event.id),
+    'a region');
 begin
   if p_event.type = 'game_started' then
     return ':world_map: **Region Bingo has begun!** Captains, pick your team''s first region.';
   elsif p_event.type = 'game_reset' then
     return 'Region Bingo has been reset — every region is locked again.';
-  elsif p_event.type in ('region_opened', 'tile_completed') then
+  elsif p_event.type = 'tile_completed' then
     return '';
+  elsif p_event.type = 'region_opened' then
+    return case when (p ->> 'first')::boolean
+      then format(':round_pushpin: **%s** starts in **%s**.', p_team, v_rname)
+      else format(':unlock: **%s** opened **%s**.', p_team, v_rname) end;
   elsif p_event.type = 'region_completed' then
-    v_rname := coalesce(
-      p ->> 'region_name',
-      (select d.details ->> 'region_name' from region_event_details d where d.event_id = p_event.id),
-      'a region');
     return case when coalesce((p ->> 'can_pick')::boolean, true)
       then format(':white_check_mark: **%s** reached %s%% of **%s** and can pick a new region.',
                   p_team, p ->> 'threshold', v_rname)

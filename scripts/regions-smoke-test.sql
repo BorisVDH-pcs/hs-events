@@ -415,30 +415,31 @@ begin
     v_log := v_log || pg_temp.smoke_line(v_step, n = 1 and n2 = 10 and n3 = 0,
                n || ' region_completed, ' || n2 || ' points, ' || n3 || ' pick(s)');
 
-    v_step := 'Discord: nothing for an opened region or a tile, and the completed region by name';
+    v_step := 'Discord: nothing for a tile; opened and completed regions by name';
     select count(*), count(*) filter (where discord_line(e) = '') into n, n2
       from game_events e
-     where e.game_id = g1 and e.team_id = red and e.type in ('region_opened', 'tile_completed');
-    select discord_line(e) into s from game_events e
-     where e.game_id = g1 and e.team_id = red and e.type = 'region_completed';
+     where e.game_id = g1 and e.team_id = red and e.type = 'tile_completed';
+    select string_agg(discord_line(e), ' ') into s from game_events e
+     where e.game_id = g1 and e.team_id = red and e.type in ('region_opened', 'region_completed');
     v_log := v_log || pg_temp.smoke_line(v_step,
-               n = 5 and n2 = n and s ilike '%Red** reached 50% of **Misthalin** and can pick%'
-               and s not ilike '%Kandarin%' and s not ilike '%Smoke secret%',
-               n2 || ' of ' || n || ' silent; ' || s);
+               n = 3 and n2 = n and s ilike '%Red** starts in **Misthalin**.%'
+               and s ilike '%Red** opened **Kandarin**.%'
+               and s ilike '%Red** reached 50% of **Misthalin** and can pick%'
+               and s not ilike '%Smoke secret%',
+               n2 || ' of ' || n || ' tiles silent; ' || s);
 
     -- Rolled back with everything else, so the request never leaves.
-    v_step := 'Discord: only tiles and openings waiting sends no message and leaves none waiting';
+    v_step := 'Discord: only tiles waiting sends no message and leaves none waiting';
     update game_events set relayed_at = now() where game_id = g1;
-    update game_events set relayed_at = null
-     where game_id = g1 and type in ('region_opened', 'tile_completed');
+    update game_events set relayed_at = null where game_id = g1 and type = 'tile_completed';
     perform relay_flush(g1, null, 'https://discord.invalid/smoke', 20, false);
     select count(*) into n from discord_relay_log where game_id = g1;
-    select count(*) into n2 from game_events where game_id = g1 and relayed_at is null
-       and type in ('region_opened', 'tile_completed');
+    select count(*) into n2 from game_events
+     where game_id = g1 and relayed_at is null and type = 'tile_completed';
     v_log := v_log || pg_temp.smoke_line(v_step, n = 0 and n2 = 0,
                n || ' message(s), ' || n2 || ' waiting');
 
-    v_step := 'Discord: a completed region among them is the whole message';
+    v_step := 'Discord: regions among the tiles are sent';
     update game_events set relayed_at = null
      where game_id = g1 and type in ('region_opened', 'tile_completed', 'region_completed');
     perform relay_flush(g1, null, 'https://discord.invalid/smoke', 20, false);

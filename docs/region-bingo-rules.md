@@ -145,10 +145,11 @@ the console. Tile names are never in a public line.
 
 "Time's up! Lumby Lads wins with 42 points." reads the same everywhere.
 
-**Discord's shared channel gets less, and names the completed region**
-**(decided, 2026-12-29)**. During play it only says "Lumby Lads reached 50% of
-Misthalin and can pick a new region." Completed tiles and opened regions are not
-sent. The start, a reset, the winner, announcements and reminders are.
+**Discord's shared channel gets no tiles, but does name regions**
+**(decided, 2026-12-29)**. During play it only says "Lumby Lads starts in
+Misthalin.", "Lumby Lads reached 50% of Misthalin and can pick a new region."
+and "Lumby Lads opened Karamja." Completed tiles are not sent. The start, a
+reset, the winner, announcements and reminders are.
 
 ## 6. For later
 
