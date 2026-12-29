@@ -205,6 +205,16 @@ export function practiceGame({
     return last;
   }
 
+  /** A tile that needs no screenshots is done: by these players, the last of them the one who finished it. */
+  function complete(teamId, tileId, players) {
+    openTile(teamId, tileId, null);
+    const claim = claimOf(teamId, tileId);
+    claim.players.push(...players);
+    Object.assign(claim, { doneAt: nowIso(), order: nextOrder() });
+    marks = marks.filter((m) => m.team !== teamId || m.tile_id !== tileId);
+    return { completed: true, ...onDone(teamId, tileById.get(tileId), claim) };
+  }
+
   /** `count` steps spread over the time between two moments, until the game is over. Answers when it stopped. */
   function play(count, from, to, step) {
     for (let i = 0; i < count && game.status === 'active'; i += 1) {
@@ -290,7 +300,7 @@ export function practiceGame({
     set game(next) { game = next; },
     allEvents: () => events,
     any, mate, you, teamOf, claimOf, isDone, done, nowIso, nowMs, nextId, nextOrder,
-    handInOne, needsMore,
+    handInOne, needsMore, complete,
     push, mustRun, openTile, row, addEvidence, finishTask, play, playOn, end, timeIsUp,
     evidenceFor, eventsFor,
 

@@ -4,7 +4,7 @@ import {
 } from '../../lib/regionWorld.js';
 import { tileState } from '../../lib/bingo.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
-import { counterText } from '../../lib/xpTiles.js';
+import { counterShare, counterText } from '../../lib/xpTiles.js';
 import { REGIONS, pts, regionStatus, tileInitial } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import TileIcon from '../TileIcon.jsx';
@@ -373,7 +373,7 @@ function RegionTiles({ region, activeTile, onTile, onBack }) {
               <li key={t.id} style={{ '--i': i }}>
                 <button
                   type="button"
-                  className={`regions-zoom-tile ${s}${activeTile === t.id ? ' active' : ''}`}
+                  className={`regions-zoom-tile ${s}${t.counter && s !== 'done' ? ' counting' : ''}${activeTile === t.id ? ' active' : ''}`}
                   data-tile={t.id}
                   aria-pressed={activeTile === t.id}
                   onClick={() => onTile?.(t.id)}
@@ -388,6 +388,12 @@ function RegionTiles({ region, activeTile, onTile, onBack }) {
                       ? <span className="regions-zoom-tile-state">{counterText(t.counter)}</span>
                       : s === 'progress' && <span className="regions-zoom-tile-state">{tileProgressText(t)}</span>}
                   </span>
+                  {t.counter && s !== 'done' && (
+                    <span className="regions-zoom-tile-count" aria-hidden="true">
+                      <span className="xp-bar"><i style={{ width: `${counterShare(t.counter) * 100}%` }} /></span>
+                      <b>{Math.floor(counterShare(t.counter) * 100)}%</b>
+                    </span>
+                  )}
                 </button>
               </li>
             );

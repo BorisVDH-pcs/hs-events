@@ -272,7 +272,7 @@ export default function RegionsGame({
                     marks={marks}
                     onMark={toggle}
                     me={xp?.me}
-                    onUpdateMe={submittable && region.opened ? updateMe : null}
+                    onUpdateMe={submittable && region.opened ? async () => { const n = await updateMe(); onRefresh?.(); return n; } : null}
                   />
                   {tileTools?.(tile)}
                 </>

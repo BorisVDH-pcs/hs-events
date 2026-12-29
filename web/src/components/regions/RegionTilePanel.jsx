@@ -8,6 +8,7 @@ import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
 import OnThis from '../OnThis.jsx';
 import XpCounter from './XpCounter.jsx';
+import { myAccountNote } from '../../lib/xpTiles.js';
 import { useNarrow } from '../PhoneSheet.jsx';
 
 /**
@@ -25,7 +26,8 @@ export default function RegionTilePanel({
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
-  // A task that counts itself needs no screenshots, so the uploader waits to be asked for.
+  // A task that counts itself needs no screenshots. Only a player whose own XP
+  // cannot be read is offered the uploader, and has to ask for it.
   const [byHand, setByHand] = useState(false);
   const state = tileState(tile);
   const mine = evidence.filter((e) => tile.claim_id && e.claim_id === tile.claim_id);
@@ -72,9 +74,9 @@ export default function RegionTilePanel({
         </p>
       )}
 
-      {tile.counter && <XpCounter counter={tile.counter} me={me} onUpdateMe={state === 'done' ? null : onUpdateMe} />}
+      {tile.counter && <XpCounter counter={tile.counter} done={state === 'done'} me={me} onUpdateMe={state === 'done' ? null : onUpdateMe} />}
 
-      {showUploader && tile.counter && !byHand && (
+      {showUploader && tile.counter && !byHand && myAccountNote(me)?.tone === 'warn' && (
         <button type="button" className="link" onClick={() => setByHand(true)}>Hand in screenshots instead</button>
       )}
 

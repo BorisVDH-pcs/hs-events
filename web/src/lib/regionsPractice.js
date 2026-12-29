@@ -33,9 +33,11 @@ const MADE_UP = { name: null, threshold: 50, passive: null, tiles: REGIONS.flatM
  *   game     the event
  *   rows     its tiles (admin_list_tiles)
  *   worths   its points (admin_tile_worths)
+ *   counters its tiles that count XP or EHB by themselves (admin_xp_tiles)
  */
-export function boardFrom(game, rows, worths) {
+export function boardFrom(game, rows, worths, counters = []) {
   if (boardProblems(rows).length) return null;
+  const counterOn = new Map(counters.map((c) => [c.tile_id, { metric: c.metric, target: Number(c.target) }]));
   const worthAt = new Map(worths.map((w) => [w.position, w.worth]));
   return {
     name: game.name,
@@ -45,6 +47,7 @@ export function boardFrom(game, rows, worths) {
       position: t.position, name: t.name, icon: t.icon, description: t.description,
       completion: t.completion, required_evidence: t.required_evidence, per_set: t.per_set,
       worth: worthAt.get(t.position), region: regionAt(t.position),
+      ...(counterOn.has(t.id) && { counter: counterOn.get(t.id) }),
       options: t.options.map(({ id: _real, ...o }) => o),
     })),
   };
@@ -65,6 +68,9 @@ export function createPractice({ stage = 'random', board: played = null, random 
   const { threshold: THRESHOLD, passive: PASSIVE, tiles: TILES } = played ?? MADE_UP;
   const MOVES = Math.round(TILES.length * MOVES_PER_TILE);
   const unlocks = new Map(TEAMS.map((t) => [t.id, []]));
+  // XP and EHB, for the tiles that count themselves: { metric, player, amount, at }.
+  const gains = new Map(TEAMS.map((t) => [t.id, []]));
+  const readAt = new Map();
   const core = practiceGame({
     mode: 'regions', game: { region_threshold: THRESHOLD, region_passive: PASSIVE }, teams: TEAMS, tiles: TILES,
     share: STAGES[stage](random), length: LENGTH, random, urlFor,
@@ -72,9 +78,9 @@ export function createPractice({ stage = 'random', board: played = null, random 
       if (!openedBy(teamId, tile.region)) throw new Error('Your team has not opened that region yet');
     },
     onDone: finish,
-    onShift: (back) => { for (const list of unlocks.values()) for (const u of list) u.opened_at = back(u.opened_at); },
+    onShift: (back) => { for (const list of unlocks.values()) for (const u of list) u.opened_at = back(u.opened_at); for (const list of gains.values()) for (const g of list) g.at = back(g.at); },
   });
-  const { any, mate, claimOf, isDone, done, finishTask, row, nowIso } = core;
+  const { any, mate, you, claimOf, isDone, done, row, nowIso } = core;
   const push = (type, teamId, payload) => core.push(type, teamId, { mode: 'regions', ...payload });
 
   const tilesIn = (key) => TILES.filter((t) => t.region === key);
@@ -93,6 +99,49 @@ export function createPractice({ stage = 'random', board: played = null, random 
   // As the server: counted the same with every region open, when none can be spent.
   const paying = (teamId) => REGIONS.filter((r) => complete(teamId, r.key) && !funds(teamId, r.key)).map((r) => r.key);
   const todo = (teamId) => TILES.filter((t) => openedBy(teamId, t.region) && !isDone(teamId, t.id));
+
+  /** xp_counts, for one tile: what the team gained since it opened the region. */
+  function counterOf(teamId, t) {
+    const since = openedBy(teamId, t.region)?.opened_at;
+    const by = new Map();
+    for (const g of since ? gains.get(teamId) : []) {
+      if (g.metric === t.counter.metric && g.at >= since) by.set(g.player, (by.get(g.player) ?? 0) + g.amount);
+    }
+    const players = [...by].map(([name, gained]) => ({ name, gained })).sort((a, b) => b.gained - a.gained);
+    return { ...t.counter, gained: players.reduce((n, p) => n + p.gained, 0), waiting: 0, players };
+  }
+
+  /** Somebody gains XP or EHB. Every tile that has its target now completes itself. */
+  function gain(teamId, metric, amount, player) {
+    core.mustRun('nothing counts any more');
+    gains.get(teamId).push({ metric, player, amount: Math.ceil(amount), at: nowIso() });
+    todo(teamId).filter((t) => t.counter?.metric === metric)
+      .sort((a, b) => a.counter.target - b.counter.target)
+      .forEach((t) => {
+        const c = counterOf(teamId, t);
+        if (c.gained >= t.counter.target) core.complete(teamId, t.id, [...c.players.map((p) => p.name).filter((n) => n !== player), player]);
+      });
+  }
+  /** Part of what a tile asks for. */
+  const gainSome = (teamId, tileId, player = you(teamId)) => {
+    const { metric, target } = core.tileById.get(tileId).counter;
+    gain(teamId, metric, target * (0.05 + random() * 0.1), player);
+  };
+  const counting = (teamId) => todo(teamId).filter((t) => t.counter);
+  function mateGains(teamId) {
+    const some = counting(teamId);
+    if (some.length) gainSome(teamId, any(some).id, mate(teamId));
+  }
+
+  /** All a tile still needs: screenshots, or the XP. */
+  function finishTask(teamId, tileId, by = undefined) {
+    const t = core.tileById.get(tileId);
+    if (!t.counter) return core.finishTask(teamId, tileId, by);
+    // Another tile on the same count may have finished it already.
+    if (isDone(teamId, tileId)) return null;
+    if (!openedBy(teamId, t.region)) throw new Error('Your team has not opened that region yet');
+    return gain(teamId, t.counter.metric, t.counter.target - counterOf(teamId, t).gained, by ?? you(teamId));
+  }
 
   /** regions_pick */
   function pick(teamId, key, asCaptain = true) {
@@ -148,7 +197,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
   }
 
   /** A teammate hands in one of several, for a task in an opened region. */
-  const several = (teamId) => todo(teamId).filter((t) => core.needsMore(teamId, t));
+  const several = (teamId) => todo(teamId).filter((t) => !t.counter && core.needsMore(teamId, t));
   function mateHandsIn(teamId) {
     const some = several(teamId);
     if (some.length) core.handInOne(teamId, any(some).id, mate(teamId));
@@ -160,13 +209,21 @@ export function createPractice({ stage = 'random', board: played = null, random 
   }
   const leads = (teamId) => standings()[0].team_id === teamId && pointsOf(teamId) > 0;
 
-  /** One thing any team would do: spend a pick, or else finish a task. */
-  const move = (teamId) => mateOpens(teamId) || mateFinishes(teamId, false);
+  /** One thing any team would do: spend a pick, or else finish a task. XP comes bit by bit. */
+  function move(teamId) {
+    if (mateOpens(teamId)) return true;
+    const open = todo(teamId);
+    if (!open.length) return false;
+    const t = any(open);
+    if (t.counter) gainSome(teamId, t.id, mate(teamId)); else finishTask(teamId, t.id, mate(teamId));
+    return true;
+  }
 
   /** A move by one of the teams. The first four are the four first picks. */
   function someTeam() {
     const fresh = TEAMS.filter((t) => !picked(t.id));
     if (fresh.length) move(any(fresh).id); else [...TEAMS].sort(() => random() - 0.5).some((t) => move(t.id));
+    if (TILES.some((t) => t.counter)) for (const t of TEAMS) if (random() < 0.15) mateGains(t.id);
   }
 
   /** regions_standings */
@@ -206,7 +263,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
     const all = core.game.status === 'finished';
     const visible = TILES.filter((t) => all || openedBy(teamId, t.region));
     return {
-      tiles: visible.map((t) => row(teamId, t)),
+      tiles: visible.map((t) => (t.counter ? { ...row(teamId, t), counter: counterOf(teamId, t) } : row(teamId, t))),
       regions: {
         threshold: THRESHOLD,
         passive: PASSIVE,
@@ -261,12 +318,29 @@ export function createPractice({ stage = 'random', board: played = null, random 
     teams: TEAMS,
     me: TEAMS[0].id,
     board, standingsFor, eventsFor,
-    pick, finishRegion, mateFinishes, mateOpens, mateHandsIn, takeLead, leads, settle, playToEnd,
+    pick, finishTask, gainSome, mateGains, finishRegion, mateFinishes, mateOpens, mateHandsIn, takeLead, leads, settle, playToEnd,
     canOpen: (teamId) => lockedFor(teamId).length > 0 && (!picked(teamId) || paying(teamId).length > 0),
     canHandIn: (teamId) => several(teamId).length > 0,
+    canGain: (teamId) => counting(teamId).length > 0,
+    counts: TILES.some((t) => t.counter),
     canFinish: (teamId) => todo(teamId).length > 0,
 
     /** lib/gameServer.js, for one team of this game. */
-    serverFor: (teamId) => ({ ...core.serverFor(teamId), regionsReplay: async () => replay(), regionsXp: async () => null, regionsXpUpdateMe: async () => 0 }),
+    serverFor: (teamId) => ({
+      ...core.serverFor(teamId),
+      regionsReplay: async () => replay(),
+      // The counts are on the board already, so that a press shows at once.
+      regionsXp: async () => ({
+        tiles: [],
+        me: [{ rsn: you(teamId), read_at: readAt.get(teamId) ?? new Date(Date.now() - HOUR).toISOString(), problem: null, asking: false }],
+      }),
+      // Reading my XP finds some, or the button would seem to do nothing.
+      regionsXpUpdateMe: async () => {
+        readAt.set(teamId, nowIso());
+        const one = new Map(counting(teamId).map((t) => [t.counter.metric, t.id]));
+        for (const id of one.values()) gainSome(teamId, id);
+        return 1;
+      },
+    }),
   };
 }
