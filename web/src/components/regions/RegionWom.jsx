@@ -12,7 +12,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
  * Region Bingo's team competition on Wise Old Man, for the organiser: have one
  * or not, which bosses and skills get a tab, and what is wrong with it if
  * anything is. The site makes it and keeps it in step
- * (20261229250000_region_wom_competition.sql); there is nothing to run here.
+ * (20261229260000_region_wom_competition.sql); there is nothing to run here.
  */
 export default function RegionWom({ game, confirm, active = true }) {
   const [wom, setWom] = useState(null);

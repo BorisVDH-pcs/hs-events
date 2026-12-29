@@ -1,5 +1,5 @@
 // Region Bingo's team competition on Wise Old Man
-// (20261229250000_region_wom_competition.sql), on the real rules, with Wise Old
+// (20261229260000_region_wom_competition.sql), on the real rules, with Wise Old
 // Man played by a table: region_wom_call records what it is asked and answers
 // with what the test put ready.
 //
