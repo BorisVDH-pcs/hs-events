@@ -113,6 +113,8 @@ export function progress(r) {
  *             points / need / total. `passive` on the one every team has from
  *             the start: its points count, it has no need and earns no pick
  *   passive   that region's key, or null
+ *   wom       { id, metric }: the game's Wise Old Man competition and its first
+ *             tab, or null
  *   tiles     the visible tiles, each with its `worth` and `region`
  */
 export function fromServer({ tiles, regions }) {
@@ -145,6 +147,7 @@ export function fromServer({ tiles, regions }) {
   return {
     threshold: regions?.threshold ?? 50,
     passive: regions?.passive ?? null,
+    wom: regions?.wom ?? null,
     isCaptain: Boolean(regions?.is_captain),
     needsStart: Boolean(regions?.needs_start),
     picks: regions?.picks ?? 0,

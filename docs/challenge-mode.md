@@ -322,6 +322,9 @@ event.
 
 ## Deleting one deletes its competition
 
+(A Region Bingo's team competition goes the same way: `challenge_wom_destroy`
+handles both. See region-bingo-rules.md, "The Wise Old Man competition".)
+
 Only an admin can delete a challenge (`20261224230000`).
 
 **Deleting a challenge here deletes its competition on WOM too**, when this

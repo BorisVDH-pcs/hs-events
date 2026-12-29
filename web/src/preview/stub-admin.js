@@ -1195,6 +1195,23 @@ export const adminSetRegionLoot = (_gameId, region, shared, min) => {
   return wait(null);
 };
 
+// The region bingo's competition: `?wom=linked` and `?wom=lost` show the states after the start.
+const womState = new URLSearchParams(globalThis.location?.search ?? '').get('wom');
+const regionWom = {
+  enabled: true, metrics: ['overall', 'ehb'], competition_id: womState === 'linked' ? 171850 : null, has_code: true,
+  tried: womState === 'lost', stopped: womState === 'lost' ? 'lost' : null, skipped: womState === 'linked' ? ['shy one'] : [],
+  problem: womState === 'lost' ? 'Wise Old Man did not answer. It may have made the competition: look for the game there by name.' : null,
+};
+export const adminRegionWom = () => wait({ ...regionWom });
+export const adminSetRegionWom = (_gameId, enabled, metrics) => {
+  Object.assign(regionWom, { enabled, metrics }, enabled ? {} : { competition_id: null });
+  return wait({ ...regionWom });
+};
+export const adminRegionWomRetry = () => {
+  Object.assign(regionWom, { stopped: null, tried: false, problem: null, skipped: [] });
+  return wait({ ...regionWom });
+};
+
 export const adminXpTiles = (gameId) => {
   const ts = teams.filter((t) => t.game_id === gameId);
   const counting = tilesOf(gameId).filter((t) => t.wom_metric);

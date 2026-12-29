@@ -118,6 +118,20 @@
 }
 
 /* ---- standings ---- */
+.regions-wom {
+  display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+  min-height: 2.75rem; margin: .6rem 0; padding: .6rem .9rem;
+  border-radius: var(--r-md); background: var(--fill-2);
+  color: var(--gold); text-decoration: none;
+}
+.regions-wom > span:first-child { display: grid; line-height: 1.3; }
+.regions-wom b { color: var(--text); font-weight: 600; }
+.regions-wom .muted { font-size: var(--t-footnote); }
+.regions-wom:hover { background: var(--fill); }
+.region-wom-link { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; color: var(--gold); }
+.region-wom .switch-row { margin: .4rem 0 .6rem; }
+.region-wom h3 { margin: 1rem 0 .2rem; }
+.region-wom .metric-picker { margin: .6rem 0 .9rem; }
 .regions-standings .standings-row { cursor: default; }
 .regions-standings .standings-row:hover { background: none; }
 /* The left column is narrow beside the map: let a long team name wrap

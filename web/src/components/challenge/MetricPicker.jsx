@@ -51,10 +51,14 @@ export const MAX_METRICS = 12;
  *
  *   Twelve at most, MAX_METRICS above.
  *
+ * With `mixed` as well (Region Bingo's competition, 2026-12-29) the first rule
+ * goes: there every pick is a tab of its own and nothing is added up. `max`
+ * is then the ceiling.
+ *
  * A group small enough to take whole gets "All N" -- the seven raids, the clue
  * tiers -- because "every raid" is the event people actually describe.
  */
-export default function MetricPicker({ value, multiple = false, disabled, onChange }) {
+export default function MetricPicker({ value, multiple = false, mixed = false, max = MAX_METRICS, disabled, onChange }) {
   const list = multiple ? (value ?? []) : (value ? [value] : []);
   const [group, setGroup] = useState(() => groupOf(list[0]));
   const [query, setQuery] = useState('');
@@ -71,13 +75,13 @@ export default function MetricPicker({ value, multiple = false, disabled, onChan
     ? searchMetrics(query)
     : WOM_METRICS.filter((m) => m.group === group);
 
-  const full = multiple && list.length >= MAX_METRICS;
+  const full = multiple && list.length >= max;
 
   const pick = (m) => {
     setNote('');
     if (!multiple) { onChange(m.value); return; }
     if (list.includes(m.value)) { onChange(list.filter((v) => v !== m.value)); return; }
-    if (list.length && groupOf(list[0]) !== m.group) {
+    if (!mixed && list.length && groupOf(list[0]) !== m.group) {
       setNote(`One group at a time, so that replaced ${metricsLabel(list)}.`);
       onChange([m.value]);
       return;
@@ -88,7 +92,7 @@ export default function MetricPicker({ value, multiple = false, disabled, onChan
 
   // "All N" for the group on screen, when it fits the ceiling.
   const groupAll = WOM_METRICS.filter((m) => m.group === group).map((m) => m.value);
-  const canTakeGroup = multiple && !searching && groupAll.length > 1
+  const canTakeGroup = multiple && !mixed && !searching && groupAll.length > 1
     && groupAll.length <= MAX_METRICS;
   const hasGroup = canTakeGroup && groupAll.every((v) => list.includes(v));
 
@@ -178,16 +182,17 @@ export default function MetricPicker({ value, multiple = false, disabled, onChan
       {multiple && (
         <div className="metric-tally" aria-live="polite">
           {list.length === 0 ? (
-            <span className="muted">Nothing picked yet. Pick one, or several to add together.</span>
+            <span className="muted">{mixed ? 'Nothing picked yet.' : 'Nothing picked yet. Pick one, or several to add together.'}</span>
           ) : (
             <span className="metric-tally-head">
               <span className="metric-tally-what">
-                {list.length === 1 ? 'Counting' : `Counting ${list.length}, added together`}
+                {mixed ? `${list.length} ${list.length === 1 ? 'tab' : 'tabs'}`
+                  : list.length === 1 ? 'Counting' : `Counting ${list.length}, added together`}
               </span>
-              <strong>{metricsLabel(list)}</strong>
+              {!mixed && <strong>{metricsLabel(list)}</strong>}
             </span>
           )}
-          {list.length > 1 && (
+          {(mixed ? list.length > 0 : list.length > 1) && (
             <span className="metric-chips">
               {list.map((v) => {
                 const m = WOM_METRICS.find((x) => x.value === v);
@@ -198,7 +203,7 @@ export default function MetricPicker({ value, multiple = false, disabled, onChan
                     className="metric-chip"
                     disabled={disabled}
                     onClick={() => onChange(list.filter((x) => x !== v))}
-                    aria-label={`Stop counting ${m?.name ?? v}`}
+                    aria-label={`${mixed ? 'Remove' : 'Stop counting'} ${m?.name ?? v}`}
                   >
                     {m?.name ?? v}<span aria-hidden="true">×</span>
                   </button>
@@ -207,7 +212,7 @@ export default function MetricPicker({ value, multiple = false, disabled, onChan
             </span>
           )}
           {note && <span className="metric-note">{note}</span>}
-          {full && <span className="metric-note">{MAX_METRICS} is the most one event can count.</span>}
+          {full && <span className="metric-note">{max} is the most{mixed ? '.' : ' one event can count.'}</span>}
         </div>
       )}
     </div>

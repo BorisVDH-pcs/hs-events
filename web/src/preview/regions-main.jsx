@@ -49,6 +49,7 @@ function XpTiles() {
     tiles: [tile(1, '4M Cooking XP', 'cooking_skill'), tile(2, 'Earn 80 EHB', 'slayer_helmet'), tile(3, 'Any dragon axe', 'dragon_axe')],
     regions: {
       threshold: 50, is_captain: true, needs_start: false, picks: 0, worth: { 1: 2, 2: 3, 3: 1 },
+      wom: { id: 171850, metric: 'ehb' },
       regions: REGIONS.map((r, i) => (i ? { key: r.key, opened: false }
         : { key: r.key, opened: true, opened_at: at, points: 0, need: 3, total: 6, tiles: 3 })),
     },
@@ -56,7 +57,8 @@ function XpTiles() {
   return (
     <RegionsGame
       game={{ ...game, status: 'active' }} teams={teams} myTeamId={me} myRole="captain" view={view}
-      standings={[]} events={[]} evidence={[]} actions={{ openTile: async () => 'c', settle: async () => {} }} onRefresh={() => {}}
+      standings={teams.map((t, i) => ({ team_id: t.id, team_name: t.name, slot: t.slot ?? i + 1, place: i + 1, points: 17 - 5 * i, regions_open: [], picks: 0 }))}
+      events={[]} evidence={[]} actions={{ openTile: async () => 'c', settle: async () => {} }} onRefresh={() => {}}
     />
   );
 }

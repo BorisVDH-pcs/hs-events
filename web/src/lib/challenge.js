@@ -486,6 +486,12 @@ export function womCompetitionUrl(id, page = null) {
   return `https://wiseoldman.net/competitions/${id}${page ? `/${page}` : ''}`;
 }
 
+/** Region Bingo's team competition, on one of its tabs: without one it opens on "Total", which adds XP to kills. */
+export function regionWomUrl(wom) {
+  const url = womCompetitionUrl(wom?.id);
+  return url && wom.metric ? `${url}?metric=${encodeURIComponent(wom.metric)}` : url;
+}
+
 /**
  * What deleting a challenge does on Wise Old Man, from `adminChallengeWom`
  * (without the code). Null when there is nothing there.
