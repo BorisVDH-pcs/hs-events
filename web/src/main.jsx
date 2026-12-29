@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import NewVersion from './components/NewVersion.jsx';
+import NoConnection from './components/NoConnection.jsx';
 import { watchErrors } from './lib/reportError.js';
 import './styles.css';
 import './admin.css';
@@ -25,4 +26,4 @@ createRoot(document.getElementById('root')).render(
 );
 
 // A tree of its own: a page that broke is the one a newer version may mend.
-createRoot(document.getElementById('new-version')).render(<NewVersion />);
+createRoot(document.getElementById('new-version')).render(<><NewVersion /><NoConnection /></>);

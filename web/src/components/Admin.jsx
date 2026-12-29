@@ -334,6 +334,9 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
   const [pointsSeen, setPointsSeen] = useState(() => readTabMemory(POINTS_SEEN_KEY));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // What could not be read, by which read. Apart from `error`, which is what an
+  // action was refused with: this one goes by itself when the read works again.
+  const [unread, setUnread] = useState({});
   const [notice, setNotice] = useState(null);
   // Bumped after a delete that asked WOM to delete a competition, so the
   // WomDeletions card reads its list again at once.
@@ -355,7 +358,7 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
   const jumpEdit = useJumpDraft(isSnakesGame(game) ? game : null, jumps);
 
   const loadGames = useCallback(async () => {
-    const [{ data: g }, { data: t }, { data: p }, { data: m }] = await Promise.all([
+    const answers = await Promise.all([
       supabase.from('games').select('*').order('created_at', { ascending: false }),
       // Creation slot: team one (the first name typed into New game) is always
       // the left board, team two always the right, and a rename never moves
@@ -368,6 +371,11 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
       supabase.from('profiles').select('id, display_name, is_admin').order('display_name'),
       supabase.from('team_members').select('team_id, profile_id, role'),
     ]);
+    // Refused or timed out: what is on screen is better than an empty console.
+    const failed = answers.find((r) => r.error);
+    if (failed) { setUnread((u) => ({ ...u, games: failed.error.message })); return; }
+    setUnread((u) => (u.games ? { ...u, games: null } : u));
+    const [g, t, p, m] = answers.map((r) => r.data);
     // A moderator sees only the modes they run. Hidden rather than greyed
     // out, so the Games list is the list of games they can work on.
     setGames((g ?? []).filter((x) => isAdmin || modes.includes(x.mode)));
@@ -421,8 +429,9 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
     if (!id) { setTiles([]); return; }
     try {
       setTiles((await adminListTiles(id)) ?? []);
+      setUnread((u) => (u.detail ? { ...u, detail: null } : u));
     } catch (err) {
-      setError(err.message);
+      setUnread((u) => ({ ...u, detail: err.message }));
     }
   }, []);
 
@@ -437,7 +446,8 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
    */
   const loadChallenge = useCallback(async (id, mode) => {
     if (!id || mode !== 'challenge') {
-      setChallengeEntries([]); setChallengeLadder([]); setChallengeWom(null); return;
+      setChallengeEntries([]); setChallengeLadder([]); setChallengeWom(null);
+      setUnread((u) => (u.challenge ? { ...u, challenge: null } : u)); return;
     }
     try {
       // Without the reveal flag, so the verification code is not in this
@@ -450,8 +460,9 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
       setChallengeEntries(entries ?? []);
       setChallengeLadder(rows ?? []);
       setChallengeWom(wom ?? null);
+      setUnread((u) => (u.challenge ? { ...u, challenge: null } : u));
     } catch (err) {
-      setError(err.message);
+      setUnread((u) => ({ ...u, challenge: err.message }));
     }
   }, []);
 
@@ -505,8 +516,9 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
       setTiles(t ?? []);
       setShipCells(ships ?? []);
       setWebhooks(hooks ?? []);
+      setUnread((u) => (u.detail ? { ...u, detail: null } : u));
     } catch (err) {
-      setError(err.message);
+      setUnread((u) => ({ ...u, detail: err.message }));
     }
   }, []);
 
@@ -1236,6 +1248,8 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
     );
   };
 
+  const unreadNow = Object.values(unread).find(Boolean);
+
   return (
     <div className="admin-split">
       <AdminNav
@@ -1262,6 +1276,9 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
         <p className="error" ref={errorRef} role="alert">
           <span aria-hidden="true">✗ </span>{error}
         </p>
+      )}
+      {!error && unreadNow && (
+        <p className="error" role="alert"><span aria-hidden="true">✗ </span>{unreadNow}</p>
       )}
       {notice && (
         <p className="muted notice" role="status">
