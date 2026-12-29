@@ -52,12 +52,10 @@ const CHANNEL_NOTES = {
     general: 'The start, each figure a player submits or an organiser corrects, and the winner.',
     team: null,
   },
-  // Which regions a team opened, and what is in them, is secret from the other
-  // teams, and this channel is read by all of them, so no line names a region
-  // or a tile.
+  // All teams read this channel, so it never names a tile. Regions are named
+  // here, though the site itself keeps them secret from the other teams.
   regions: {
-    general: 'When a team opens or completes a region, every completed tile by its points, and the winner. '
-      + 'Never which region or tile.',
+    general: 'The start, each region a team opens or completes, and the winner. Never tiles.',
     team: 'Only that team’s own evidence.',
   },
 };
