@@ -58,18 +58,6 @@ export function usePractice(create) {
   return { sim, teamId, setTeamId, version, refresh, start, running };
 }
 
-/** Applause in a practice game: a teammate joins in a moment later. For `cheers` of a game's screen. */
-export function useCheers({ sim, teamId, version, refresh }) {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const list = useMemo(() => sim.cheersFor(teamId), [sim, teamId, version]);
-  const send = useCallback((tileId, emoji) => {
-    sim.cheer(teamId, tileId, emoji);
-    refresh();
-    setTimeout(() => { sim.cheer(teamId, tileId, emoji, sim.mate(teamId)); refresh(); }, 1100);
-  }, [sim, teamId, refresh]);
-  return useMemo(() => ({ list, send }), [list, send]);
-}
-
 /**
  * What goes around every practice game: the bar that says nothing is saved, and
  * the controls that make things happen. Those are a card in the game's right

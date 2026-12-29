@@ -143,7 +143,7 @@ assert.equal(timed.game.status, 'finished');
 for (const t of viewOf(other).tiles) assert.ok(existsSync(new URL(`../public/icons/${t.icon}.png`, import.meta.url)), t.icon);
 assert.equal(new Set(viewOf(other).tiles.map((t) => t.region)).size, REGIONS.length);
 
-// ---- taking the lead, one screenshot of several, and applause ----
+// ---- taking the lead, and one screenshot of several ----
 for (let seed = 1; seed <= 40; seed += 1) {
   for (const stage of ['halfway', 'late']) {
     const sim = createPractice({ stage, random: seeded(seed) });

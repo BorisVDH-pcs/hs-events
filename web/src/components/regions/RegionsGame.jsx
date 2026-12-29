@@ -19,7 +19,6 @@ import RegionTilePanel from './RegionTilePanel.jsx';
 import RegionStandings from './RegionStandings.jsx';
 import LootBeams from '../fun/LootBeam.jsx';
 import FinalHour, { useFinalHour } from '../fun/FinalHour.jsx';
-import FloatingCheers from '../fun/Cheers.jsx';
 import { LeadBanner, useLead } from '../fun/Lead.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
 import { ordinal } from '../../lib/history.js';
@@ -45,11 +44,10 @@ import { usePlayerView } from '../../lib/playerView.js';
  *
  * `tileTools` lets a practice game (RegionsPractice) put its "Finish this task"
  * button under the tile panel, and `side` its controls under it in the right
- * column. A real game passes neither. `cheers` is applause for finished tasks
- * (fun/Cheers.jsx), where there is any.
+ * column. A real game passes neither.
  */
 export default function RegionsGame({
-  game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools, side = null, cheers = null,
+  game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools, side = null,
 }) {
   const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);
@@ -202,10 +200,9 @@ export default function RegionsGame({
 
   return (
     <>
-      {moment && <RegionMoment key={moment.id} moment={moment} cheers={cheers} onDone={nextMoment} onLook={look} />}
+      {moment && <RegionMoment key={moment.id} moment={moment} onDone={nextMoment} onLook={look} />}
       {lead && !moment && <LeadBanner name={lead} onDone={leadDone} />}
       <LootBeams tiles={view.tiles} scope={scope} live={isActive && Boolean(myTeamId)} />
-      <FloatingCheers cheers={cheers} />
       <FinalHour on={finalHour} endsAt={game.ends_at} />
       {/* The banner names the winner, so it waits for the replay to get there. */}
       {result && !replay.holding && <p className="banner">{result}</p>}
@@ -267,7 +264,6 @@ export default function RegionsGame({
                     onBack={() => setTileId(null)}
                     marks={marks}
                     onMark={toggle}
-                    cheers={cheers}
                   />
                   {tileTools?.(tile)}
                 </>

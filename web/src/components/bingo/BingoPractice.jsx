@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { createPractice } from '../../lib/bingoPractice.js';
-import PracticeFrame, { useCheers, usePractice } from '../practice/PracticeFrame.jsx';
+import PracticeFrame, { usePractice } from '../practice/PracticeFrame.jsx';
 import BingoGame from './BingoGame.jsx';
 
 const COUNTDOWN_MS = 11_500;
@@ -20,8 +20,6 @@ export default function BingoPractice({ onLeave = null, teams: switchTeams = fal
     evidence: sim.evidenceFor(teamId),
   }), [sim, teamId, version]);
 
-  const cheers = useCheers(practice);
-  const last = shown.events.find((e) => e.type === 'tile_completed' && e.team_id === teamId)?.payload.tile_id;
   const rival = sim.teams.find((t) => t.id !== teamId).id;
 
   return (
@@ -35,7 +33,6 @@ export default function BingoPractice({ onLeave = null, teams: switchTeams = fal
         sim.leads(teamId)
           ? { icon: 'standings', label: 'Another team takes the lead', run: () => sim.takeLead(rival, sim.mate(rival)) }
           : { icon: 'standings', label: 'Your team takes the lead', run: () => sim.takeLead(teamId, sim.mate(teamId)) },
-        { icon: 'clan', label: 'Teammates cheer your last tile', run: () => { for (const e of ['🔥', '👏']) sim.cheer(teamId, last, e, sim.mate(teamId)); }, off: !last },
         { icon: 'history', label: 'The final hour begins', run: () => sim.endIn(FINAL_MS) },
         { icon: 'award', label: 'Finish your whole card', run: () => sim.finishCard(teamId) },
         { icon: 'done', label: 'A teammate finishes a tile', run: () => sim.mateFinishes(teamId) },
@@ -60,7 +57,6 @@ export default function BingoPractice({ onLeave = null, teams: switchTeams = fal
               one: sim.needsMore(teamId, sim.tileById.get(tile.id)) ? () => sim.handInOne(teamId, tile.id) : null,
             }) : null)}
           side={side}
-          cheers={cheers}
         />
       )}
     </PracticeFrame>

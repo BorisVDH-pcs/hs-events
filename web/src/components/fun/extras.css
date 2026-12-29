@@ -1,6 +1,6 @@
 /* ============================================================
    Smaller moments in the games: the loot beam, taking the lead, under
-   attack, the final hour, cheers and the winner's fireworks (components/fun)
+   attack, the final hour and the winner's fireworks (components/fun)
    ============================================================ */
 
 /* ---- loot beam (LootBeam). --x, --y, --w: the tile (spot.jsx) ---- */
@@ -86,20 +86,6 @@
 .last-count strong { font: 800 min(62vw, 24rem)/1 "Palatino Linotype", Palatino, Georgia, serif; color: #fff; -webkit-text-stroke: 3px #e8382b; text-shadow: 0 0 60px #ff4a2e, 0 10px 40px #000; animation: last-count 1s both; }
 @keyframes last-count { 0% { opacity: 0; transform: scale(1.9); } 18% { opacity: .95; transform: none; } 65% { opacity: .85; } 100% { opacity: 0; transform: scale(.72); } }
 
-/* ---- cheers (Cheers) ---- */
-.cheer-row { display: flex; gap: .5rem; }
-button.cheer { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--fill-2); color: var(--text); font-size: 1.15rem; line-height: 1; pointer-events: auto; }
-button.cheer b { font-size: .9rem; font-variant-numeric: tabular-nums; }
-button.cheer.on { border-color: var(--gold); background: rgba(242, 193, 78, .16); }
-button.cheer:active { transform: scale(1.25); }
-.moment .cheer-row { justify-content: center; margin-top: .9rem; }
-.moment.slip .cheer-row { justify-content: start; margin-top: .5rem; }
-.cheer-float { position: fixed; left: var(--x); top: var(--y); z-index: 4200; pointer-events: none; }
-.cheer-float span { position: absolute; left: -.6em; bottom: 0; font-size: calc(1.9rem * var(--s)); opacity: 0; animation: cheer-up 2s cubic-bezier(.2, .6, .5, 1) var(--t) both; }
-@keyframes cheer-up { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: 1; transform: translate(calc(var(--dx) * .3), -1.5rem) scale(1.2); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -13rem) rotate(14deg); } }
-.cheer-float em { position: absolute; bottom: .3rem; left: 0; translate: -50% 0; padding: .1rem .6rem; border-radius: var(--r-pill); background: rgba(10, 11, 15, .9); color: var(--text); font-size: .8rem; font-style: normal; font-weight: 600; white-space: nowrap; animation: cheer-name 2.2s both; }
-@keyframes cheer-name { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 1; } }
-
 /* ---- the winner (Fireworks) ---- */
 .fireworks, .fireworks:hover { position: fixed; inset: 0; z-index: 4500; display: grid; place-items: center; width: 100%; padding: 1rem; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 50%, rgba(5, 6, 12, .62), rgba(5, 6, 12, .9)); filter: none; animation: fireworks 6.5s both; }
 @keyframes fireworks { 0%, 100% { opacity: 0; } 6%, 92% { opacity: 1; } }
@@ -109,7 +95,7 @@ button.cheer:active { transform: scale(1.25); }
 .fireworks-words span { font: 600 1.35rem var(--body); color: #ffe9b8; text-shadow: 0 1px 8px #000; }
 
 @media (prefers-reduced-motion: reduce) {
-  .loot-beam :is(.shaft, .core, .pool, i), .attack-edge, .cheer-float span, .lead-banner .shine { display: none; }
+  .loot-beam :is(.shaft, .core, .pool, i), .attack-edge, .lead-banner .shine { display: none; }
   .loot-beam, .loot-count, .loot-count .roll b, .lead-banner > div, .attacked .board, .cell.struck::after, .final-hour .bingo-timer, .last-count strong, .fireworks, .fireworks-words { animation: none; }
   .loot-count .roll b:first-child { display: none; }
 }

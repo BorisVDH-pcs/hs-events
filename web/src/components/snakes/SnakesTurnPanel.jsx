@@ -8,7 +8,6 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
-import { CheerButtons } from '../fun/Cheers.jsx';
 import Dice from './Dice.jsx';
 import { TOUCH } from '../../lib/touch.js';
 
@@ -41,7 +40,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  * read off the feed. The server refuses a second trade either way; this only
  * stops the panel offering one.
  */
-export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh, tileTools, onMine, rollRef, moving = false, throwing = false, cheers = null }) {
+export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh, tileTools, onMine, rollRef, moving = false, throwing = false }) {
   const { snakesOpenTile, snakesRoll, snakesSpendRollback } = useGameServer();
   const uploaderRef = useRef(null);
   const petRef = useRef(null);
@@ -180,7 +179,6 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
             />
           )}
 
-          {tile.claim_status === 'completed' && <CheerButtons cheers={cheers} tileId={tile.id} />}
           {tileTools?.(tile)}
 
           {mine.length > 0 && hiddenFor !== tile.position && (

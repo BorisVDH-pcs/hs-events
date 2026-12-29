@@ -78,7 +78,6 @@ export function practiceGame({
   let events = [];
   let evidence = [];
   let marks = [];
-  let cheers = [];
   const listeners = new Set();
 
   const any = (list) => list[Math.floor(random() * list.length)];
@@ -197,12 +196,6 @@ export function practiceGame({
     return !isDone(teamId, t.id) && rule !== 'value' && need - have > 1;
   }
 
-  /** Applause for a tile a team finished. */
-  function cheer(teamId, tileId, emoji, by = you(teamId)) {
-    if (cheers.some((c) => c.teamId === teamId && c.tileId === tileId && c.emoji === emoji && c.name === by)) return;
-    cheers = [...cheers, { id: nextId('cheer'), teamId, tileId, emoji, name: by }];
-  }
-
   /** Every screenshot a tile still needs, sent in one go. Answers what the last one did. */
   function finishTask(teamId, tileId, by = undefined) {
     const t = tileById.get(tileId);
@@ -297,8 +290,7 @@ export function practiceGame({
     set game(next) { game = next; },
     allEvents: () => events,
     any, mate, you, teamOf, claimOf, isDone, done, nowIso, nowMs, nextId, nextOrder,
-    handInOne, needsMore, cheer,
-    cheersFor: (teamId) => cheers.filter((c) => c.teamId === teamId).map((c) => ({ ...c, mine: c.name === you(teamId) })),
+    handInOne, needsMore,
     push, mustRun, openTile, row, addEvidence, finishTask, play, playOn, end, timeIsUp,
     evidenceFor, eventsFor,
 

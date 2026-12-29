@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { fromServer } from '../../lib/regions.js';
 import { createPractice } from '../../lib/regionsPractice.js';
-import PracticeFrame, { useCheers, usePractice } from '../practice/PracticeFrame.jsx';
+import PracticeFrame, { usePractice } from '../practice/PracticeFrame.jsx';
 import RegionsGame from './RegionsGame.jsx';
 
 const COUNTDOWN_MS = 11_500;
@@ -38,8 +38,6 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
   const { needsStart } = shown.view;
   const picking = running && needsStart;
   const playing = running && !needsStart;
-  const cheers = useCheers(practice);
-  const last = shown.events.find((e) => e.type === 'tile_completed' && e.team_id === teamId)?.payload.tile_id;
   const rival = sim.teams.find((t) => t.id !== teamId).id;
 
   return (
@@ -63,7 +61,6 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
         playing && { icon: 'award', label: 'Finish a whole region', run: () => sim.finishRegion(teamId), off: !sim.canFinish(teamId) },
         playing && { icon: 'done', label: 'A teammate finishes a task', run: () => sim.mateFinishes(teamId), off: !sim.canFinish(teamId) },
         playing && { icon: 'activity', label: 'A teammate hands in a screenshot', run: () => sim.mateHandsIn(teamId), off: !sim.canHandIn(teamId) },
-        playing && { icon: 'clan', label: 'Teammates cheer your last task', run: () => { for (const e of ['🔥', '👏']) sim.cheer(teamId, last, e, sim.mate(teamId)); }, off: !last },
         playing && { icon: 'place', label: 'A teammate opens a region', run: () => sim.mateOpens(teamId), off: !sim.canOpen(teamId) },
         playing && (sim.leads(teamId)
           ? { icon: 'standings', label: 'Another team takes the lead', run: () => sim.takeLead(rival) }
@@ -91,7 +88,6 @@ export default function RegionsPractice({ onLeave = null, teams: switchTeams = f
               one: sim.needsMore(teamId, sim.tileById.get(tile.id)) ? () => sim.handInOne(teamId, tile.id) : null,
             }) : null)}
           side={side}
-          cheers={cheers}
         />
       )}
     </PracticeFrame>

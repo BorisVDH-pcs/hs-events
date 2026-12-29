@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { doneTiles, tileMoment } from '../../lib/tileMoments.js';
 import TileIcon from '../TileIcon.jsx';
 import { Burst, useLeaving } from './moment.jsx';
-import { CheerButtons } from './Cheers.jsx';
 import { playTune } from '../../lib/tunes.js';
 import './tile.css';
 
@@ -50,10 +49,9 @@ export function useTileMoment({ tiles, scope, live, mine = null, dress }) {
  *   lead     what the team can do now, in large letters
  *   action   { label, run }: the button under that. A big card with one waits for an answer.
  *   onLook   a slip's button to what it is about
- *   cheers   see CheerButtons: on a teammate's
  *   ms       how long it stays
  */
-export default function TileMoment({ moment, cheers = null, onDone }) {
+export default function TileMoment({ moment, onDone }) {
   const { big, tile, more = 0, worth, bar, fuse, note, lead, action, onLook, ms } = moment;
   const stays = Boolean(big && action);
   const close = useLeaving(onDone, stays ? null : ms ?? (big ? BIG_MS : SLIP_MS), big);
@@ -92,7 +90,6 @@ export default function TileMoment({ moment, cheers = null, onDone }) {
             {stays && <button type="button" className="ghost" onClick={close}>Later</button>}
           </div>
         )}
-        {!big && <CheerButtons cheers={cheers} tileId={tile.id} />}
         {!big && onLook && <button type="button" className="moment-look" onClick={go(onLook)}>Look</button>}
       </div>
     </div>,

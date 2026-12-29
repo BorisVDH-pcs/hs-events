@@ -11,7 +11,6 @@ import BingoStandings from './BingoStandings.jsx';
 import BingoTilePanel from './BingoTilePanel.jsx';
 import BingoReplay, { useBingoReplay } from './BingoReplay.jsx';
 import TileMoment, { useTileMoment } from '../fun/TileMoments.jsx';
-import FloatingCheers from '../fun/Cheers.jsx';
 import LootBeams from '../fun/LootBeam.jsx';
 import FinalHour, { useFinalHour } from '../fun/FinalHour.jsx';
 import { LeadBanner, useLead } from '../fun/Lead.jsx';
@@ -37,10 +36,9 @@ import { usePlayerView } from '../../lib/playerView.js';
  *
  * `tileTools` and `side` are a practice game's: its buttons under the tile, and
  * its controls at the bottom of the right column. A real game passes neither.
- * `cheers` is applause for finished tiles (fun/Cheers.jsx), where there is any.
  */
 export default function BingoGame({
-  game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh, tileTools, side = null, cheers = null,
+  game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh, tileTools, side = null,
 }) {
   const { settleBingo } = useGameServer();
   const { showBoard } = usePlayerView();
@@ -131,10 +129,9 @@ export default function BingoGame({
 
   return (
     <>
-      {moment && <TileMoment key={moment.id} moment={moment} cheers={cheers} onDone={momentDone} />}
+      {moment && <TileMoment key={moment.id} moment={moment} onDone={momentDone} />}
       {lead && !moment?.big && <LeadBanner name={lead} onDone={leadDone} />}
       <LootBeams tiles={tiles} scope={`${game.id}:${myTeamId}`} live={isActive && !viewTeamId} />
-      <FloatingCheers cheers={cheers} />
       <FinalHour on={finalHour} endsAt={game.ends_at} />
       {replay.frames.length > 0 && (
         <BingoReplay key={game.id} replay={replay} game={game} teams={teams} tiles={tiles} myTeamId={myTeamId} podium={podium} winner={teams.find((t) => t.id === game.winner_team_id)} />
@@ -205,7 +202,6 @@ export default function BingoGame({
                     readOnly={Boolean(viewTeamId)}
                     evidence={evidence}
                     onRefresh={onRefresh}
-                    cheers={cheers}
                     marks={marks}
                     onMark={toggle}
                     onClose={() => setSelectedId(null)}

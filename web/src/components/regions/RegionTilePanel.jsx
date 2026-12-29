@@ -6,7 +6,6 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
-import { CheerButtons } from '../fun/Cheers.jsx';
 import OnThis from '../OnThis.jsx';
 import { useNarrow } from '../PhoneSheet.jsx';
 
@@ -21,7 +20,7 @@ import { useNarrow } from '../PhoneSheet.jsx';
  */
 export default function RegionTilePanel({
   tile, regionName, gameId, teamId, submittable, closedReason, evidence, onOpen, onRefresh, onBack,
-  marks, onMark, cheers = null,
+  marks, onMark,
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
@@ -69,8 +68,6 @@ export default function RegionTilePanel({
           {tile.claimed_by_name ? <> — opened by <strong>{tile.claimed_by_name}</strong></> : null}.
         </p>
       )}
-
-      {state === 'done' && <CheerButtons cheers={cheers} tileId={tile.id} />}
 
       {showUploader && (
         <EvidenceUploader

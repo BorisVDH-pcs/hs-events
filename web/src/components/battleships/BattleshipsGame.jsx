@@ -19,7 +19,6 @@ import TeamNameEditor from '../TeamNameEditor.jsx';
 import { usePlayerView } from '../../lib/playerView.js';
 import { useConfirm } from '../ConfirmDialog.jsx';
 import Sinkings from '../fun/Sinkings.jsx';
-import FloatingCheers, { CheerButtons } from '../fun/Cheers.jsx';
 import LootBeams from '../fun/LootBeam.jsx';
 import UnderAttack, { useAttack } from '../fun/UnderAttack.jsx';
 import { myWrecks } from '../../lib/sinkings.js';
@@ -40,7 +39,6 @@ import { SHOT_LEAD_MS } from '../../lib/fireEffect.js';
  *               a locked-in tile, and its controls at the top of the right column. A real
  *               game passes neither.
  *
- *   cheers      applause for finished tiles (fun/Cheers.jsx), where there is any
  *   loaded      { id, tile, mine } the tile that is about to fire, told before
  *               the cannon goes off (SHOT_LEAD_MS), and `onLoadedSeen` puts it away
  *
@@ -50,7 +48,7 @@ import { SHOT_LEAD_MS } from '../../lib/fireEffect.js';
 export default function BattleshipsGame({
   game, teams, myTeamId, myRole, tiles, myShipCells, myFleet, enemyShots, events, evidence, onRefresh,
   muted = false, moments = true, theirs = false, boardTab, onBoardTab, tileTools, side = null,
-  loaded = null, onLoadedSeen, cheers = null,
+  loaded = null, onLoadedSeen,
 }) {
   const { claimTile, spendPetJar } = useGameServer();
   const { showBoard } = usePlayerView();
@@ -204,7 +202,7 @@ export default function BattleshipsGame({
     <>
       {shell && (
         <TileMoment
-          key={loaded.id} cheers={cheers} onDone={() => onLoadedSeen?.()}
+          key={loaded.id} onDone={() => onLoadedSeen?.()}
           moment={{
             big: loaded.mine, tile: { ...shell, name: shell.name ?? 'A tile' }, worth: target, fuse: SHOT_LEAD_MS, ms: loaded.mine ? SHOT_LEAD_MS : undefined,
             note: `Firing at ${target}`, onLook: () => { onBoardTab('enemy'); showBoard(); },
@@ -215,7 +213,6 @@ export default function BattleshipsGame({
         <UnderAttack key={hit.id} hit={hit} onFleet={boardTab === 'fleet'} onLook={() => { onBoardTab('fleet'); showBoard(); }} />
       )}
       <LootBeams tiles={tiles} scope={scope} live={isActive} />
-      <FloatingCheers cheers={cheers} />
       {notice && <p className="error">{notice}</p>}
 
       {isFinished && !holding && <p className="banner">{winner?.name} wins.</p>}
@@ -345,7 +342,6 @@ export default function BattleshipsGame({
                   wreck={wreck?.side === 'enemy' ? wreck : null}
                 />
                 <BoardLegend view="enemy" />
-                {openTile?.claim_status === 'fired' && <CheerButtons cheers={cheers} tileId={openTile.id} />}
                 {openTile && (
                   <EvidencePanel
                     title={openTile.name}

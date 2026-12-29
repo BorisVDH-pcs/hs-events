@@ -11,7 +11,6 @@ import TileInfo from '../TileInfo.jsx';
 import SnakesBoard from './SnakesBoard.jsx';
 import SnakesReplay, { useSnakesReplay } from './SnakesReplay.jsx';
 import { RIDE_MS } from './JumpRide.jsx';
-import FloatingCheers, { CheerButtons } from '../fun/Cheers.jsx';
 import LootBeams from '../fun/LootBeam.jsx';
 import { LeadBanner, useLead } from '../fun/Lead.jsx';
 import { playTune } from '../../lib/tunes.js';
@@ -39,10 +38,9 @@ const SLIDE_MS = 700;
  *
  * `tileTools` and `side` are a practice game's: its buttons under the current
  * tile, and its controls in the right column. A real game passes neither.
- * `cheers` is applause for finished tiles (fun/Cheers.jsx), where there is any.
  */
 export default function SnakesGame({
-  game, teams, myTeamId, myRole, tiles, standings, jumps, events, evidence, onRefresh, tileTools, side = null, cheers = null,
+  game, teams, myTeamId, myRole, tiles, standings, jumps, events, evidence, onRefresh, tileTools, side = null,
 }) {
   const { showBoard } = usePlayerView();
   const [selected, setSelected] = useState(null);  // a tile number pressed on the board
@@ -150,10 +148,9 @@ export default function SnakesGame({
 
   return (
     <>
-      {moment && <TileMoment key={moment.id} moment={moment} cheers={cheers} onDone={momentDone} />}
+      {moment && <TileMoment key={moment.id} moment={moment} onDone={momentDone} />}
       {lead && !moment?.big && !moving && <LeadBanner name={lead} onDone={leadDone} />}
       <LootBeams tiles={tiles} scope={`${game.id}:${myTeamId}`} live={game.status === 'active' && !moving} />
-      <FloatingCheers cheers={cheers} />
       {result && !replay.holding && <p className="banner">{result}</p>}
       {replay.frames.length > 0 && (
         <SnakesReplay
@@ -210,7 +207,6 @@ export default function SnakesGame({
                 rollRef={roll}
                 moving={moving}
                 throwing={Boolean(dice)}
-                cheers={cheers}
               />
             </div>
             {browsing && (

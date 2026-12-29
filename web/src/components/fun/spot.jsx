@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 
 /** Where a tile is on screen now: in the sheet that is open over the board, else on the board. */
-function spotOf(tileId, near) {
-  const at = near && document.querySelector(near);
-  if (at) return at;
+function spotOf(tileId) {
   const inSheet = document.querySelector('.phone-sheet .slot-art');
   if (inSheet) return inSheet;
   const cells = document.querySelectorAll(`[data-tile="${CSS.escape(String(tileId))}"]`);
@@ -13,14 +11,14 @@ function spotOf(tileId, near) {
 /**
  * Keeps an element on a tile, also while the page scrolls under it: its left,
  * top and size are the tile's, as --x, --y and --w. It is hidden when the tile is
- * not on screen. `near` is a selector for something to be on instead, if it is there.
+ * not on screen.
  */
-export function useSpot(tileId, near = null) {
+export function useSpot(tileId) {
   const box = useRef(null);
   useLayoutEffect(() => {
     let raf = 0;
     const go = () => {
-      const r = spotOf(tileId, near)?.getBoundingClientRect();
+      const r = spotOf(tileId)?.getBoundingClientRect();
       const on = r && r.bottom > 0 && r.top < window.innerHeight;
       box.current.style.visibility = on ? '' : 'hidden';
       if (on) {
@@ -32,6 +30,6 @@ export function useSpot(tileId, near = null) {
     };
     go();
     return () => cancelAnimationFrame(raf);
-  }, [tileId, near]);
+  }, [tileId]);
   return box;
 }

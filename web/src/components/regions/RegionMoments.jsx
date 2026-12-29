@@ -5,7 +5,6 @@ import { pts, tileInitial } from '../../lib/regions.js';
 import TileIcon from '../TileIcon.jsx';
 import { CROWN_BOX, CrownArt } from './RegionCrown.jsx';
 import { Burst, useLeaving } from '../fun/moment.jsx';
-import { CheerButtons } from '../fun/Cheers.jsx';
 import { playTune } from '../../lib/tunes.js';
 import './moments.css';
 
@@ -56,9 +55,8 @@ export function useMoments({ view, scope, live, dress }) {
  *          player is busy with, and leaves by itself.
  *
  *   onLook  goes to what it is about: the map to pick on, the new region, or a teammate's task
- *   cheers  see CheerButtons: on a teammate's
  */
-export default function RegionMoment({ moment, onDone, onLook, cheers = null }) {
+export default function RegionMoment({ moment, onDone, onLook }) {
   const { kind, region, big, line } = moment;
   const stays = big && line;
   const close = useLeaving(onDone, stays ? null : big ? CARD_MS : kind === 'crown' ? CROWN_MS : SLIP_MS, big);
@@ -131,7 +129,6 @@ export default function RegionMoment({ moment, onDone, onLook, cheers = null }) 
             {stays && <button type="button" className="ghost" onClick={close}>Later</button>}
           </div>
         )}
-        {!big && <CheerButtons cheers={cheers} tileId={tile.id} />}
         {!big && !line && <button type="button" className="moment-look" onClick={look}>Look</button>}
       </div>
     </div>,
