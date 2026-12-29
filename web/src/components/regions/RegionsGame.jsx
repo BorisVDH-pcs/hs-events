@@ -19,6 +19,7 @@ import RegionOverview from './RegionOverview.jsx';
 import RegionPanel from './RegionPanel.jsx';
 import RegionTilePanel from './RegionTilePanel.jsx';
 import RegionStandings from './RegionStandings.jsx';
+import TeamGains from './TeamGains.jsx';
 import LootBeams from '../fun/LootBeam.jsx';
 import FinalHour, { useFinalHour } from '../fun/FinalHour.jsx';
 import { LeadBanner, useLead } from '../fun/Lead.jsx';
@@ -51,7 +52,9 @@ import { usePlayerView } from '../../lib/playerView.js';
 export default function RegionsGame({
   game, teams, myTeamId, myRole, view: board, standings, events, evidence, actions, onRefresh, tileTools, side = null,
 }) {
-  const { showBoard } = usePlayerView();
+  const page = usePlayerView();
+  const [tab, setTab] = useState('map');
+  const showBoard = () => { setTab('map'); page.showBoard(); };
   const { xp, updateTeam } = useXpTiles(
     game.id, Boolean(myTeamId) && ['active', 'finished'].includes(game.status), game.status === 'active', events?.[0]?.id ?? null,
   );
@@ -138,6 +141,7 @@ export default function RegionsGame({
   const replay = useReplay({ game, refreshKey: events?.[0]?.id ?? null });
 
   const select = (key) => {
+    setTab('map');
     setTileId(null);
     setSelected((s) => (s === key ? null : key));
   };
@@ -194,6 +198,7 @@ export default function RegionsGame({
     );
   }
 
+  const onMap = tab === 'map' || !view.gains;
   const result = resultText(game, teams, standings);
   const step = nextStep(view, game, myTeamId);
   const submittable = canSubmit(game, myTeamId, now);
@@ -238,17 +243,23 @@ export default function RegionsGame({
 
           <div className="board-col" id="regions-map-section">
             <div className="tabs board-tabs territory-tabs">
-              <button className="on" aria-current="true">
+              <button className={onMap ? 'on' : ''} aria-current={onMap ? 'true' : undefined} onClick={() => setTab('map')}>
                 World map{myTeam ? ` · ${myRow?.points ?? 0} pts` : ''}
                 {myRow?.points > 0 && <span className="narrow-only"> · {ordinal(myRow.place)}</span>}
               </button>
+              {view.gains && (
+                <button className={onMap ? '' : 'on'} aria-current={onMap ? undefined : 'true'} onClick={() => setTab('gains')}>
+                  XP and EHB
+                </button>
+              )}
               {isActive && <RegionsTimer endsAt={game.ends_at} />}
             </div>
-            {step && (
+            {!onMap && <TeamGains gains={view.gains} teams={teams} myTeamId={myTeamId} wom={view.wom} finished={finished} />}
+            {onMap && step && (
               <p className={`regions-next${pickable.size ? ' lit' : ''}`} role="status">{step}</p>
             )}
-            {map}
-            {!focus && <RegionsLegend pickable={isActive && pickable.size > 0} dots={finished} />}
+            {onMap && map}
+            {onMap && !focus && <RegionsLegend pickable={isActive && pickable.size > 0} dots={finished} />}
           </div>
 
           <div className="side-col" id="regions-side-section">
