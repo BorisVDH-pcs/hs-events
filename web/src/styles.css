@@ -6531,6 +6531,20 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   color: var(--text);
 }
 
+/* Under the countdown: who is in on the left, the date on the right. */
+.home-lead-when.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
+  width: 100%;
+  max-width: 26rem; /* as wide as the countdown above it */
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--t-footnote);
+  color: var(--label-2);
+}
+
 /* The waiting screen's own clock, at card size. Same markup, same classes --
    a second countdown written out here is a second one to keep in step. */
 .home-countdown {
@@ -6811,7 +6825,7 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   .home-lead { padding: var(--s-5); }
   .home-lead-name { font-size: var(--t-title2); }
   .home-art.lead { width: 4rem; height: 4rem; }
-  .home-countdown { max-width: none; }
+  .home-countdown, .home-lead-when.quiet { max-width: none; }
   .home-countdown .countdown-value { font-size: var(--t-title3); }
   .home-countdown .countdown-label { font-size: .55rem; letter-spacing: .07em; }
   .home-lead-cta { width: 100%; justify-content: center; }
