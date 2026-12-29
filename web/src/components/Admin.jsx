@@ -1108,7 +1108,6 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
 
   const runningFirst = (a, b) => (b.status === 'active') - (a.status === 'active');
   const currentGames = games.filter((g) => g.status !== 'finished').sort(runningFirst);
-  const practiceModes = PRACTICE_MODES.filter((m) => isAdmin || modes.includes(m));
   const finishedGames = games.filter((g) => g.status === 'finished');
   const runningCount = games.filter((g) => g.status === 'active').length;
 
@@ -1324,12 +1323,12 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
         )}
       </section>
 
-      {onPractice && practiceModes.length > 0 && (
+      {onPractice && (
         <section className="card practice-card">
           <h2>Practise a game</h2>
           <p className="muted">Try everything in a made-up game. Only you see it, and nothing is saved.</p>
           <ul>
-            {practiceModes.map((m) => (
+            {PRACTICE_MODES.map((m) => (
               <li key={m}>
                 <button type="button" onClick={() => onPractice(m)}>
                   <img src={`${import.meta.env.BASE_URL}practice/${m}.webp`} alt="" loading="lazy" />

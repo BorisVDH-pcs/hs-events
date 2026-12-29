@@ -26,5 +26,5 @@ export function refusePracticeRequest(url, body) {
   if (/practice(::|%3A%3A)/i.test(url) || (typeof body === 'string' && body.includes(PRACTICE))) throw refusal();
 }
 
-/** The games that have one, for the console. */
+/** The games that have one, for the console: every moderator gets all of them, whichever games they run. */
 export const PRACTICE_MODES = ['regions', 'bingo', 'battleships', 'snakes'];
