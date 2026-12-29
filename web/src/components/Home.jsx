@@ -229,9 +229,10 @@ export default function Home({
   );
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-});
+// In English like every other word on the page, not in the phone's language.
+const DAY_FORMAT = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dateWords = (at) => `${DAY_FORMAT.format(at).replace(',', '')}, ${TIME_FORMAT.format(at)}`;
 
 /**
  * The event to do something about, at the size of the decision it is.
@@ -263,7 +264,7 @@ function LeadCard({ game, onPick, due = false }) {
     ['seconds', remaining.seconds, 'Seconds'],
   ];
 
-  const when = whenLine(game);
+  const when = whenParts(game, counting);
 
   return (
     <button
@@ -305,7 +306,13 @@ function LeadCard({ game, onPick, due = false }) {
       )}
 
       <span className="home-lead-cta">{ctaWords(game)}</span>
-      {when && <span className="home-lead-when">{when}</span>}
+      {/* Under a running countdown this is small print: quiet, one fact at each
+          end, so the clock stays the thing that is read. */}
+      {when.length > 0 && (
+        <span className={`home-lead-when${counting ? ' quiet' : ''}`}>
+          {counting ? when.map((part) => <span key={part}>{part}</span>) : sentence(when)}
+        </span>
+      )}
     </button>
   );
 }
@@ -319,7 +326,7 @@ function LeadCard({ game, onPick, due = false }) {
 function GameCard({ game, onPick, due = false }) {
   const status = cardStatus(game);
   const score = game.mode === 'challenge' ? metricLabel(game.metrics ?? game.metric) : null;
-  const when = whenLine(game);
+  const when = sentence(whenParts(game));
 
   return (
     <button
@@ -421,12 +428,19 @@ function rankedOn(game) {
  * Both times are nullable and plenty of events never get one, so this is
  * routinely half a line or none at all -- which is why every caller checks
  * before drawing a row for it.
+ *
+ * `counting` is the lead card with its big countdown showing: the clock
+ * part is then the date alone instead of the time left a second time.
  */
-function whenLine(game) {
+function whenParts(game, counting = false) {
   const parts = [];
   if (game.signups > 0) parts.push(`${game.signups} signed up`);
-  const clock = clockLine(game, (at) => DATE_FORMAT.format(at));
+  const clock = clockLine(game, dateWords, Date.now(), counting);
   if (clock) parts.push(clock);
+  return parts;
+}
+
+function sentence(parts) {
   const line = parts.join(' · ');
   return line.charAt(0).toUpperCase() + line.slice(1);
 }

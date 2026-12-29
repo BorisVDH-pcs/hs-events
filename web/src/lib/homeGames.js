@@ -191,7 +191,7 @@ export function timeLeft(iso, now = Date.now()) {
  * the next. When it started is no use to anybody, so a running event with no
  * end time says nothing. `date` writes a Date the way the page does.
  */
-export function clockLine(game, date, now = Date.now()) {
+export function clockLine(game, date, now = Date.now(), counting = false) {
   if (game?.status === 'finished') return null;
   if (game?.status === 'active') {
     const left = timeLeft(game.endsAt, now);
@@ -203,5 +203,8 @@ export function clockLine(game, date, now = Date.now()) {
   const at = game?.startsAt ? Date.parse(game.startsAt) : NaN;
   if (Number.isNaN(at)) return null;
   const left = timeLeft(game.startsAt, now);
-  return left ? `starts in ${left} · ${date(new Date(at))}` : 'starting soon';
+  if (!left) return 'starting soon';
+  // The lead card counts down in big numbers right above this line, so there
+  // it is only the date.
+  return counting ? date(new Date(at)) : `starts in ${left} · ${date(new Date(at))}`;
 }
