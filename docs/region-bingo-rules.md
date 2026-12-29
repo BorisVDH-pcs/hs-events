@@ -136,15 +136,19 @@ is over** **(decided, 2026-12-26)**: on the map, in the standings and in the
 feed. Its points and picks stay public. Organisers see every team's regions on
 the console. Tile names are never in a public line.
 
-| Your own team reads | Everyone else, and Discord |
+| Your own team reads | Everyone else |
 |---|---|
 | Lumby Lads starts in Misthalin. | Lumby Lads picked a first region. |
 | Lumby Lads completed a tile in Misthalin (+5) — 10 points. | Lumby Lads completed a tile (+5) — 10 points. |
 | Lumby Lads reached 50% of Misthalin and can pick a new region. | Lumby Lads reached 50% of a region and can pick a new one. |
 | Lumby Lads opened Karamja. | Lumby Lads opened a new region. |
 
-Discord's shared channel is read by every team, so it always uses the second
-wording. "Time's up! Lumby Lads wins with 42 points." reads the same everywhere.
+"Time's up! Lumby Lads wins with 42 points." reads the same everywhere.
+
+**Discord's shared channel gets less, and names the completed region**
+**(decided, 2026-12-29)**. During play it only says "Lumby Lads reached 50% of
+Misthalin and can pick a new region." Completed tiles and opened regions are not
+sent. The start, a reset, the winner, announcements and reminders are.
 
 ## 6. For later
 
