@@ -1,5 +1,5 @@
 // Region Bingo's team competition on Wise Old Man
-// (20261229260000_region_wom_competition.sql), on the real rules, with Wise Old
+// (20261229260000_region_wom_competition.sql, 20261229270000_region_wom_gains.sql), on the real rules, with Wise Old
 // Man played by a table: region_wom_call records what it is asked and answers
 // with what the test put ready.
 //
@@ -19,23 +19,28 @@ const q = async (sql, params = []) => (await db.query(sql, params)).rows;
 await db.exec(`
   create table wom_asked (n serial, method text, path text, body jsonb);
   create table wom_answers (n serial, status int, body jsonb);
+  create table wom_page (status int, body jsonb);   -- what a GET of the competition says
   create or replace function region_wom_call(p_method text, p_path text, p_body jsonb, out status int, out body jsonb)
   language plpgsql security definer set search_path = public as $$
   declare a wom_answers%rowtype;
   begin
     insert into wom_asked (method, path, body) values (p_method, p_path, p_body);
-    delete from wom_answers where n = (select min(n) from wom_answers) returning * into a;
-    if found then status := a.status; body := a.body;
+    delete from wom_answers where p_method <> 'GET' and n = (select min(n) from wom_answers) returning * into a;
+    if p_method = 'GET' then
+      select g.status, g.body into status, body from wom_page g;
+    elsif found then status := a.status; body := a.body;
     elsif p_path = '/competitions' then
       status := 201; body := jsonb_build_object('verificationCode', '111-222-333', 'competition', jsonb_build_object('id', 777));
     else status := 200; body := '{}'; end if;
   end $$;`);
 const answer = (status, body) => q('insert into wom_answers (status, body) values ($1, $2)', [status, body && J(body)]);
+let reads = [];
 const minute = async () => {
   await q('select region_wom_clock()');
   const r = await q('select method, path, body from wom_asked order by n');
   await q('delete from wom_asked');
-  return r;
+  reads = r.filter((x) => x.method === 'GET');
+  return r.filter((x) => x.method !== 'GET');
 };
 const newGame = async (name, ends = "now() + interval '7 days'") => {
   const g = (await site(ids.org, `select admin_new_game($1, 'regions', array['Red','Blue'], 3::smallint, ${ends}) id`, [name]))[0].id;
@@ -95,6 +100,37 @@ await q('update teams set name = $2 where id = $1', [team.Red, 'BLUE']);
 a = await minute();
 ok('two teams of one name are told apart', new Set(a[0].body.teams.map((t) => t.name.toLowerCase())).size === 2, a[0]?.body.teams);
 
+// ---------------------------------------------------------------- XP and EHB per team
+await q('update teams set name = $2 where id = $1', [team.Red, 'Red']);
+await set(g, true, ['vorkath', 'ehb', 'overall']); await minute();
+const gains = async (who) => (await site(who, 'select board_for_me($1) x', [g]))[0].x.regions?.gains;
+const due = () => q(`update region_wom set made_at = now() - interval '1 hour', gains_at = now() - interval '11 minutes'`);
+const page = async (status, body) => { await q('delete from wom_page'); await q('insert into wom_page values ($1, $2)', [status, body && J(body)]); };
+const player = (username, xp, ehb, boss = 0) => ({
+  teamName: 'whatever', updatedAt: '2026-12-29T21:00:00.000Z', player: { username },
+  deltas: [['total', xp + boss], ['overall', xp], ['ehb', ehb], ['vorkath', boss]].map(([metric, gained]) => ({ metric, values: { gained, start: 1, end: 1 } })),
+});
+await page(200, { id: 777, participations: [player('red main', 1000, 1.5, 40), player('mate alt', 200, 0), player('mate iron', 30, 2.255), player('blue main', 4, 0), player('stranger', 9e6, 99)] });
+await q(`update region_wom set made_at = now(), gains_at = null`); await minute();
+ok('not read before Wise Old Man has', reads.length === 0 && (await gains(ids.red)) == null, reads);
+await due(); await minute();
+const now = await gains(ids.red);
+const of = (x, t) => x.teams.find((r) => r.team_id === t);
+ok('one request reads the competition', reads.length === 1 && reads[0].path === '/competitions/777' && reads[0].body === null, reads);
+ok('added up by the teams of now, strangers left out', of(now, team.Red).overall === 1000 && of(now, team.Red).ehb === 1.5
+  && of(now, team.Blue).overall === 234 && Math.abs(of(now, team.Blue).ehb - 2.26) < 0.01, now);
+ok('total XP and EHB only, never the boss', now.metrics.join() === 'overall,ehb' && !/vorkath|40/.test(J(now.teams.map(({ team_id, ...r }) => r))), now);
+ok('the other team and somebody without a team see the same', J(await gains(ids.blue)) === J(now) && J(await gains(ids.out)) === J(now));
+await minute();
+ok('not read again the next minute', reads.length === 0);
+for (const [status, body] of [[null, null], [502, null], [200, { oops: 1 }], [200, { participations: 'x' }]]) {
+  await page(status, body); await due(); await minute();
+  ok(`the numbers stay after ${status} ${J(body)}`, reads.length === 1 && J(await gains(ids.red)) === J(now), await gains(ids.red));
+}
+await set(g, true, ['vorkath']); await minute(); await due(); await minute();
+ok('neither tab over there: not read', reads.length === 0);
+await page(200, { participations: [player('red main', 5, 0)] });
+
 // ---------------------------------------------------------------- refusals
 await q(`insert into profile_accounts (profile_id, rsn, is_primary) values ($1, 'Shy One', false), ($1, 'Bold One', false)`, [ids.red]);
 await answer(403, { code: 'OPTED_OUT_PARTICIPANTS_FOUND', message: 'x', data: ['Shy One'] });
@@ -132,12 +168,17 @@ a = await minute();
 ok('ended early, it ends early there', a.length === 1 && a[0].method === 'PUT' && Date.parse(a[0].body.endsAt) <= Date.now() && !a[0].body.teams, a);
 ok('and is then left alone', (await minute()).length === 0);
 ok('the link stays', (await link(g, ids.red))?.id === 777);
+await q(`update region_wom set metrics = array['overall'], gains_at = now() - interval '11 minutes'`); await minute();
+ok('read once more after the end', reads.length === 1 && of(await gains(ids.red), team.Red).overall === 5, await gains(ids.red));
+await q(`update games set ended_at = now() - interval '3 hours' where id = $1`, [g]);
+await q(`update region_wom set gains_at = now() - interval '1 hour'`); await minute();
+ok('and not for ever', reads.length === 0);
 
 // ---------------------------------------------------------------- reset, delete, off
 await site(ids.org, 'select admin_reset_game($1, true)', [g]);
 let d = await deletes();
 ok('a reset deletes it, with the code', d.length === 1 && d[0].url.endsWith('/competitions/777') && d[0].body.verificationCode === '111-222-333', d);
-ok('and the link goes', (await link(g, ids.red)) == null);
+ok('and the link goes, and the numbers', (await link(g, ids.red)) == null && (await gains(ids.red)) == null);
 await site(ids.org, `select admin_set_end_time($1, now() + interval '5 days')`, [g]);
 await site(ids.org, 'select start_game($1)', [g]);
 ok('the next start makes a new one', (await minute())[0]?.path === '/competitions');

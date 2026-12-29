@@ -31,7 +31,7 @@ export default function TeamGains({ gains, metric, teams, myTeamId }) {
           </li>
         ))}
       </ol>
-      <p className="muted regions-gains-note">Gained since the start{read && `, read ${read}`}. Scores no points.</p>
+      <p className="muted regions-gains-note">Gained since the start{read && `, updated ${read}`}. Scores no points.</p>
     </>
   );
 }

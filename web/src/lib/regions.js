@@ -116,7 +116,7 @@ export function progress(r) {
  *   wom       { id, metric }: the game's Wise Old Man competition and its first
  *             tab, or null
  *   gains     what every team gained since the start (lib/teamGains.js), or
- *             null: the server does not send it yet
+ *             null until it has been read
  *   tiles     the visible tiles, each with its `worth` and `region`
  */
 export function fromServer({ tiles, regions }) {

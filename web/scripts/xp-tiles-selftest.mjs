@@ -2,6 +2,7 @@
 // that its list of what can be counted is the database's.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gainedText, gainsTable, readAgo } from '../src/lib/teamGains.js';
 import { WOM_COUNTERS, amountText, counterText, guessCounter, myAccountNote, teamReadNote, readAmount, withCounters, fromTenths, lootTarget } from '../src/lib/xpTiles.js';
 
 const sql = readFileSync(new URL('../../supabase/migrations/20261229220000_region_xp_tiles.sql', import.meta.url), 'utf8');
@@ -65,5 +66,16 @@ const gpTile = (id, target, done) => ({ id, evidence_points: 0, claim_status: do
 assert.equal(lootTarget([gpTile('a', 1e6, true), gpTile('b', 5e6), gpTile('c', 9e6), { id: 'x', counter: { metric: 'ehb', target: 1e9 } }, { id: 'y' }]).id, 'c');
 assert.equal(lootTarget([gpTile('a', 1e6, true)]), null);
 assert.equal(withCounters(view, { tiles: [{ tile_id: 't', metric: 'gp', gained: 21e6 }] }).tiles[0].evidence_points, 210);
+
+// XP and EHB per team in the standings.
+const three = [{ id: 'a', name: 'A', slot: 1 }, { id: 'b', name: 'B', slot: 2 }, { id: 'c', name: 'C', slot: 3 }];
+const table = gainsTable({ teams: [{ team_id: 'a', ehb: 0 }, { team_id: 'b', ehb: 8 }, { team_id: 'c', ehb: '4' }] }, 'ehb', three);
+assert.deepEqual(table.map((r) => [r.id, r.place, r.share]), [['b', 1, 1], ['c', 2, 0.5], ['a', null, 0]]);
+assert.deepEqual(gainsTable({ teams: [{ team_id: 'a', ehb: 3 }, { team_id: 'c', ehb: 3 }] }, 'ehb', three).map((r) => r.place), [1, 1, null]);
+assert.equal(gainedText('overall', 48_299_999), '48.2M');
+assert.equal(gainedText('overall', 1_239_999), '1.23M');
+assert.equal(gainedText('ehb', 246.39), '246.3');
+assert.equal(readAgo(null), null);
+assert.equal(readAgo('2026-01-01T00:00:00Z', Date.parse('2026-01-01T03:10:00Z')), '3 h ago');
 
 console.log('xp tiles: all checks passed');

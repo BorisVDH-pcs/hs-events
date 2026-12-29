@@ -141,6 +141,9 @@ uses it. The link is under the standings; the organiser's page is Set up → Wis
   unless changed). Players can look up any other there with "Preview another metric".
 - Teams, team names, tabs and the end time are compared every minute and sent when
   they changed. Ending the game early ends it too.
+- **XP and EHB per team** are tabs in the standings, next to the points, for everyone. They come
+  from this competition, read every ten minutes, and score nothing. Only total XP and EHB: a
+  boss or a single skill would give away what the tasks are.
 - A name that Wise Old Man refuses, such as a player who opted out there, is left out and
   shown to the organiser.
 - A reset, deleting the game or switching it off deletes the competition.
