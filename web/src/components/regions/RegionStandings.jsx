@@ -1,8 +1,11 @@
+import { useMemo, useState } from 'react';
 import { regionByKey } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import { useGlide } from '../fun/Lead.jsx';
 import './regions.css';
 import { SectionTitle } from '../Icon.jsx';
+import { gainsTitle } from '../../lib/teamGains.js';
+import TeamGains from './TeamGains.jsx';
 
 /**
  * Every team, most points first; a tie goes to whoever got there first --
@@ -16,15 +19,29 @@ import { SectionTitle } from '../Icon.jsx';
  *
  *   rows      regions_standings rows
  *   onFind    optional: press a region chip to look at it on the map
+ *   gains     optional: what each team gained (TeamGains), a tab per number
  */
-export default function RegionStandings({ rows, myTeamId, onFind, title = 'Standings' }) {
+export default function RegionStandings({ rows, myTeamId, onFind, title = 'Standings', gains = null }) {
+  const [metric, setMetric] = useState(null);
+  const teams = useMemo(() => rows.map((r) => ({ id: r.team_id, name: r.team_name, slot: r.slot })), [rows]);
   const list = useGlide(rows.map((r) => r.team_id));
   const top = Math.max(1, ...rows.map((r) => r.points ?? 0));
   return (
     <section className="bingo-standings stats-panel regions-standings" aria-labelledby="regions-standings-title">
       <h2 id="regions-standings-title"><SectionTitle icon="standings">{title}</SectionTitle></h2>
+      {gains && rows.length > 0 && (
+        <div className="tabs regions-standings-tabs" role="group" aria-label="Rank the teams by">
+          {[null, ...gains.metrics].map((m) => (
+            <button key={m ?? 'points'} type="button" className={m === metric ? 'on' : ''} aria-pressed={m === metric} onClick={() => setMetric(m)}>
+              {m ? gainsTitle(m) : 'Points'}
+            </button>
+          ))}
+        </div>
+      )}
       {rows.length === 0 ? (
         <p className="muted">No teams yet.</p>
+      ) : gains && metric ? (
+        <TeamGains gains={gains} metric={metric} teams={teams} myTeamId={myTeamId} />
       ) : (
         <ol ref={list}>
           {rows.map((s) => {

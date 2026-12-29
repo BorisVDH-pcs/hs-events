@@ -1,29 +1,31 @@
-// The "XP and EHB" tab of a Region Bingo: what every team gained since the start.
+// What every team of a Region Bingo gained since the start: the XP and EHB tabs
+// of the standings (components/regions/TeamGains.jsx).
 
-const TITLES = { overall: 'Total XP', ehb: 'EHB' };
+import { amountText } from './xpTiles.js';
+
+const TITLES = { overall: 'XP', ehb: 'EHB' };
+export const gainsTitle = (metric) => TITLES[metric] ?? metric;
 
 /**
- * One table per number, each with every team, the most first. Equal numbers
- * share a place; a team with nothing yet has none. `share` is of the top team.
+ * Every team by one number, the most first. Equal numbers share a place; a team
+ * with nothing yet has none. `share` is of the top team.
  */
-export function gainsTables(gains, teams) {
+export function gainsTable(gains, metric, teams) {
   const byTeam = new Map((gains?.teams ?? []).map((t) => [t.team_id, t]));
-  return (gains?.metrics ?? []).map((metric) => {
-    const rows = teams
-      .map((t) => ({ id: t.id, name: t.name, slot: t.slot, gained: Math.max(0, Number(byTeam.get(t.id)?.[metric]) || 0) }))
-      .sort((a, b) => b.gained - a.gained || (a.slot ?? 0) - (b.slot ?? 0));
-    const top = rows[0]?.gained ?? 0;
-    return {
-      metric,
-      title: TITLES[metric] ?? metric,
-      rows: rows.map((r) => ({
-        ...r,
-        place: r.gained > 0 ? 1 + rows.filter((o) => o.gained > r.gained).length : null,
-        share: top > 0 ? r.gained / top : 0,
-      })),
-    };
-  });
+  const rows = teams
+    .map((t) => ({ ...t, gained: Math.max(0, Number(byTeam.get(t.id)?.[metric]) || 0) }))
+    .sort((a, b) => b.gained - a.gained || (a.slot ?? 0) - (b.slot ?? 0));
+  const top = rows[0]?.gained ?? 0;
+  return rows.map((r) => ({
+    ...r,
+    place: r.gained > 0 ? 1 + rows.filter((o) => o.gained > r.gained).length : null,
+    share: top > 0 ? r.gained / top : 0,
+  }));
 }
+
+/** As on a tile, but "61.9M" from ten million up: the column is narrow. */
+export const gainedText = (metric, n) => (metric !== 'ehb' && n >= 1e7
+  ? `${Math.floor(n / 1e5) / 10}M` : amountText(metric, n));
 
 /** "just now", "12 min ago", "3 h ago"; null without a time. */
 export function readAgo(at, now = Date.now()) {
