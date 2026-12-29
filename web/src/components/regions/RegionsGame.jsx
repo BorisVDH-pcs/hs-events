@@ -225,7 +225,7 @@ export default function RegionsGame({
         <div className="board-layout territory-layout regions-layout">
           <div className={`feed-col${replay.holding ? ' held' : ''}`}>
             <div id="regions-standings-section">
-              <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => { select(key); showBoard(); }} />
+              <RegionStandings rows={standings} gains={view.gains} myTeamId={myTeamId} onFind={(key) => { select(key); showBoard(); }} />
               {view.wom && (
                 <a className="regions-wom" href={regionWomUrl(view.wom)} target="_blank" rel="noreferrer noopener">
                   <span><b>Boss kills and XP</b><span className="muted">Every team, on Wise Old Man</span></span>

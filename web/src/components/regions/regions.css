@@ -128,6 +128,13 @@
 .regions-wom b { color: var(--text); font-weight: 600; }
 .regions-wom .muted { font-size: var(--t-footnote); }
 .regions-wom:hover { background: var(--fill); }
+.regions-standings:has(.regions-standings-tabs) h2 { margin-bottom: 0; }
+.tabs.regions-standings-tabs { gap: .2rem; margin: 0; flex-wrap: nowrap; }
+.regions-standings-tabs button { flex: 1; min-height: 2.25rem; padding: .3rem .4rem; font-size: .875rem; white-space: nowrap; }
+.regions-gains .standings-row { column-gap: .4rem; padding-inline: .2rem; }
+.regions-gains .team { display: flex; align-items: baseline; }
+.regions-gains .regions-team-swatch { flex: none; }
+.regions-gains-note { margin: .5rem 0 0; font-size: var(--t-footnote); }
 .region-wom-link { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; color: var(--gold); }
 .region-wom .switch-row { margin: .4rem 0 .6rem; }
 .region-wom h3 { margin: 1rem 0 .2rem; }
