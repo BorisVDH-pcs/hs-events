@@ -6,6 +6,34 @@ import {
   MAX_TOKENS, MAX_TOKEN_LABEL, tokenLabelClean, tokenLabelError, tokenMadeText, tokenUsedText,
 } from '../lib/pluginTokens.js';
 
+/** What to set in Dink. In the box with a new link, and below the form otherwise. */
+function DinkSteps() {
+  return (
+    <ol className="token-once-steps">
+      <li>
+        In Dink&apos;s settings, paste your link into
+        {' '}<strong>Primary Webhook URLs</strong>, on a new line.
+      </li>
+      {/* From Dink's own code (BaseNotifier): an override that holds
+          anything replaces the primary list for that kind of drop, and
+          every box takes one link per line. */}
+      <li>
+        Look at <strong>Loot Webhook Override</strong> and <strong>Pet Webhook
+        Override</strong>. If there is already a link in one, add yours there too, on a
+        new line under it. If it is empty, leave it empty.
+      </li>
+      <li>
+        Turn on <strong>Enable loot</strong> and <strong>Enable pets</strong>,
+        with <strong>Send Image</strong> on for both.
+      </li>
+      {/* DinkPluginConfig: a drop under the minimum is never sent. */}
+      <li>
+        Keep <strong>Min Loot value</strong> at 0.
+      </li>
+    </ol>
+  );
+}
+
 /**
  * Plugin tokens, at the foot of My Account.
  *
@@ -118,28 +146,7 @@ export default function PluginTokens({ hidden = false, onAvailable }) {
             />
             <button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
           </div>
-          <ol className="token-once-steps">
-            <li>
-              In Dink&apos;s settings, paste the link into
-              {' '}<strong>Primary Webhook URLs</strong>, on a new line.
-            </li>
-            {/* From Dink's own code (BaseNotifier): an override that holds
-                anything replaces the primary list for that kind of drop, and
-                every box takes one link per line. */}
-            <li>
-              Look at <strong>Loot Webhook Override</strong> and <strong>Pet Webhook
-              Override</strong>. If there is already a link in one, add yours there too, on a
-              new line under it. If it is empty, leave it empty.
-            </li>
-            <li>
-              Turn on <strong>Enable loot</strong> and <strong>Enable pets</strong>,
-              with <strong>Send Image</strong> on for both.
-            </li>
-            {/* DinkPluginConfig: a drop under the minimum is never sent. */}
-            <li>
-              Keep <strong>Min Loot value</strong> at 0.
-            </li>
-          </ol>
+          <DinkSteps />
           <p className="muted">
             Drops count for tiles your team has opened, on your own RuneScape names, not on
             Leagues worlds. Lost the link? Revoke it and make a new one.
@@ -219,6 +226,20 @@ export default function PluginTokens({ hidden = false, onAvailable }) {
         <p className="muted">
           {MAX_TOKENS} tokens is the limit. Revoke one to make another.
         </p>
+      )}
+
+      {/* Always here, for a link made earlier too. While a new link is on
+          screen they sit in its box instead, so they never show twice. */}
+      {!fresh && (
+        <div className="dink-steps">
+          <h3>Setting up Dink</h3>
+          <DinkSteps />
+          {tokens.length > 0 && (
+            <p className="muted">
+              Made your link earlier? Copy it from the box in Dink where you pasted it.
+            </p>
+          )}
+        </div>
       )}
     </section>
   );

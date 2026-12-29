@@ -98,6 +98,9 @@ assert.match(section, /<strong>Loot Webhook Override<\/strong> and <strong>Pet W
   'and name both overrides');
 assert.match(section, /add yours there too, on a\s+new line/, 'a link already in an override gets ours under it');
 assert.match(section, /If it is empty, leave it empty/, 'and an empty one stays empty');
+// The steps are there with a new link and without one, never twice.
+assert.equal(section.match(/<DinkSteps \/>/g).length, 2);
+assert.match(section, /\{!fresh && \(\s*<div className="dink-steps">/, 'the steps stay on the tab when no new link is shown');
 // Shown once: the token is never written anywhere the browser keeps.
 assert.doesNotMatch(section, /localStorage|sessionStorage|indexedDB/, 'the link is never stored in the browser');
 

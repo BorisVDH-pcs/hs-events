@@ -644,6 +644,8 @@ Boris agreed to a sketch of it.
   Override" already holds a link, add it there too on a new line, and leave
   an empty one empty; turn on "Enable loot" and "Enable pets" with "Send
   Image" on; keep "Min Loot value" at 0 (see "Dink, as it really is").
+- **The steps in Dink stay on the tab**, under the form, for players who
+  made their link earlier. A new link shows them in its own box instead.
 - **The list** shows each live token's name, when it was made and when Dink
   last used it, or "never used", which is the clue that a link went into the
   wrong box. Never the token.
