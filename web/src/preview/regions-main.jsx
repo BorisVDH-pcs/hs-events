@@ -13,6 +13,7 @@ import RegionsPractice from '../components/regions/RegionsPractice.jsx';
 import Wordmark from '../components/Wordmark.jsx';
 import { REGIONS, fromServer } from '../lib/regions.js';
 import { createPractice } from '../lib/regionsPractice.js';
+import { xpFixture } from './stub-supabase.js';
 import '../styles.css';
 import '../admin.css';
 import '../player.css';
@@ -37,15 +38,57 @@ function BeforeStart() {
   );
 }
 
+// Tasks that count themselves, at made-up counts. "Update me" answers after a few seconds.
+function XpTiles() {
+  const [{ game, teams, me }] = useState(() => createPractice({ stage: 'start' }));
+  const at = new Date(Date.now() - 5 * 3600000).toISOString();
+  const tile = (position, name, icon) => ({
+    id: `xp-${position}`, position, name, icon, completion: 'points', required_evidence: 2, evidence_count: 0, options: [],
+  });
+  const view = fromServer({
+    tiles: [tile(1, '4M Cooking XP', 'cooking_skill'), tile(2, 'Earn 80 EHB', 'slayer_helmet'), tile(3, 'Any dragon axe', 'dragon_axe')],
+    regions: {
+      threshold: 50, is_captain: true, needs_start: false, picks: 0, worth: { 1: 2, 2: 3, 3: 1 },
+      regions: REGIONS.map((r, i) => (i ? { key: r.key, opened: false }
+        : { key: r.key, opened: true, opened_at: at, points: 0, need: 3, total: 6, tiles: 3 })),
+    },
+  });
+  return (
+    <RegionsGame
+      game={{ ...game, status: 'active' }} teams={teams} myTeamId={me} myRole="captain" view={view}
+      standings={[]} events={[]} evidence={[]} actions={{ openTile: async () => 'c', settle: async () => {} }} onRefresh={() => {}}
+    />
+  );
+}
+{
+  const mine = { rsn: 'Zezima', read_at: new Date(Date.now() - 74 * 60000).toISOString(), problem: null, asking: false };
+  const alt = { ...mine, rsn: 'Zezima Alt' };
+  xpFixture.updateMe = () => {
+    mine.asking = true;
+    setTimeout(() => { mine.asking = false; mine.read_at = new Date().toISOString(); alt.read_at = mine.read_at; }, 4000);
+    return 1;
+  };
+  xpFixture.read = () => ({
+    tiles: [
+      { tile_id: 'xp-1', metric: 'cooking', target: 4000000, gained: 2645120, waiting: 2,
+        players: [{ name: 'Zezima', gained: 1210400 }, { name: 'Iron Ursa', gained: 980000 }, { name: 'Nieve', gained: 454720 }] },
+      { tile_id: 'xp-2', metric: 'ehb', target: 80, gained: 31.47, waiting: 0, players: [{ name: 'B0aty', gained: 31.47 }] },
+    ],
+    me: [{ ...mine }, { ...alt }],
+  });
+}
+
 function Harness() {
+  const [xp, setXp] = useState(false);
   const [prep, setPrep] = useState(false);
   return (
     <main className="app game-app">
       <header className="top"><Wordmark mode="regions" /></header>
       <div className="tabs">
         <button onClick={() => setPrep((p) => !p)}>{prep ? 'Show running game' : 'Show before start'}</button>
+        <button onClick={() => setXp((x) => !x)}>{xp ? 'Back' : 'XP tiles'}</button>
       </div>
-      {prep ? <BeforeStart /> : <RegionsPractice teams />}
+      {xp ? <XpTiles /> : prep ? <BeforeStart /> : <RegionsPractice teams />}
     </main>
   );
 }

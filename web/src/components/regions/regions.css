@@ -433,3 +433,32 @@ button.regions-chip:hover { border-color: var(--gold-deep); filter: none; }
   .regions-zoom-head,
   .regions-zoom-tile { animation: none; }
 }
+
+/* ---- tasks that count themselves (XpCounter.jsx, RegionCounters.jsx) ---- */
+.xp-counter { display: grid; gap: .5rem; margin: .8rem 0; font-size: var(--t-footnote); }
+.xp-counter p { margin: 0; }
+.xp-counter-bar { --at: 100%; --split: 100%; }
+.xp-counter-now strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.xp-counter-me { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; }
+.xp-counter-me > span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.xp-counter-me > p { flex-basis: 100%; }
+.xp-counter-warn { color: var(--gold-lit); }
+.xp-counter-who ol { list-style: none; margin: .4rem 0 0; padding: 0; }
+.xp-counter-who li { display: flex; justify-content: space-between; gap: .8rem; padding: .25rem 0; font-variant-numeric: tabular-nums; }
+.xp-counter-who li span { min-width: 0; overflow-wrap: anywhere; }
+
+.region-counters ul { list-style: none; margin: 0; padding: 0; }
+.region-counters li > span:last-child, .region-counters-target { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.region-counters-offer { display: grid; gap: .6rem; margin: .8rem 0; padding: .8rem; border-radius: var(--r-md); background: var(--fill-2); }
+.region-counters-offer p { margin: 0; }
+.region-counters-offer button { justify-self: start; }
+.region-counters-offer li { display: flex; justify-content: space-between; gap: .8rem; padding: .3rem 0; }
+.region-counters-list > li { padding: .7rem 0; border-top: 1px solid var(--fill-2); }
+.region-counters-head { display: flex; align-items: center; gap: .8rem; }
+.region-counters-head > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.region-counters-team { display: flex; justify-content: space-between; margin: .3rem 0 0; color: var(--label-2); font-size: var(--t-footnote); font-variant-numeric: tabular-nums; }
+.region-counters-add { margin-top: .8rem; }
+.region-counters-add .row { align-items: end; margin-top: .6rem; }
+.region-counters-problems { margin-top: 1rem; }
+.region-counters-problems h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.region-counters-problems li { padding: .25rem 0; font-size: var(--t-footnote); overflow-wrap: anywhere; }

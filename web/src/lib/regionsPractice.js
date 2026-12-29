@@ -259,6 +259,6 @@ export function createPractice({ stage = 'random', board: played = null, random 
     canFinish: (teamId) => todo(teamId).length > 0,
 
     /** lib/gameServer.js, for one team of this game. */
-    serverFor: (teamId) => ({ ...core.serverFor(teamId), regionsReplay: async () => replay() }),
+    serverFor: (teamId) => ({ ...core.serverFor(teamId), regionsReplay: async () => replay(), regionsXp: async () => null, regionsXpUpdateMe: async () => 0 }),
   };
 }

@@ -4,6 +4,7 @@ import {
 } from '../../lib/regionWorld.js';
 import { tileState } from '../../lib/bingo.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
+import { counterText } from '../../lib/xpTiles.js';
 import { REGIONS, pts, regionStatus, tileInitial } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
 import TileIcon from '../TileIcon.jsx';
@@ -383,7 +384,9 @@ function RegionTiles({ region, activeTile, onTile, onBack }) {
                   <span className="regions-zoom-tile-name">{t.name}</span>
                   <span className="regions-zoom-tile-foot">
                     <span className="regions-tile-worth">{s === 'done' ? '✓ ' : ''}{t.worth} {t.worth === 1 ? 'pt' : 'pts'}</span>
-                    {s === 'progress' && <span className="regions-zoom-tile-state">{tileProgressText(t)}</span>}
+                    {t.counter && s !== 'done'
+                      ? <span className="regions-zoom-tile-state">{counterText(t.counter)}</span>
+                      : s === 'progress' && <span className="regions-zoom-tile-state">{tileProgressText(t)}</span>}
                   </span>
                 </button>
               </li>

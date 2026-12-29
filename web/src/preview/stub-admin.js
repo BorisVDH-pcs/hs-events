@@ -376,6 +376,7 @@ const regionGame = addGame({
     squaresOf(REGIONS[i].key).slice(0, n).forEach((position, j) => {
       const tile = fromLibrary(library[k++ % library.length], Math.floor((position - 1) / 10) + 1, ((position - 1) % 10) + 1);
       tile.worth = 1 + ((i + j * 3) % 5) * (j === 0 ? 1 : 2);
+      if (j === 1 && i < 2) tile.name = ['4M Cooking XP', 'Earn 80 EHB'][i];
       tilesByGame[regionGame].push(tile);
     });
   });
@@ -1168,6 +1169,27 @@ export const adminTileWorths = (gameId) => wait(
     .sort((a, b) => a.position - b.position)
     .map((t) => ({ position: t.position, worth: t.worth ?? 1 }))
 );
+
+// Region Bingo's XP tiles: what each counts is kept, the counts are made up.
+export function adminSetTileCounter(gameId, tileId, metric, target) {
+  const tile = tilesOf(gameId).find((t) => t.id === tileId);
+  if (!tile) return fail('No such tile in this game');
+  Object.assign(tile, { wom_metric: metric, wom_target: metric ? target : null });
+  return wait(null);
+}
+
+export const adminXpTiles = (gameId) => {
+  const ts = teams.filter((t) => t.game_id === gameId);
+  const counting = tilesOf(gameId).filter((t) => t.wom_metric);
+  return wait({
+    tiles: counting.map((t) => ({
+      tile_id: t.id, metric: t.wom_metric, target: t.wom_target,
+      teams: ts.slice(0, 2).map((team, i) => ({ team_id: team.id, gained: t.wom_target * [0.66, 1.1][i], done: i === 1 })),
+    })),
+    problems: ts.length ? [{ team_id: ts[0].id, rsn: 'Zezmia', player: 'Zezima', problem: 'Not on the hiscores. Check the spelling.' }] : [],
+    no_name: ts.length > 1 ? [{ team_id: ts[1].id, player: 'Nieve' }] : [],
+  });
+};
 
 // ---- the catalogue -------------------------------------------------------
 

@@ -891,6 +891,22 @@ export const adminSetTileWorth = (gameId, position, worth) =>
 export const adminTileWorths = (gameId) =>
   rpc('admin_tile_worths', { p_game_id: gameId });
 
+/** Region Bingo: my team's XP and EHB tiles, who gained what, and my own accounts. Null for no team. */
+export const regionsXp = (gameId) => rpc('regions_xp', { p_game_id: gameId });
+
+/** Have my accounts read from the hiscores now. Answers how many are; 0 when they were a moment ago. */
+export const regionsXpUpdateMe = (gameId) => {
+  assertWritable();
+  return rpc('regions_xp_update_me', { p_game_id: gameId });
+};
+
+/** Region Bingo: the tiles that count themselves, each team's count, and who cannot be read. */
+export const adminXpTiles = (gameId) => rpc('admin_xp_tiles', { p_game_id: gameId });
+
+/** Let a tile count `target` of a Wise Old Man metric by itself; null, null stops it. */
+export const adminSetTileCounter = (gameId, tileId, metric, target) =>
+  rpc('admin_set_tile_counter', { p_game_id: gameId, p_tile_id: tileId, p_metric: metric, p_target: target });
+
 /** Every team, furthest along first — also who wins if the game ends now. */
 export const snakesStandings = (gameId) =>
   rpc('snakes_standings', { p_game_id: gameId });

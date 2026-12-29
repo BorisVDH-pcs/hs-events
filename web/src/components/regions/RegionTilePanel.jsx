@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { tileState } from '../../lib/bingo.js';
 import { pts, tileInitial } from '../../lib/regions.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
@@ -7,6 +7,7 @@ import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
 import OnThis from '../OnThis.jsx';
+import XpCounter from './XpCounter.jsx';
 import { useNarrow } from '../PhoneSheet.jsx';
 
 /**
@@ -20,10 +21,12 @@ import { useNarrow } from '../PhoneSheet.jsx';
  */
 export default function RegionTilePanel({
   tile, regionName, gameId, teamId, submittable, closedReason, evidence, onOpen, onRefresh, onBack,
-  marks, onMark,
+  marks, onMark, me, onUpdateMe,
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
+  // A task that counts itself needs no screenshots, so the uploader waits to be asked for.
+  const [byHand, setByHand] = useState(false);
   const state = tileState(tile);
   const mine = evidence.filter((e) => tile.claim_id && e.claim_id === tile.claim_id);
   const showUploader = submittable && state !== 'done';
@@ -55,7 +58,7 @@ export default function RegionTilePanel({
           <p className="muted">
             <span className="regions-worth">{pts(tile.worth)}</span>
             {' · '}
-            {state === 'done' ? 'Completed ✓' : tileProgressText(tile)}
+            {state === 'done' ? 'Completed ✓' : tile.counter ? 'Counts by itself' : tileProgressText(tile)}
           </p>
         </div>
       </div>
@@ -69,7 +72,13 @@ export default function RegionTilePanel({
         </p>
       )}
 
-      {showUploader && (
+      {tile.counter && <XpCounter counter={tile.counter} me={me} onUpdateMe={state === 'done' ? null : onUpdateMe} />}
+
+      {showUploader && tile.counter && !byHand && (
+        <button type="button" className="link" onClick={() => setByHand(true)}>Hand in screenshots instead</button>
+      )}
+
+      {showUploader && (!tile.counter || byHand) && (
         <EvidenceUploader
           ref={uploaderRef}
           mode="bingo"
