@@ -1,4 +1,4 @@
-// Announcements, "I'm on this", awards and reminders: the pure half, so
+// Announcements, awards and reminders: the pure half, so
 // scripts/group-fun-selftest.mjs can run it under plain Node. The rules live
 // in supabase/migrations/20261225100100 to 20261225100600.
 
@@ -46,30 +46,9 @@ export function groupFunEventText(e) {
   return null;
 }
 
-/** tile_marks_for_me, by tile: Map tile id -> { names, mine }, names without the caller's. */
-export function marksByTile(rows) {
-  const out = new Map();
-  for (const r of rows ?? []) {
-    const m = out.get(r.tile_id) ?? { names: [], mine: false, count: 0 };
-    m.count += 1;
-    if (r.mine) m.mine = true; else m.names.push(r.name ?? 'Someone');
-    out.set(r.tile_id, m);
-  }
-  return out;
-}
-
 const listed = (names) => (names.length < 2
   ? names.join('')
   : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
-
-/** "You and Sanchez are on this", or null when nobody is. */
-export function markText(mark) {
-  if (!mark?.count) return null;
-  // A dozen names is a paragraph. Three, and a number for the rest.
-  const all = [...(mark.mine ? ['You'] : []), ...mark.names];
-  const shown = all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} others`] : all;
-  return `${listed(shown)} ${all.length === 1 && !mark.mine ? 'is' : 'are'} on this`;
-}
 
 const AWARD = {
   most_helped:  { icon: '🏅', art: 'onyx', title: 'Most tiles helped', what: 'The hardest worker of the event' },

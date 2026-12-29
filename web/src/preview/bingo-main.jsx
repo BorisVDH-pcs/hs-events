@@ -104,10 +104,6 @@ announcements.push({
   id: 'a1', game_id: 'g', created_at: ago(3),
   payload: { message: 'Last hour! Tile C4 also accepts the ornament kit.', by_name: 'Boris' },
 });
-groupFunFixtures.marks = [
-  { tile_id: tileId(2), name: 'You', mine: true }, { tile_id: tileId(2), name: 'Sanchez', mine: false },
-  { tile_id: tileId(5), name: 'Thammaron', mine: false },
-];
 groupFunFixtures.awards = [
   { key: 'most_helped', player: 'Sanchez', team: 'Kandarin', count: 5, mine: false },
   { key: 'most_helped', player: 'Zezima', team: 'Misthalin', count: 5, mine: false },

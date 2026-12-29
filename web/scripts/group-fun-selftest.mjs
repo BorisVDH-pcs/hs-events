@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { awardsView, bannersFor, groupFunEventText, marksByTile, markText } from '../src/lib/groupFun.js';
+import { awardsView, bannersFor, groupFunEventText } from '../src/lib/groupFun.js';
 import { countLabel, linesFor } from '../src/lib/bingo.js';
 import { fromServer, scoreText } from '../src/lib/history.js';
 
@@ -23,18 +23,6 @@ assert.equal(groupFunEventText({ type: 'host_announcement', payload: { message: 
 assert.match(groupFunEventText({ type: 'reminder', payload: { kind: 'end', at: '2026-12-24T21:00:00Z' } }), /the event ends at /);
 assert.match(groupFunEventText({ type: 'reminder', payload: {} }), /starts soon/);
 assert.equal(groupFunEventText({ type: 'tile_completed' }), null);
-
-// ---- marks ----
-const marks = marksByTile([
-  { tile_id: 'a', name: 'Me', mine: true }, { tile_id: 'a', name: 'Sanchez', mine: false },
-  { tile_id: 'b', name: 'Sanchez', mine: false },
-]);
-assert.equal(markText(marks.get('a')), 'You and Sanchez are on this');
-assert.equal(markText(marks.get('b')), 'Sanchez is on this');
-assert.equal(markText(marks.get('c')), null);
-assert.equal(markText(marksByTile([{ tile_id: 'a', mine: true }]).get('a')), 'You are on this');
-const crowd = marksByTile(['A', 'B', 'C', 'D', 'E'].map((name) => ({ tile_id: 'a', name, mine: false }))).get('a');
-assert.equal(markText(crowd), 'A, B, C and 2 others are on this');
 
 // ---- awards ----
 const view = awardsView([

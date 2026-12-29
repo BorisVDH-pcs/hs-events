@@ -77,7 +77,6 @@ export function practiceGame({
   const urls = {};
   let events = [];
   let evidence = [];
-  let marks = [];
   const listeners = new Set();
 
   const any = (list) => list[Math.floor(random() * list.length)];
@@ -170,7 +169,6 @@ export function practiceGame({
     }, true);
     if (!tileProgress(now).done) return { completed: false };
     Object.assign(claim, { doneAt: nowIso(), order: nextOrder() });
-    marks = marks.filter((m) => m.team !== teamId || m.tile_id !== t.id);
     return { completed: true, ...onDone(teamId, t, claim) };
   }
 
@@ -311,13 +309,6 @@ export function practiceGame({
       },
       signedUrls: async (paths) => Object.fromEntries(paths.filter((p) => urls[p]).map((p) => [p, urls[p]])),
       evidenceSourcesFor: async () => null,
-      tileMarks: async () => marks.filter((m) => m.team === teamId)
-        .map((m) => ({ tile_id: m.tile_id, name: m.name, mine: m.name === you(teamId) })),
-      tileMark: async (tileId, on) => {
-        const name = you(teamId);
-        marks = marks.filter((m) => !(m.team === teamId && m.tile_id === tileId && m.name === name));
-        if (on) marks.push({ team: teamId, tile_id: tileId, name });
-      },
       renameTeam: async (id, name) => {
         const team = teamOf(id);
         push('team_renamed', id, { old_name: team.name, new_name: name });

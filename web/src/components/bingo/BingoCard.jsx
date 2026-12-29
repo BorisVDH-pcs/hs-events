@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { colLetter } from '../../lib/board.js';
 import { cardCells, tileState } from '../../lib/bingo.js';
-import { markText } from '../../lib/groupFun.js';
 import TileIcon from '../TileIcon.jsx';
 import { CROWN_BOX, CrownArt } from '../regions/RegionCrown.jsx';
 import { Confetti } from '../fun/kit.jsx';
@@ -16,9 +15,6 @@ import '../fun/tile.css';
  * team has completed, taken from the standings. Their in-progress tiles are
  * not shown -- evidence is team-private, and only "completed" is public.
  *
- * `marks` is who on the team is on which tile (useTileMarks), for one's own
- * card only.
- *
  * A card with every tile done wears a crown, which falls onto it the moment
  * the last one is finished in front of us. `whose` is the team, so that looking
  * at another card is not such a moment.
@@ -28,7 +24,7 @@ import '../fun/tile.css';
  * tooltip and the panel. A tile with no artwork shows its name at any size --
  * a stand-in picture would make every undrawn tile look like the same task.
  */
-export default function BingoCard({ size, tiles, doneIds = null, selectedId, onSelect, marks = null, whose = null }) {
+export default function BingoCard({ size, tiles, doneIds = null, selectedId, onSelect, whose = null }) {
   const byPosition = new Map(tiles.map((t) => [t.position, t]));
   const full = tiles.length > 0 && tiles.every((t) => (doneIds ? doneIds.has(t.id) : t.claim_status === 'completed'));
   const was = useRef({ whose, full });
@@ -94,11 +90,6 @@ export default function BingoCard({ size, tiles, doneIds = null, selectedId, onS
                     ? <TileIcon slug={tile.icon} fallback={<span className="bingo-name">{tile.name}</span>} />
                     : <span className="bingo-name">{compact ? label : tile.name}</span>}
                   {tile.icon && !compact && <span className="bingo-caption">{tile.name}</span>}
-                  {state !== 'done' && marks?.has(tile.id) && (
-                    <span className="on-this-badge" aria-label={markText(marks.get(tile.id))}>
-                      🙋{marks.get(tile.id).count > 1 ? marks.get(tile.id).count : ''}
-                    </span>
-                  )}
                   {state === 'done' && <span className="mark" aria-hidden="true">✓</span>}
                 </button>
               );

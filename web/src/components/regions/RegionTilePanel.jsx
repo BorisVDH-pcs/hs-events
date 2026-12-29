@@ -6,7 +6,6 @@ import TileIcon from '../TileIcon.jsx';
 import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
-import OnThis from '../OnThis.jsx';
 import XpCounter from './XpCounter.jsx';
 import { useNarrow } from '../PhoneSheet.jsx';
 
@@ -21,7 +20,7 @@ import { useNarrow } from '../PhoneSheet.jsx';
  */
 export default function RegionTilePanel({
   tile, regionName, gameId, teamId, submittable, closedReason, evidence, onOpen, onRefresh, onBack,
-  marks, onMark, me, onUpdateMe,
+  me, onUpdateMe,
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
@@ -62,8 +61,6 @@ export default function RegionTilePanel({
           </p>
         </div>
       </div>
-
-      {showUploader && onMark && <OnThis tileId={tile.id} marks={marks} onToggle={onMark} />}
 
       {state === 'done' && (
         <p className="bingo-done-note">

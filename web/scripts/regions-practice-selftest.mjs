@@ -103,14 +103,8 @@ for (const r of was) {
 while (whole.finishRegion(whole.me));
 assert.ok(!whole.canFinish(whole.me));
 
-// "I'm on this"
 const other = createPractice({ stage: 'halfway', random: seeded(5) });
 const theirs = other.serverFor(other.me);
-const open = viewOf(other).tiles.find((t) => t.claim_status !== 'completed');
-await theirs.tileMark(open.id, true);
-assert.deepEqual(await theirs.tileMarks(), [{ tile_id: open.id, name: 'You', mine: true }]);
-other.finishTask(other.me, open.id);
-assert.deepEqual(await theirs.tileMarks(), [], 'a finished task drops its marks');
 
 // ---- The end ----
 assert.deepEqual(await theirs.gameAwards(), []);
