@@ -174,6 +174,7 @@ export const ICONS = [
   'inky_paint',
   'inquisitors_mace',
   'jar_of_darkness',
+  'jar_of_light',
   'judge_of_yama',
   'jungle_demon',
   'justiciar_faceguard',
