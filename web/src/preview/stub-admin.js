@@ -378,6 +378,7 @@ const regionGame = addGame({
       const tile = fromLibrary(library[k++ % library.length], Math.floor((position - 1) / 10) + 1, ((position - 1) % 10) + 1);
       tile.worth = 1 + ((i + j * 3) % 5) * (j === 0 ? 1 : 2);
       if (j === 1 && i < 4) Object.assign(tile, { name: ['4M Cooking XP', 'Earn 80 EHB', '1M Fishing XP', '2M Woodcutting XP'][i], icon: ['cooking_skill', 'slayer_helmet', 'fishing_skill', 'woodcutting_skill'][i] });
+      if (i === 5 && j < 3) Object.assign(tile, { name: `${[50, 200, 600][j]}M in loot`, icon: 'coins', completion: 'value', options: [], required_evidence: [500, 2000, 6000][j] });
       tilesByGame[regionGame].push(tile);
     });
   });
@@ -1188,6 +1189,12 @@ export function adminSetTileCounter(gameId, tileId, metric, target) {
   return wait(null);
 }
 
+const lootOn = new Map(); // region -> dink_min, for the one region bingo being set up
+export const adminSetRegionLoot = (_gameId, region, shared, min) => {
+  if (shared) lootOn.set(region, min); else lootOn.delete(region);
+  return wait(null);
+};
+
 export const adminXpTiles = (gameId) => {
   const ts = teams.filter((t) => t.game_id === gameId);
   const counting = tilesOf(gameId).filter((t) => t.wom_metric);
@@ -1196,6 +1203,7 @@ export const adminXpTiles = (gameId) => {
       tile_id: t.id, metric: t.wom_metric, target: t.wom_target,
       teams: ts.slice(0, 2).map((team, i) => ({ team_id: team.id, gained: t.wom_target * [0.66, 1.1][i], done: i === 1 })),
     })),
+    loot: [...lootOn].map(([region, dink_min]) => ({ region, dink_min, teams: ts.slice(0, 2).map((t, i) => ({ team_id: t.id, total: [1260, 420][i] })) })),
     problems: ts.length ? [{ team_id: ts[0].id, rsn: 'Zezmia', player: 'Zezima', problem: 'Not on the hiscores. Check the spelling.' }] : [],
     no_name: ts.length > 1 ? [{ team_id: ts[1].id, player: 'Nieve' }] : [],
   });

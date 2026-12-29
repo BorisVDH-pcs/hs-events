@@ -4,6 +4,7 @@ import { REGIONS, regionAt, tileInitial } from '../../lib/regions.js';
 import { WOM_COUNTERS, amountText, counterLabel, counterShare, guessCounter, readAmount } from '../../lib/xpTiles.js';
 import CardHead from '../CardHead.jsx';
 import TileIcon from '../TileIcon.jsx';
+import LootTotals from './LootTotals.jsx';
 
 const POLL_MS = 60_000;
 const regionName = (position) => REGIONS.find((r) => r.key === regionAt(position))?.name ?? '';
@@ -59,13 +60,14 @@ export default function RegionCounters({ game, tiles, teams, active = true }) {
   const target = readAmount(pick.metric, pick.amount);
 
   return (
+    <>
     <section className="card region-counters">
       <CardHead
         title="XP and EHB tiles"
         lead="Switched on, a tile adds up what the whole team gains and completes itself."
         more={'Counting starts when a team opens the region. Each player is read from Wise Old Man then, again about every '
           + 'two hours, and when they press "Update me". The hiscores only change when a player logs out. '
-          + 'Screenshots still work on these tiles.'}
+          + 'No screenshots are asked for.'}
       />
       {error && <p className="error" role="alert">{error}</p>}
       {!data && !error && <p className="muted">Loading…</p>}
@@ -165,5 +167,7 @@ export default function RegionCounters({ game, tiles, teams, active = true }) {
         </>
       )}
     </section>
+    {data && <LootTotals game={game} tiles={tiles} loot={data.loot ?? []} teamName={teamName} onSaved={load} />}
+    </>
   );
 }

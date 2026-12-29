@@ -5,12 +5,13 @@ import { amountText, counterLabel, counterShare, myAccountNote } from '../../lib
 const TOP = 5;
 
 /**
- * How far the team is on a task that counts itself, who gained it, and the
+ * How far the team is on a task that counts itself or on a shared GP total, who gained it, and the
  * button that has my own XP read now. `me` are my accounts, from regions_xp.
  */
 export default function XpCounter({ counter, done = false, me, onUpdateMe }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null);
+  const loot = counter.metric === 'gp';
   const mine = myAccountNote(me);
   const { metric, target, gained } = counter;
   const share = done ? 1 : counterShare(counter);
@@ -56,7 +57,7 @@ export default function XpCounter({ counter, done = false, me, onUpdateMe }) {
 
       {players.length > 0 && (
         <div className="xp-counter-who">
-          <h3>Who gained it</h3>
+          <h3>{loot ? 'Who brought it in' : 'Who gained it'}</h3>
           <ol>{players.slice(0, TOP).map(row)}</ol>
           {players.length > TOP && (
             <details>
@@ -67,7 +68,7 @@ export default function XpCounter({ counter, done = false, me, onUpdateMe }) {
         </div>
       )}
 
-      {onUpdateMe && (
+      {onUpdateMe && !loot && (
         <div className="xp-counter-me">
           {mine && <span className={mine.tone === 'warn' ? 'xp-counter-warn' : 'muted'} role="status">{mine.text}</span>}
           {me?.length > 0 && (
@@ -78,7 +79,9 @@ export default function XpCounter({ counter, done = false, me, onUpdateMe }) {
       )}
       {!done && (
         <p className="muted xp-counter-how">
-          No screenshots needed. New XP shows after you log out of the game.
+          {!loot ? 'No screenshots needed. New XP shows after you log out of the game.'
+            : `It does not matter on which GP tile you hand in.${counter.dink_min
+              ? ` With Dink, drops of ${amountText('gp', counter.dink_min)} or more count by themselves, so don’t hand those in again.` : ''}`}
         </p>
       )}
     </div>

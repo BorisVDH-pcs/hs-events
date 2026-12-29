@@ -4,6 +4,7 @@
 // tile counts from its name.
 
 import { WOM_METRICS } from './challenge.js';
+import { PER_MILLION } from './millions.js';
 
 /** What a tile can count: the skills and EHB. xp_metrics() is the same list. */
 export const WOM_COUNTERS = WOM_METRICS
@@ -12,8 +13,11 @@ export const WOM_COUNTERS = WOM_METRICS
 
 const nameOf = (metric) => WOM_COUNTERS.find((m) => m.value === metric)?.name ?? metric;
 
-/** "Cooking XP", "EHB". */
-export const counterLabel = (metric) => (metric === 'ehb' ? 'EHB' : `${nameOf(metric)} XP`);
+/** Stored tenths of a million (lib/millions.js) -> GP, which is what a GP tile's counter is in. */
+export const fromTenths = (tenths) => (Number(tenths) || 0) * (1e6 / PER_MILLION);
+
+/** "Cooking XP", "EHB", "GP". */
+export const counterLabel = (metric) => (metric === 'gp' ? 'GP' : metric === 'ehb' ? 'EHB' : `${nameOf(metric)} XP`);
 
 /**
  * "1.32M", "950K", "820", and "82.4" for EHB. Always rounded down: a tile at
@@ -23,6 +27,7 @@ export function amountText(metric, n) {
   const v = Math.max(0, Number(n) || 0);
   const cut = (x, d) => String(Math.floor(x * 10 ** d + 1e-6) / 10 ** d);
   if (metric === 'ehb') return cut(v, 1);
+  if (metric === 'gp') return v >= 1e9 ? `${cut(v / 1e9, 2)}B` : `${cut(v / 1e6, 1)}M`;
   if (v >= 1e6) return `${cut(v / 1e6, 2)}M`;
   if (v >= 1e3) return `${cut(v / 1e3, 0)}K`;
   return cut(v, 0);
@@ -61,11 +66,24 @@ export function guessCounter(name) {
   return target ? { metric, target } : null;
 }
 
+/** The GP tiles of a region that share one total. */
+export const lootTiles = (tiles) => tiles.filter((t) => t.counter?.metric === 'gp');
+
+/** Where the next drop on that total goes: the open tile that closes last (plugin_loot_tiles). Null when all are done. */
+export const lootTarget = (tiles) => lootTiles(tiles).filter((t) => t.claim_status !== 'completed')
+  .reduce((best, t) => (!best || Number(t.counter.target) > Number(best.counter.target) ? t : best), null);
+
 /** The board with `counter` on every tile that counts itself. The same object when none does. */
 export function withCounters(view, xp) {
   if (!xp?.tiles?.length) return view;
   const by = new Map(xp.tiles.map((t) => [t.tile_id, t]));
-  const put = (t) => (by.has(t.id) ? { ...t, counter: by.get(t.id) } : t);
+  const put = (t) => {
+    const counter = by.get(t.id);
+    if (!counter) return t;
+    // A GP tile on a shared total is as far as the total, not as what was handed in on it.
+    return counter.metric === 'gp'
+      ? { ...t, counter, evidence_points: Number(counter.gained) / fromTenths(1) } : { ...t, counter };
+  };
   return {
     ...view,
     tiles: view.tiles.map(put),

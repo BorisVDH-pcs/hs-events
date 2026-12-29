@@ -2,7 +2,7 @@
 // that its list of what can be counted is the database's.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WOM_COUNTERS, amountText, counterText, guessCounter, myAccountNote, readAmount, withCounters } from '../src/lib/xpTiles.js';
+import { WOM_COUNTERS, amountText, counterText, guessCounter, myAccountNote, readAmount, withCounters, fromTenths, lootTarget } from '../src/lib/xpTiles.js';
 
 const sql = readFileSync(new URL('../../supabase/migrations/20261229220000_region_xp_tiles.sql', import.meta.url), 'utf8');
 const listed = [.../select array\[([^\]]+)\]/.exec(sql)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
@@ -16,6 +16,12 @@ assert.equal(amountText('cooking', 950999), '950K');
 assert.equal(amountText('cooking', 0), '0');
 assert.equal(amountText('ehb', 149.99), '149.9');
 assert.equal(counterText({ metric: 'ehb', gained: 82.4, target: 90 }), '82.4 of 90');
+
+assert.equal(amountText('gp', 0), '0M');
+assert.equal(amountText('gp', 12.3e6), '12.3M');
+assert.equal(amountText('gp', 999.99e6), '999.9M');
+assert.equal(amountText('gp', 1.5e9), '1.5B');
+assert.equal(fromTenths(1000), 100e6);
 
 assert.equal(readAmount('cooking', '2M'), 2e6);
 assert.equal(readAmount('cooking', '2.5 m'), 2.5e6);
@@ -49,5 +55,11 @@ const counted = withCounters(view, { tiles: [{ tile_id: 't', gained: 1 }] });
 assert.equal(counted.tiles[0].counter.gained, 1);
 assert.equal(counted.tiles[1].counter, undefined);
 assert.equal(counted.regions.get('x').tiles[0].counter.gained, 1);
+
+// GP tiles on one total: as far as the total, and a drop goes to the open one that closes last.
+const gpTile = (id, target, done) => ({ id, evidence_points: 0, claim_status: done ? 'completed' : null, counter: { metric: 'gp', target } });
+assert.equal(lootTarget([gpTile('a', 1e6, true), gpTile('b', 5e6), gpTile('c', 9e6), { id: 'x', counter: { metric: 'ehb', target: 1e9 } }, { id: 'y' }]).id, 'c');
+assert.equal(lootTarget([gpTile('a', 1e6, true)]), null);
+assert.equal(withCounters(view, { tiles: [{ tile_id: 't', metric: 'gp', gained: 21e6 }] }).tiles[0].evidence_points, 210);
 
 console.log('xp tiles: all checks passed');

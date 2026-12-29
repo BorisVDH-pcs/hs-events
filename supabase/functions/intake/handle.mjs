@@ -17,6 +17,9 @@ export const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/web
 /** Dink never sends more: over 8,000,000 bytes it turns the PNG into a smaller JPEG itself. */
 export const MAX_SHRINK_INPUT = 8_000_000;
 
+/** The least a GP tile can count, in GP: a tenth of a million (region_loot.dink_min). */
+const LEAST_LOOT = 100_000;
+
 const TOKEN = /^hse_[0-9a-f]{64}$/;
 /** Postgres' code for `raise exception`. deps.rpc must pass it on as `error.code`. */
 const RULE_REFUSAL = 'P0001';
@@ -77,6 +80,13 @@ export async function handleDink({ token, payloadText, image }, deps) {
   // From here on the database has accepted the token.
   if (!match.account_ok) return { status: 200, outcome: 'ignored', reason: 'unknown_account', tokenChecked: true };
 
+  // GP tiles count what a drop was worth, whatever it was: the price Dink sends
+  // for one, times how many. The database says which stacks are worth enough,
+  // and is only asked when one could be.
+  const values = drop.items.map((it) => ({ name: it.name, value: (it.priceEach ?? 0) * it.quantity }));
+  const loot = drop.type === 'LOOT' && values.some((v) => v.value >= LEAST_LOOT)
+    ? await deps.rpc('plugin_loot_match', { p_token: token, p_rsn: drop.rsn, p_items: values }) : [];
+
   // The key is made from the screenshot as Dink sent it, so a retry is known
   // whatever the shrinking does.
   const base = await dedupeKey(payloadText, image.bytes);
@@ -87,7 +97,7 @@ export async function handleDink({ token, payloadText, image }, deps) {
   // ('one'), or kept for the team to choose a tile ('ask').
   let stored = image;
   let resized;
-  if (tooBig && match.items.some((m) => m.verdict === 'one' || m.verdict === 'ask')) {
+  if (tooBig && (loot.length || match.items.some((m) => m.verdict === 'one' || m.verdict === 'ask'))) {
     const started = performance.now();
     const small = await (deps.shrink ?? shrinkPng)(image.bytes, MAX_BYTES);
     if (!small) return { status: 200, outcome: 'ignored', reason: 'screenshot_too_large', tokenChecked: true };
@@ -165,6 +175,18 @@ export async function handleDink({ token, payloadText, image }, deps) {
     results.push(refused
       ? { item: item.name, verdict, tile: hit.tile, submitted: false, refused }
       : { item: item.name, verdict, tile: hit.tile, submitted: !res.duplicate, duplicate: res.duplicate });
+  }
+
+  // One screenshot, one row on the total, whatever else the drop was handed in
+  // for: a named drop and the GP it is worth are two different tasks.
+  for (const { tile_id: tile, amount } of loot) {
+    const best = drop.items[values.reduce((b, v, i) => (v.value > values[b].value ? i : b), 0)];
+    const who = { p_token: token, p_rsn: drop.rsn, p_tile_id: tile };
+    const { res, refused } = await store('plugin_loot_open', who, 'plugin_loot_submit',
+      { ...who, p_items: values, p_detail: { ...report(best, `${base}:loot:${tile}`), loot: values.filter((v) => v.value >= LEAST_LOOT) } });
+    results.push(refused
+      ? { item: best.name, verdict: 'loot', submitted: false, refused }
+      : { item: best.name, verdict: 'loot', amount, submitted: !res.duplicate, duplicate: res.duplicate });
   }
 
   return {

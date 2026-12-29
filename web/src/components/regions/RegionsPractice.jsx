@@ -25,7 +25,7 @@ async function loadBoard() {
     // Without it these tiles ask for screenshots, which can be practised just as well.
     adminXpTiles(game.id).catch(() => null),
   ]);
-  return boardFrom(game, rows, worths, xp?.tiles);
+  return boardFrom(game, rows, worths, xp?.tiles, xp?.loot);
 }
 
 /**
@@ -97,7 +97,7 @@ function Playing({ board, note, onLeave = null, teams: switchTeams = false }) {
         playing && { icon: 'award', label: 'Finish a whole region', run: () => sim.finishRegion(teamId), off: !sim.canFinish(teamId) },
         playing && { icon: 'done', label: 'A teammate finishes a task', run: () => sim.mateFinishes(teamId), off: !sim.canFinish(teamId) },
         playing && { icon: 'activity', label: 'A teammate hands in a screenshot', run: () => sim.mateHandsIn(teamId), off: !sim.canHandIn(teamId) },
-        playing && sim.counts && { icon: 'activity', label: 'A teammate gains XP', run: () => sim.mateGains(teamId), off: !sim.canGain(teamId) },
+        playing && sim.counts && { icon: 'activity', label: 'A teammate gains XP or loot', run: () => sim.mateGains(teamId), off: !sim.canGain(teamId) },
         playing && { icon: 'place', label: 'A teammate opens a region', run: () => sim.mateOpens(teamId), off: !sim.canOpen(teamId) },
         playing && (sim.leads(teamId)
           ? { icon: 'standings', label: 'Another team takes the lead', run: () => sim.takeLead(rival) }
@@ -122,7 +122,7 @@ function Playing({ board, note, onLeave = null, teams: switchTeams = false }) {
           onRefresh={refresh}
           tileTools={(tile) => (running && tile.claim_status !== 'completed'
             ? tileTools(() => sim.finishTask(teamId, tile.id), tile.counter ? {
-              gain: { label: tile.counter.metric === 'ehb' ? 'Gain some EHB' : 'Gain some XP', run: () => sim.gainSome(teamId, tile.id) },
+              gain: { label: { ehb: 'Gain some EHB', gp: 'Get a drop' }[tile.counter.metric] ?? 'Gain some XP', run: () => sim.gainSome(teamId, tile.id) },
             } : {
               one: sim.needsMore(teamId, sim.tileById.get(tile.id)) ? () => sim.handInOne(teamId, tile.id) : null,
             }) : null)}

@@ -7,7 +7,7 @@ import TileInfo from '../TileInfo.jsx';
 import EvidenceUploader from '../EvidenceUploader.jsx';
 import EvidencePanel from '../EvidencePanel.jsx';
 import XpCounter from './XpCounter.jsx';
-import { myAccountNote } from '../../lib/xpTiles.js';
+import { lootTarget, lootTiles, myAccountNote } from '../../lib/xpTiles.js';
 import { useNarrow } from '../PhoneSheet.jsx';
 
 /**
@@ -18,10 +18,13 @@ import { useNarrow } from '../PhoneSheet.jsx';
  * No lock-in, as in bingo: the first submit opens the tile (regions_open_tile,
  * via `onOpen`) and uploads in the same press. A paste lands here whenever the
  * uploader shows -- the screenshot is already on the clipboard.
+ *
+ * GP tiles that share one total (`regionTiles` has them all) are one place to
+ * hand in: whichever is open on screen, a drop goes on the same total.
  */
 export default function RegionTilePanel({
   tile, regionName, gameId, teamId, submittable, closedReason, evidence, onOpen, onRefresh, onBack,
-  me, onUpdateMe,
+  me, onUpdateMe, regionTiles = [],
 }) {
   const uploaderRef = useRef(null);
   const narrow = useNarrow();
@@ -29,8 +32,11 @@ export default function RegionTilePanel({
   // cannot be read is offered the uploader, and has to ask for it.
   const [byHand, setByHand] = useState(false);
   const state = tileState(tile);
-  const mine = evidence.filter((e) => tile.claim_id && e.claim_id === tile.claim_id);
-  const showUploader = submittable && state !== 'done';
+  const loot = tile.counter?.metric === 'gp';
+  const target = loot ? lootTarget(regionTiles) : tile;
+  const claims = new Set((loot ? lootTiles(regionTiles) : [tile]).map((t) => t.claim_id).filter(Boolean));
+  const mine = evidence.filter((e) => claims.has(e.claim_id));
+  const showUploader = submittable && (loot ? Boolean(target) : state !== 'done');
 
   useEffect(() => {
     if (!showUploader) return undefined;
@@ -59,7 +65,7 @@ export default function RegionTilePanel({
           <p className="muted">
             <span className="regions-worth">{pts(tile.worth)}</span>
             {' · '}
-            {state === 'done' ? 'Completed ✓' : tile.counter ? 'Counts by itself' : tileProgressText(tile)}
+            {state === 'done' ? 'Completed ✓' : loot ? 'One total for all GP tiles here' : tile.counter ? 'Counts by itself' : tileProgressText(tile)}
           </p>
         </div>
       </div>
@@ -73,20 +79,21 @@ export default function RegionTilePanel({
 
       {tile.counter && <XpCounter counter={tile.counter} done={state === 'done'} me={me} onUpdateMe={state === 'done' ? null : onUpdateMe} />}
 
-      {showUploader && tile.counter && !byHand && myAccountNote(me)?.tone === 'warn' && (
+      {showUploader && tile.counter && !loot && !byHand && myAccountNote(me)?.tone === 'warn' && (
         <button type="button" className="link" onClick={() => setByHand(true)}>Hand in screenshots instead</button>
       )}
 
-      {showUploader && (!tile.counter || byHand) && (
+      {showUploader && (!tile.counter || loot || byHand) && (
         <EvidenceUploader
           ref={uploaderRef}
           mode="bingo"
           prominent={narrow}
-          claimId={tile.claim_id}
-          ensureClaimId={() => onOpen(tile.id)}
+          claimId={target.claim_id}
+          ensureClaimId={() => onOpen(target.id)}
           gameId={gameId}
           teamId={teamId}
-          tile={tile}
+          tile={target}
+          counted={loot}
           onUploaded={() => onRefresh?.()}
         />
       )}
@@ -95,7 +102,7 @@ export default function RegionTilePanel({
 
       {mine.length > 0 && (
         <EvidencePanel
-          title={tile.name}
+          title={loot ? 'GP tiles' : tile.name}
           meta={`Your team's submissions (${mine.length})`}
           items={mine}
           onClose={onBack}

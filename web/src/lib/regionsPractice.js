@@ -13,6 +13,7 @@
 import { PRACTICE } from './practice.js';
 import { REGION_TASKS, ruleOf } from './practiceTasks.js';
 import { HOUR, STAGES, practiceGame, practiceTeams, practiceTile } from './practiceGame.js';
+import { fromTenths } from './xpTiles.js';
 import { REGIONS, boardProblems, needFor, regionAt, regionByKey, squaresOf } from './regions.js';
 
 export { STAGES };
@@ -34,10 +35,17 @@ const MADE_UP = { name: null, threshold: 50, passive: null, tiles: REGIONS.flatM
  *   rows     its tiles (admin_list_tiles)
  *   worths   its points (admin_tile_worths)
  *   counters its tiles that count XP or EHB by themselves (admin_xp_tiles)
+ *   loot     its regions whose GP tiles share one total (the same)
  */
-export function boardFrom(game, rows, worths, counters = []) {
+export function boardFrom(game, rows, worths, counters = [], loot = []) {
   if (boardProblems(rows).length) return null;
   const counterOn = new Map(counters.map((c) => [c.tile_id, { metric: c.metric, target: Number(c.target) }]));
+  for (const { region, dink_min: min } of loot) {
+    for (const t of rows) {
+      if (t.completion !== 'value' || regionAt(t.position) !== region) continue;
+      counterOn.set(t.id, { metric: 'gp', region, target: fromTenths(t.required_evidence), dink_min: min == null ? null : fromTenths(min) });
+    }
+  }
   const worthAt = new Map(worths.map((w) => [w.position, w.worth]));
   return {
     name: game.name,
@@ -68,7 +76,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
   const { threshold: THRESHOLD, passive: PASSIVE, tiles: TILES } = played ?? MADE_UP;
   const MOVES = Math.round(TILES.length * MOVES_PER_TILE);
   const unlocks = new Map(TEAMS.map((t) => [t.id, []]));
-  // XP and EHB, for the tiles that count themselves: { metric, player, amount, at }.
+  // XP, EHB and GP, for the tiles on a count: { metric (countOf), player, amount, at }.
   const gains = new Map(TEAMS.map((t) => [t.id, []]));
   const readAt = new Map();
   const core = practiceGame({
@@ -77,6 +85,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
     mayOpen: (teamId, tile) => {
       if (!openedBy(teamId, tile.region)) throw new Error('Your team has not opened that region yet');
     },
+    onEvidence: (teamId, t, points, by) => { if (t.counter?.metric === 'gp') gain(teamId, countOf(t), fromTenths(points), by); },
     onDone: finish,
     onShift: (back) => { for (const list of unlocks.values()) for (const u of list) u.opened_at = back(u.opened_at); for (const list of gains.values()) for (const g of list) g.at = back(g.at); },
   });
@@ -100,12 +109,15 @@ export function createPractice({ stage = 'random', board: played = null, random 
   const paying = (teamId) => REGIONS.filter((r) => complete(teamId, r.key) && !funds(teamId, r.key)).map((r) => r.key);
   const todo = (teamId) => TILES.filter((t) => openedBy(teamId, t.region) && !isDone(teamId, t.id));
 
+  /** What a tile counts. A GP total is a region's own. */
+  const countOf = (t) => t.counter && (t.counter.metric === 'gp' ? `gp ${t.counter.region}` : t.counter.metric);
+
   /** xp_counts, for one tile: what the team gained since it opened the region. */
   function counterOf(teamId, t) {
     const since = openedBy(teamId, t.region)?.opened_at;
     const by = new Map();
     for (const g of since ? gains.get(teamId) : []) {
-      if (g.metric === t.counter.metric && g.at >= since) by.set(g.player, (by.get(g.player) ?? 0) + g.amount);
+      if (g.metric === countOf(t) && g.at >= since) by.set(g.player, (by.get(g.player) ?? 0) + g.amount);
     }
     const players = [...by].map(([name, gained]) => ({ name, gained })).sort((a, b) => b.gained - a.gained);
     return { ...t.counter, gained: players.reduce((n, p) => n + p.gained, 0), waiting: 0, players };
@@ -115,7 +127,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
   function gain(teamId, metric, amount, player) {
     core.mustRun('nothing counts any more');
     gains.get(teamId).push({ metric, player, amount: Math.ceil(amount), at: nowIso() });
-    todo(teamId).filter((t) => t.counter?.metric === metric)
+    todo(teamId).filter((t) => countOf(t) === metric)
       .sort((a, b) => a.counter.target - b.counter.target)
       .forEach((t) => {
         const c = counterOf(teamId, t);
@@ -124,8 +136,10 @@ export function createPractice({ stage = 'random', board: played = null, random 
   }
   /** Part of what a tile asks for. */
   const gainSome = (teamId, tileId, player = you(teamId)) => {
-    const { metric, target } = core.tileById.get(tileId).counter;
-    gain(teamId, metric, target * (0.05 + random() * 0.1), player);
+    const t = core.tileById.get(tileId);
+    const some = t.counter.target * (0.05 + random() * 0.1);
+    // GP is handed in by the tenth of a million.
+    gain(teamId, countOf(t), t.counter.metric === 'gp' ? fromTenths(Math.ceil(some / fromTenths(1))) : some, player);
   };
   const counting = (teamId) => todo(teamId).filter((t) => t.counter);
   function mateGains(teamId) {
@@ -140,7 +154,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
     // Another tile on the same count may have finished it already.
     if (isDone(teamId, tileId)) return null;
     if (!openedBy(teamId, t.region)) throw new Error('Your team has not opened that region yet');
-    return gain(teamId, t.counter.metric, t.counter.target - counterOf(teamId, t).gained, by ?? you(teamId));
+    return gain(teamId, countOf(t), t.counter.target - counterOf(teamId, t).gained, by ?? you(teamId));
   }
 
   /** regions_pick */
@@ -263,7 +277,11 @@ export function createPractice({ stage = 'random', board: played = null, random 
     const all = core.game.status === 'finished';
     const visible = TILES.filter((t) => all || openedBy(teamId, t.region));
     return {
-      tiles: visible.map((t) => (t.counter ? { ...row(teamId, t), counter: counterOf(teamId, t) } : row(teamId, t))),
+      tiles: visible.map((t) => {
+        if (!t.counter) return row(teamId, t);
+        const counter = counterOf(teamId, t);
+        return { ...row(teamId, t), counter, ...(counter.metric === 'gp' && { evidence_points: counter.gained / fromTenths(1) }) };
+      }),
       regions: {
         threshold: THRESHOLD,
         passive: PASSIVE,
@@ -337,7 +355,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
       // Reading my XP finds some, or the button would seem to do nothing.
       regionsXpUpdateMe: async () => {
         readAt.set(teamId, nowIso());
-        const one = new Map(counting(teamId).map((t) => [t.counter.metric, t.id]));
+        const one = new Map(counting(teamId).filter((t) => t.counter.metric !== 'gp').map((t) => [t.counter.metric, t.id]));
         for (const id of one.values()) gainSome(teamId, id);
         return 1;
       },

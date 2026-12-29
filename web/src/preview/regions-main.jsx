@@ -80,7 +80,7 @@ function XpTiles() {
 
 // A practice game on an event's board where three tasks count themselves.
 const loadCounting = async () => {
-  const rows = REGIONS.flatMap((r) => squaresOf(r.key).slice(0, 5)).map((position, i) => ({
+  const rows = REGIONS.flatMap((r) => squaresOf(r.key).slice(0, r.key === 'karamja' ? 7 : 5)).map((position, i) => ({
     id: `demo-${position}`, position, name: `Task ${i + 1}`, icon: 'antique_lamp', description: null,
     completion: 'points', required_evidence: 1 + (i % 3), per_set: 1, options: [],
   }));
@@ -90,8 +90,10 @@ const loadCounting = async () => {
       Object.assign(karamja[i], { name, icon, required_evidence: 2 });
       return { tile_id: karamja[i].id, metric, target };
     });
+  [200, 500, 1200].forEach((m, i) => Object.assign(karamja[3 + i],
+    { name: `${m}M in loot`, icon: 'coins', completion: 'value', required_evidence: m * 10, per_set: null }));
   return boardFrom({ name: 'Demo event', region_threshold: 60, region_passive: 'karamja' }, rows,
-    rows.map(({ position }) => ({ position, worth: 1 })), counters);
+    rows.map(({ position }) => ({ position, worth: 1 })), counters, [{ region: 'karamja', dink_min: 100 }]);
 };
 
 function Harness() {

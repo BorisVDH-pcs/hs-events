@@ -903,6 +903,10 @@ export const adminXpTiles = (gameId) => rpc('admin_xp_tiles', { p_game_id: gameI
 export const adminSetTileCounter = (gameId, tileId, metric, target) =>
   rpc('admin_set_tile_counter', { p_game_id: gameId, p_tile_id: tileId, p_metric: metric, p_target: target });
 
+/** Region Bingo: a region's GP tiles share one total or not; `dinkMin` (tenths of a million) also lets Dink add to it. */
+export const adminSetRegionLoot = (gameId, region, shared, dinkMin) =>
+  rpc('admin_set_region_loot', { p_game_id: gameId, p_region: region, p_shared: shared, p_dink_min: dinkMin });
+
 /** Every team, furthest along first — also who wins if the game ends now. */
 export const snakesStandings = (gameId) =>
   rpc('snakes_standings', { p_game_id: gameId });
