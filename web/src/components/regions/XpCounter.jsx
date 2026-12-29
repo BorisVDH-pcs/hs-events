@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { amountText, counterLabel, counterShare, myAccountNote } from '../../lib/xpTiles.js';
+import { amountText, counterLabel, counterShare, myAccountNote, teamReadNote } from '../../lib/xpTiles.js';
 
 /** How many players are named before the rest fold away. */
 const TOP = 5;
 
 /**
  * How far the team is on a task that counts itself or on a shared GP total, who gained it, and the
- * button that has my own XP read now. `me` are my accounts, from regions_xp.
+ * button that has the whole team's XP read now. `me` (my accounts) and `reading` (how the team's
+ * reading goes) come from regions_xp.
  */
-export default function XpCounter({ counter, done = false, me, onUpdateMe }) {
+export default function XpCounter({ counter, done = false, me, reading, onUpdateTeam }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null);
   const loot = counter.metric === 'gp';
-  const mine = myAccountNote(me);
+  const wrong = myAccountNote(me);
+  const read = teamReadNote(reading);
   const { metric, target, gained } = counter;
   const share = done ? 1 : counterShare(counter);
   const players = counter.players ?? [];
@@ -21,7 +23,7 @@ export default function XpCounter({ counter, done = false, me, onUpdateMe }) {
   async function press() {
     setBusy(true); setNote(null);
     try {
-      if (!(await onUpdateMe())) setNote('Your XP was read less than 5 minutes ago. Try again in a moment.');
+      if (!(await onUpdateTeam())) setNote('Nothing to read yet: everyone was read in the last 15 minutes.');
     } catch (err) { setNote(err.message); } finally { setBusy(false); }
   }
 
@@ -68,18 +70,17 @@ export default function XpCounter({ counter, done = false, me, onUpdateMe }) {
         </div>
       )}
 
-      {onUpdateMe && !loot && (
+      {onUpdateTeam && !loot && (
         <div className="xp-counter-me">
-          {mine && <span className={mine.tone === 'warn' ? 'xp-counter-warn' : 'muted'} role="status">{mine.text}</span>}
-          {me?.length > 0 && (
-            <button type="button" className="ghost" disabled={busy || mine?.tone === 'busy'} onClick={press}>Update me</button>
-          )}
+          {wrong && <span className="xp-counter-warn" role="status">{wrong}</span>}
+          {read && <span className="muted" role="status">{read}</span>}
+          <button type="button" className="ghost" disabled={busy || reading?.asking > 0} onClick={press}>Update team</button>
           {note && <p className="muted" role="status">{note}</p>}
         </div>
       )}
       {!done && (
         <p className="muted xp-counter-how">
-          {!loot ? 'No screenshots needed. New XP shows after you log out of the game.'
+          {!loot ? 'No screenshots needed. New XP shows after the player logs out of the game.'
             : `It does not matter on which GP tile you hand in.${counter.dink_min
               ? ` With Dink, drops of ${amountText('gp', counter.dink_min)} or more count by themselves, so don’t hand those in again.` : ''}`}
         </p>

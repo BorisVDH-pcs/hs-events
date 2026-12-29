@@ -2,7 +2,7 @@
 // that its list of what can be counted is the database's.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WOM_COUNTERS, amountText, counterText, guessCounter, myAccountNote, readAmount, withCounters, fromTenths, lootTarget } from '../src/lib/xpTiles.js';
+import { WOM_COUNTERS, amountText, counterText, guessCounter, myAccountNote, teamReadNote, readAmount, withCounters, fromTenths, lootTarget } from '../src/lib/xpTiles.js';
 
 const sql = readFileSync(new URL('../../supabase/migrations/20261229220000_region_xp_tiles.sql', import.meta.url), 'utf8');
 const listed = [.../select array\[([^\]]+)\]/.exec(sql)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
@@ -42,11 +42,13 @@ for (const other of ['The Challenge Mode Experience', '3 Dragon axes', '4M coins
 
 const now = Date.parse('2026-12-29T12:00:00Z');
 const read = (min) => new Date(now - min * 60000).toISOString();
-assert.equal(myAccountNote([], now).tone, 'warn');
-assert.match(myAccountNote([{ rsn: 'A', problem: 'Not on the hiscores.' }], now).text, /^A: Not on/);
-assert.equal(myAccountNote([{ rsn: 'A', asking: true }], now).tone, 'busy');
-assert.match(myAccountNote([{ rsn: 'A', read_at: read(5) }, { rsn: 'B', read_at: read(130) }], now).text, /2 h ago/);
-assert.equal(myAccountNote([{ rsn: 'A', read_at: null }], now), null);
+assert.match(myAccountNote([]), /RuneScape name/);
+assert.match(myAccountNote([{ rsn: 'B', problem: null }, { rsn: 'A', problem: 'Not on the hiscores.' }]), /^A: Not on/);
+assert.equal(myAccountNote([{ rsn: 'A', problem: null }]), null);
+assert.match(teamReadNote({ accounts: 30, asking: 12, read_at: read(5) }, now), /12 of 30 to go/);
+assert.match(teamReadNote({ accounts: 30, asking: 0, read_at: read(130) }, now), /2 h ago/);
+assert.equal(teamReadNote({ accounts: 0, asking: 0, read_at: null }, now), null);
+assert.equal(teamReadNote(undefined, now), null);
 
 const tile = { id: 't' };
 const view = { tiles: [tile, { id: 'u' }], regions: new Map([['x', { tiles: [tile] }]]) };

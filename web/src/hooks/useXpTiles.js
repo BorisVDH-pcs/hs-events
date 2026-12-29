@@ -2,16 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameServer } from '../lib/gameServer.js';
 
 const POLL_MS = 60_000;
-// While my own accounts are being read, which takes a few seconds.
+// While my team is being read: seconds for a few accounts, some minutes for thirty.
 const WAIT_MS = 5_000;
 
 /**
  * My team's counting tiles (regions_xp), or null. While the game is `live`, read every minute the
  * page is in view, when it comes back into view, and when `feedKey` moves (a
- * region was opened). Returns { xp, updateMe }.
+ * region was opened). Returns { xp, updateTeam }.
  */
 export default function useXpTiles(gameId, active, live, feedKey) {
-  const { regionsXp, regionsXpUpdateMe } = useGameServer();
+  const { regionsXp, regionsXpUpdateTeam } = useGameServer();
   const [xp, setXp] = useState(null);
   const seq = useRef(0);
 
@@ -23,7 +23,7 @@ export default function useXpTiles(gameId, active, live, feedKey) {
     } catch { /* what is on screen stays until the next read */ }
   }, [gameId, regionsXp]);
 
-  const asking = Boolean(xp?.me?.some((m) => m.asking));
+  const asking = xp?.team?.asking > 0;
   useEffect(() => { if (active) load(); }, [active, load, feedKey]);
   useEffect(() => {
     if (!active || !live) return undefined;
@@ -33,11 +33,11 @@ export default function useXpTiles(gameId, active, live, feedKey) {
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
   }, [active, live, load, asking]);
 
-  const updateMe = useCallback(async () => {
-    const n = await regionsXpUpdateMe(gameId);
+  const updateTeam = useCallback(async () => {
+    const n = await regionsXpUpdateTeam(gameId);
     await load();
     return n;
-  }, [gameId, load, regionsXpUpdateMe]);
+  }, [gameId, load, regionsXpUpdateTeam]);
 
-  return { xp: active ? xp : null, updateMe };
+  return { xp: active ? xp : null, updateTeam };
 }

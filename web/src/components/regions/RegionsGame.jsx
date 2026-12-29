@@ -51,7 +51,7 @@ export default function RegionsGame({
   game, teams, myTeamId, myRole, view: board, standings, events, evidence, actions, onRefresh, tileTools, side = null,
 }) {
   const { showBoard } = usePlayerView();
-  const { xp, updateMe } = useXpTiles(
+  const { xp, updateTeam } = useXpTiles(
     game.id, Boolean(myTeamId) && ['active', 'finished'].includes(game.status), game.status === 'active', events?.[0]?.id ?? null,
   );
   const view = useMemo(() => withCounters(board, xp), [board, xp]);
@@ -268,7 +268,8 @@ export default function RegionsGame({
                     onBack={() => setTileId(null)}
                     me={xp?.me}
                     regionTiles={region.tiles}
-                    onUpdateMe={submittable && region.opened ? async () => { const n = await updateMe(); onRefresh?.(); return n; } : null}
+                    reading={xp?.team}
+                    onUpdateTeam={submittable && region.opened ? async () => { const n = await updateTeam(); onRefresh?.(); return n; } : null}
                   />
                   {tileTools?.(tile)}
                 </>

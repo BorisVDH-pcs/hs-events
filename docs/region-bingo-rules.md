@@ -117,8 +117,10 @@ the site then counts it and completes the tile by itself.
   on the team is read through Wise Old Man at that moment, and what they gain
   after it counts. A skill the hiscores do not rank starts at 0.
 - Two tiles on the same skill share one count: the bigger one finishes both.
-- Players are read again about every two hours, when they press **Update me**,
-  and once in the last twenty minutes.
+- Players are read again about every two hours, when anyone on the team presses
+  **Update team**, and once in the last twenty minutes. A press reads the whole
+  team: a teammate's account at most once in fifteen minutes, one's own once in
+  five. Thirty accounts take two to three minutes.
 - **The hiscores only change when a player logs out**, so a session already
   running when the region opened counts whole, and the last one counts only if
   its player logs out before the end.

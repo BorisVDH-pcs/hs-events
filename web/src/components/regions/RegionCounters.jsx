@@ -66,7 +66,7 @@ export default function RegionCounters({ game, tiles, teams, active = true }) {
         title="XP and EHB tiles"
         lead="Switched on, a tile adds up what the whole team gains and completes itself."
         more={'Counting starts when a team opens the region. Each player is read from Wise Old Man then, again about every '
-          + 'two hours, and when they press "Update me". The hiscores only change when a player logs out. '
+          + 'two hours, and when somebody on the team presses "Update team". The hiscores only change when a player logs out. '
           + 'No screenshots are asked for.'}
       />
       {error && <p className="error" role="alert">{error}</p>}

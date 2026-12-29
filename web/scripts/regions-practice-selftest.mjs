@@ -228,7 +228,7 @@ for (let seed = 1; seed <= 40; seed += 1) {
   assert.deepEqual([at[0], at[1], at[2]].map((p) => tileAt(p).claim_status), ['completed', 'completed', null], 'the largest finishes the smaller');
   assert.equal(xp.evidenceFor(xp.me).length, 0);
   xp.pick(xp.me, 'morytania');
-  assert.equal(await xp.serverFor(xp.me).regionsXpUpdateMe(), 1);
+  assert.equal(await xp.serverFor(xp.me).regionsXpUpdateTeam(), 1);
   assert.ok(tileAt(at[2]).counter.gained > 0);
   assert.throws(() => xp.finishTask(xp.me, `${PRACTICE}tile-${squaresOf('desert')[0]}`), /not opened/);
   let partway = 0;

@@ -441,9 +441,9 @@ export const regionsPick = noRegions;
 export const regionsReplay = () => Promise.resolve([]);
 export const settleRegions = () => Promise.resolve(false);
 // XP tiles: the regions harness fills these in for its "XP tiles" view.
-export const xpFixture = { read: () => null, updateMe: () => 0 };
+export const xpFixture = { read: () => null, updateTeam: () => 0 };
 export const regionsXp = async () => xpFixture.read();
-export const regionsXpUpdateMe = async () => xpFixture.updateMe();
+export const regionsXpUpdateTeam = async () => xpFixture.updateTeam();
 // regionsStandings comes from stub-admin.js (the admin Track lists the teams).
 
 // Imported by AdminOverview, which the bingo overview borrows a helper from.
