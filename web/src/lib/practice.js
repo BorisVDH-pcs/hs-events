@@ -26,5 +26,12 @@ export function refusePracticeRequest(url, body) {
   if (/practice(::|%3A%3A)/i.test(url) || (typeof body === 'string' && body.includes(PRACTICE))) throw refusal();
 }
 
-/** The games that have one, for the console. */
+/** The games that have one. */
 export const PRACTICE_MODES = ['regions', 'bingo', 'battleships', 'snakes'];
+
+/**
+ * The ones on an organiser's Events page: every moderator gets them, whichever
+ * games they run, but Region Bingo only shows to its own moderators and admins.
+ */
+export const practiceModesFor = ({ isAdmin, modes }) =>
+  PRACTICE_MODES.filter((m) => m !== 'regions' || isAdmin || modes.includes(m));

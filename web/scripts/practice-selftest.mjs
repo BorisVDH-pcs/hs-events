@@ -2,7 +2,7 @@
 // four have in common. Region Bingo's own is regions-practice-selftest.mjs.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { PRACTICE, PRACTICE_MODES, isPracticeId } from '../src/lib/practice.js';
+import { PRACTICE, PRACTICE_MODES, isPracticeId, practiceModesFor } from '../src/lib/practice.js';
 import { STAGES } from '../src/lib/practiceGame.js';
 import { dealTasks } from '../src/lib/practiceTasks.js';
 import { createPractice as regions } from '../src/lib/regionsPractice.js';
@@ -18,6 +18,11 @@ import { placementError } from '../src/lib/board.js';
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const make = { regions, bingo, battleships, snakes };
 assert.deepEqual(Object.keys(make).sort(), [...PRACTICE_MODES].sort());
+
+// ---- Who sees which ----
+assert.deepEqual(practiceModesFor({ isAdmin: true, modes: [] }), PRACTICE_MODES);
+assert.deepEqual(practiceModesFor({ isAdmin: false, modes: ['regions'] }), PRACTICE_MODES);
+assert.deepEqual(practiceModesFor({ isAdmin: false, modes: ['challenge'] }), ['bingo', 'battleships', 'snakes']);
 
 // ---- Nothing leaves the page ----
 // What a screen inside a game calls by itself goes through lib/gameServer.js,
