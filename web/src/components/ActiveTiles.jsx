@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { fireTile } from '../lib/supabase.js';
+import { useGameServer } from '../lib/gameServer.js';
 import { fromPosition, coordLabel } from '../lib/board.js';
 import { tileProgress } from '../lib/tileProgress.js';
 import TileIcon from './TileIcon.jsx';
@@ -47,8 +47,9 @@ function sinceText(iso) {
  * miss with several cards on screen.
  */
 export default function ActiveTiles({
-  tiles, maxActive, onFired, onRefresh, emptyHint, gameId, teamId,
+  tiles, maxActive, onFired, onRefresh, emptyHint, gameId, teamId, tileTools,
 }) {
+  const { fireTile } = useGameServer();
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState(null);
   const [selectedClaimId, setSelectedClaimId] = useState(null);
@@ -207,6 +208,8 @@ export default function ActiveTiles({
                   else onRefresh?.();
                 }}
               />
+
+              {tileTools?.(tile)}
 
               {/* Rescue only. Since 0023 the shot goes off inside the same
                   transaction as the last piece of evidence, so a tile cannot

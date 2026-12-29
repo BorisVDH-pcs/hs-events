@@ -42,27 +42,25 @@
 .page-head > div { min-width: 0; }
 .page-head p { margin: 0; }
 .page-head > button { flex: none; min-height: 44px; }
-/* The way into a practice game, under the events. */
-.practice-card { position: relative; display: grid; padding: 0; overflow: hidden; }
-.practice-card img {
-  width: 100%; height: 9rem; object-fit: cover;
-  -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent);
+/* The ways into a practice game, under the events: a picture of each board. */
+.practice-card p { margin: 0 0 var(--s-3); }
+.practice-card ul {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--s-3);
+  margin: 0; padding: 0; list-style: none;
 }
-.practice-card-text { position: relative; margin-top: -2rem; padding: 0 var(--s-4) var(--s-4); }
-.admin .practice-card h3 { display: block; margin: 0 0 var(--s-1); font-size: var(--t-title3); font-weight: 700; }
-.practice-card p { margin: 0 0 var(--s-4); color: var(--label-2); font-size: var(--t-subhead); }
 .practice-card button {
-  display: flex; align-items: center; justify-content: center; gap: var(--s-2);
-  width: 100%; min-height: 48px;
+  position: relative; display: block; width: 100%; padding: 0; overflow: hidden; aspect-ratio: 4 / 3;
+  border: 0; border-radius: var(--r-lg); background: var(--fill-2); color: var(--text);
 }
-@media (min-width: 700px) {
-  .practice-card img {
-    position: absolute; inset: 0 0 0 auto; width: 60%; height: 100%;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); mask-image: linear-gradient(90deg, transparent, #000 60%);
-  }
-  .practice-card-text { margin: 0; padding: var(--s-5); max-width: 24rem; }
-  .practice-card button { width: auto; padding-inline: 1.4rem; }
+.practice-card button:hover { filter: brightness(1.12); }
+.practice-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.practice-card span {
+  position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: .4rem;
+  padding: 2.2rem .75rem .65rem; background: linear-gradient(transparent, rgb(0 0 0 / .88));
+  font-size: var(--t-subhead); font-weight: 600; text-align: left;
 }
+.practice-card svg { flex: none; color: var(--gold); }
+@media (min-width: 700px) { .practice-card ul { grid-template-columns: repeat(4, 1fr); } }
 .page-head + .card-more { margin: 0 0 var(--s-3); }
 .to-do { color: var(--gold); }
 

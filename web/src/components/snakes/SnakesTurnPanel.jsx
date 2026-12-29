@@ -1,6 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { snakesOpenTile, snakesRoll, snakesSpendRollback } from '../../lib/supabase.js';
-import { tradePet } from '../../lib/evidence.js';
+import { useGameServer } from '../../lib/gameServer.js';
 import { ANSWER_MS, within } from '../../lib/sendOnce.js';
 import { canRoll, currentTile, rollbackSize, snakesEventText, LAST_TILE } from '../../lib/snakes.js';
 import { tileProgressText } from '../../lib/tileProgress.js';
@@ -33,7 +32,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  * read off the feed. The server refuses a second trade either way; this only
  * stops the panel offering one.
  */
-export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh }) {
+export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh, tileTools }) {
+  const { snakesOpenTile, snakesRoll, snakesSpendRollback } = useGameServer();
   const uploaderRef = useRef(null);
   const petRef = useRef(null);
   const [busy, setBusy] = useState(null);  // 'roll' | 'rollback' | null
@@ -168,6 +168,8 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
             />
           )}
 
+          {tileTools?.(tile)}
+
           {mine.length > 0 && hiddenFor !== tile.position && (
             <EvidencePanel
               title={tile.name}
@@ -235,6 +237,7 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
  * before it is sent. Exposes `stageFiles` for the panel's paste handler.
  */
 const PetTrade = forwardRef(function PetTrade({ game, team, tile, confirm, onClose, onDone }, ref) {
+  const { snakesOpenTile, tradePet } = useGameServer();
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);

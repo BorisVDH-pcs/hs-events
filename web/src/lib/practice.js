@@ -27,4 +27,4 @@ export function refusePracticeRequest(url, body) {
 }
 
 /** The games that have one, for the console. */
-export const PRACTICE_MODES = ['regions'];
+export const PRACTICE_MODES = ['regions', 'bingo', 'battleships', 'snakes'];

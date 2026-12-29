@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { settleBingo } from '../../lib/supabase.js';
+import { useGameServer } from '../../lib/gameServer.js';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { canSubmit, countLabel, resultText, timeIsUp } from '../../lib/bingo.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
@@ -28,8 +28,14 @@ import { usePlayerView } from '../../lib/playerView.js';
  * The database records it within a minute by itself (event_clock); this page
  * asks it to straight away (bingo_settle) when its countdown reaches zero --
  * see useSettleAtEnd.
+ *
+ * `tileTools` and `side` are a practice game's: its buttons under the tile, and
+ * its controls at the bottom of the right column. A real game passes neither.
  */
-export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh }) {
+export default function BingoGame({
+  game, teams, myTeamId, myRole, tiles, standings, events, evidence, onRefresh, tileTools, side = null,
+}) {
+  const { settleBingo } = useGameServer();
   const { showBoard } = usePlayerView();
   const [selectedId, setSelectedId] = useState(null);
   const [viewTeamId, setViewTeamId] = useState(null);
@@ -158,19 +164,22 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
           <div className="side-col" id="bingo-tile-section">
             <PhoneSheet open={Boolean(selected)} label="Tile" onClose={() => setSelectedId(null)}>
               {selected ? (
-                <BingoTilePanel
-                  tile={selected}
-                  gameId={game.id}
-                  teamId={myTeamId}
-                  submittable={submittable}
-                  closedReason={closedReason}
-                  readOnly={Boolean(viewTeamId)}
-                  evidence={evidence}
-                  onRefresh={onRefresh}
-                  marks={marks}
-                  onMark={toggle}
-                  onClose={() => setSelectedId(null)}
-                />
+                <>
+                  <BingoTilePanel
+                    tile={selected}
+                    gameId={game.id}
+                    teamId={myTeamId}
+                    submittable={submittable}
+                    closedReason={closedReason}
+                    readOnly={Boolean(viewTeamId)}
+                    evidence={evidence}
+                    onRefresh={onRefresh}
+                    marks={marks}
+                    onMark={toggle}
+                    onClose={() => setSelectedId(null)}
+                  />
+                  {!viewTeamId && tileTools?.(selected)}
+                </>
               ) : (
                 <GameHint
                   title={isFinished ? 'Final card' : 'Pick any tile'}
@@ -181,6 +190,7 @@ export default function BingoGame({ game, teams, myTeamId, myRole, tiles, standi
                 />
               )}
             </PhoneSheet>
+            {side}
           </div>
         </div>
       </section>
