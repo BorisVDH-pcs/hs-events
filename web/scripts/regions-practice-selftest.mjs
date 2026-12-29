@@ -195,6 +195,29 @@ for (let seed = 1; seed <= 40; seed += 1) {
       for (const w of worths) assert.equal(sim.board(sim.me, true).regions.worth[w.position], w.worth);
     }
   }
+  // One region open to everyone: there from the start, next to the first pick, and it never earns one.
+  const withFree = boardFrom({ ...event, region_passive: 'karamja' }, rows, worths);
+  const free = createPractice({ stage: 'start', board: withFree, random: seeded(3) });
+  assert.deepEqual([viewOf(free).needsStart, viewOf(free).tiles.length], [true, 10]);
+  assert.throws(() => free.pick(free.me, 'karamja'), /already has/);
+  for (const t of viewOf(free).tiles) free.finishTask(free.me, t.id);
+  assert.deepEqual([viewOf(free).needsStart, viewOf(free).picks], [true, 0], 'all of it done, and still no pick');
+  assert.ok(!free.eventsFor(free.me).some((e) => e.type === 'region_completed'));
+  assert.throws(() => free.pick(free.me, 'desert', false), /captain/);
+  assert.equal(free.pick(free.me, 'desert').first, true);
+  assert.throws(() => free.pick(free.me, 'asgarnia'), /No pick yet/);
+  for (const stage of Object.keys(STAGES)) {
+    for (let seed = 1; seed <= 10; seed += 1) {
+      const g = createPractice({ stage, board: withFree, random: seeded(seed * 104729) });
+      g.playToEnd();
+      const played = replayFrames(await g.serverFor(g.me).regionsReplay(), g.game.started_at);
+      assert.ok(!played.some((f) => f.opened?.region === 'karamja'), 'no news in the replay');
+      for (const r of g.standingsFor(g.me)) {
+        assert.equal(played.at(-1).points[r.team_id] ?? 0, r.points);
+        assert.ok(r.regions_open.includes('karamja') && !r.regions_complete.includes('karamja'));
+      }
+    }
+  }
   const sim = createPractice({ stage: 'start', board: real, random: seeded(3) });
   while (sim.canOpen(sim.me) || sim.canFinish(sim.me)) if (!sim.mateOpens(sim.me)) sim.mateFinishes(sim.me);
   assert.ok([...viewOf(sim).regions.values()].every((r) => r.points === r.total), 'every kind of tile can be finished');

@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { regionByKey } from '../lib/regions.js';
 
 /**
  * The player-facing "How to Play" guide: a welcome screen, a spotlighted
@@ -239,7 +240,7 @@ const BINGO_STEPS = [
   },
 ];
 
-/** Region Bingo (docs/region-bingo-rules.md). `{threshold}` is set per game. */
+/** Region Bingo (docs/region-bingo-rules.md). `{threshold}` and `{passive}` are set per game. */
 const REGIONS_STEPS = [
   {
     targetId: 'app-header',
@@ -249,7 +250,7 @@ const REGIONS_STEPS = [
   {
     targetId: 'regions-map-section',
     title: '🗺️ The Map',
-    body: "Your <strong>captain</strong> picks the first region when the game starts. Press an open region to see its tasks, and <strong>World map</strong> to go back.",
+    body: "Your <strong>captain</strong> picks the first region when the game starts. {passive}Press an open region to see its tasks, and <strong>World map</strong> to go back.",
   },
   {
     targetId: 'regions-side-section',
@@ -351,7 +352,7 @@ const MODES = {
  * a phase you are past cannot do. A section that can only fail is worse
  * company than one that is not there.
  */
-function buildSteps({ mode, maxActive, threshold, status, waiting }) {
+function buildSteps({ mode, maxActive, threshold, passive, status, waiting }) {
   return (MODES[mode] ?? MODES.battleships).steps
     // The waiting room is the exception: nothing on it can be highlighted
     // anyway, and it is where a player has time to read the whole game.
@@ -360,7 +361,9 @@ function buildSteps({ mode, maxActive, threshold, status, waiting }) {
       ...s,
       body: s.body
         .replaceAll('{maxActive}', String(maxActive))
-        .replaceAll('{threshold}', String(threshold)),
+        .replaceAll('{threshold}', String(threshold))
+        .replaceAll('{passive}', passive
+          ? `<strong>${regionByKey.get(passive)?.name}</strong> is open to every team from the start: its points count, but earn no new region. ` : ''),
     }));
 }
 
@@ -374,11 +377,11 @@ function scrollToTarget(el) {
 }
 
 const Guide = forwardRef(function Guide({
-  autoShow, onTabNeed, onTargetNeed, maxActive = 3, threshold = 50, status, mode = 'battleships', waiting = false,
+  autoShow, onTabNeed, onTargetNeed, maxActive = 3, threshold = 50, passive = null, status, mode = 'battleships', waiting = false,
 }, ref) {
   const steps = useMemo(
-    () => buildSteps({ mode, maxActive, threshold, status, waiting }),
-    [mode, maxActive, threshold, status, waiting]
+    () => buildSteps({ mode, maxActive, threshold, passive, status, waiting }),
+    [mode, maxActive, threshold, passive, status, waiting]
   );
   // The current tour step's target is not on the page (the waiting room).
   const [missing, setMissing] = useState(false);
