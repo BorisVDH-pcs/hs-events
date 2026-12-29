@@ -6252,6 +6252,9 @@ a.review-shot-frame:focus-visible .review-shot-open { opacity: 1; }
   font-size: .875rem; color: var(--label-2);
 }
 .token-once-steps strong { color: var(--text); font-weight: 600; }
+.dink-steps { display: grid; gap: .55rem; margin-top: 1.4rem; }
+.dink-steps h3, .dink-steps p { margin: 0; }
+.dink-steps p { font-size: .875rem; }
 /* Five at most, so no scroll box of its own inside a dialog that scrolls. */
 .token-list { max-height: none; overflow: visible; }
 

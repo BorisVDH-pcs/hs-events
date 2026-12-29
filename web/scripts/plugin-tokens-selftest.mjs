@@ -92,9 +92,15 @@ assert.match(section, /if \(tokens === undefined \|\| tokens === null\) return n
   'no section until the first answer, and none at all without plugin tokens');
 const lib = readFileSync(new URL('../src/lib/supabase.js', import.meta.url), 'utf8');
 assert.match(lib, /if \(isMissingFunction\(error\)\) return null;/, 'pluginTokens() answers null for a missing function');
-// The two Dink settings that stop drops arriving, named as Dink names them.
+// The Dink settings that stop drops arriving, named as Dink names them.
 assert.match(section, /<strong>Min Loot value<\/strong> at 0/, 'the steps say to leave the minimum at 0');
-assert.match(section, /<strong>Loot Webhook\s+Override<\/strong> empty/, 'and the loot override empty');
+assert.match(section, /<strong>Loot Webhook Override<\/strong> and <strong>Pet Webhook\s+Override<\/strong>/,
+  'and name both overrides');
+assert.match(section, /add yours there too, on a\s+new line/, 'a link already in an override gets ours under it');
+assert.match(section, /If it is empty, leave it empty/, 'and an empty one stays empty');
+// The steps are there with a new link and without one, never twice.
+assert.equal(section.match(/<DinkSteps \/>/g).length, 2);
+assert.match(section, /\{!fresh && \(\s*<div className="dink-steps">/, 'the steps stay on the tab when no new link is shown');
 // Shown once: the token is never written anywhere the browser keeps.
 assert.doesNotMatch(section, /localStorage|sessionStorage|indexedDB/, 'the link is never stored in the browser');
 
