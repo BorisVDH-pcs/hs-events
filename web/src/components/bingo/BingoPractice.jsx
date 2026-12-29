@@ -3,7 +3,8 @@ import { createPractice } from '../../lib/bingoPractice.js';
 import PracticeFrame, { usePractice } from '../practice/PracticeFrame.jsx';
 import BingoGame from './BingoGame.jsx';
 
-const COUNTDOWN_MS = 10_000;
+const COUNTDOWN_MS = 11_500;
+const FINAL_MS = 3_599_000;
 
 /** A practice game of Bingo: BingoGame on a made-up event (lib/bingoPractice.js). See PracticeFrame. */
 export default function BingoPractice({ onLeave = null, teams: switchTeams = false }) {
@@ -19,6 +20,8 @@ export default function BingoPractice({ onLeave = null, teams: switchTeams = fal
     evidence: sim.evidenceFor(teamId),
   }), [sim, teamId, version]);
 
+  const rival = sim.teams.find((t) => t.id !== teamId).id;
+
   return (
     <PracticeFrame
       practice={practice}
@@ -26,6 +29,12 @@ export default function BingoPractice({ onLeave = null, teams: switchTeams = fal
       onLeave={onLeave}
       switchTeams={switchTeams}
       rows={running ? [
+        { icon: 'activity', label: 'A teammate hands in a screenshot', run: () => sim.mateHandsIn(teamId) },
+        sim.leads(teamId)
+          ? { icon: 'standings', label: 'Another team takes the lead', run: () => sim.takeLead(rival, sim.mate(rival)) }
+          : { icon: 'standings', label: 'Your team takes the lead', run: () => sim.takeLead(teamId, sim.mate(teamId)) },
+        { icon: 'history', label: 'The final hour begins', run: () => sim.endIn(FINAL_MS) },
+        { icon: 'award', label: 'Finish your whole card', run: () => sim.finishCard(teamId) },
         { icon: 'done', label: 'A teammate finishes a tile', run: () => sim.mateFinishes(teamId) },
         { icon: 'history', label: 'Only 10 seconds left', run: () => sim.endIn(COUNTDOWN_MS) },
         { icon: 'finish', label: 'Skip to the end', run: () => sim.playToEnd() },
@@ -44,7 +53,9 @@ export default function BingoPractice({ onLeave = null, teams: switchTeams = fal
           evidence={shown.evidence}
           onRefresh={refresh}
           tileTools={(tile) => (running && tile.claim_status !== 'completed'
-            ? tileTools(() => sim.finishTask(teamId, tile.id)) : null)}
+            ? tileTools(() => sim.finishTask(teamId, tile.id), {
+              one: sim.needsMore(teamId, sim.tileById.get(tile.id)) ? () => sim.handInOne(teamId, tile.id) : null,
+            }) : null)}
           side={side}
         />
       )}

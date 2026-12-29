@@ -4,7 +4,7 @@ import {
   settleBingo, snakesOpenTile, snakesRoll, snakesSpendRollback, spendPetJar, teamRosters, tileMark, tileMarks,
 } from './supabase.js';
 import { signedUrls, tradePet, uploadEvidence } from './evidence.js';
-import { gameHistory, subscribeToGameEvents } from './gameEvents.js';
+import { gameHistory, replayEvents, subscribeToGameEvents } from './gameEvents.js';
 import { uploadPetJar } from './petJar.js';
 
 /**
@@ -19,7 +19,7 @@ import { uploadPetJar } from './petJar.js';
 export const LIVE_SERVER = {
   // any game
   uploadEvidence, signedUrls, evidenceSourcesFor, tileMarks, tileMark, gameAwards, teamRosters, renameTeam,
-  regionsReplay,
+  regionsReplay, replayEvents,
   openBingoTile, settleBingo,
   snakesRoll, snakesOpenTile, snakesSpendRollback, tradePet,
   // battleships

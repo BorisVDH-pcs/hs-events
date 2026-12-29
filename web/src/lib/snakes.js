@@ -200,7 +200,8 @@ function walk(a, b) {
  * of { tile, kind } steps, read off a `team_moved` payload:
  *
  *   'step'  -- one tile along the path (the die, a rollback, a skip)
- *   'slide' -- straight there (down a snake, up a ladder, or an organiser's move)
+ *   'slide' -- straight there (down a snake, up a ladder, or an organiser's move).
+ *              A snake or a ladder also says where it starts: `from`
  *
  * Start (0) is off the board, so a walk from Start begins on tile 1.
  */
@@ -232,7 +233,7 @@ export function movePath(p) {
   stepTo(shifted);
 
   for (const j of jumps) {
-    steps.push({ tile: Number(j.to), kind: 'slide' });
+    steps.push({ tile: Number(j.to), kind: 'slide', from: Number(j.from) });
     stepTo(Number(j.then ?? j.to));
   }
   // Belt and braces: whatever the payload said, end where the server put it.

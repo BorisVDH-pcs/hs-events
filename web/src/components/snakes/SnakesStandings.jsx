@@ -1,5 +1,6 @@
 import { teamInitials, LAST_TILE } from '../../lib/snakes.js';
 import TeamDot from './TeamDot.jsx';
+import { useGlide } from '../fun/Lead.jsx';
 import { SectionTitle } from '../Icon.jsx';
 
 /**
@@ -11,19 +12,20 @@ import { SectionTitle } from '../Icon.jsx';
  */
 export default function SnakesStandings({ standings, myTeamId, onFind }) {
   const initials = teamInitials(standings);
+  const list = useGlide(standings.map((s) => s.team_id));
   return (
     <section className="bingo-standings snakes-standings stats-panel" aria-labelledby="standings-title">
       <h2 id="standings-title"><SectionTitle icon="standings">Standings</SectionTitle></h2>
       {standings.length === 0 ? (
         <p className="muted">No teams yet.</p>
       ) : (
-        <ol>
+        <ol ref={list}>
           {standings.map((s) => {
             const mine = s.team_id === myTeamId;
             const tile = s.board_tile ?? 0;
             const rollbacks = s.rollbacks_available ?? 0;
             return (
-              <li key={s.team_id} className={mine ? 'mine' : ''}>
+              <li key={s.team_id} data-row={s.team_id} className={mine ? 'mine' : ''}>
                 <button
                   className="standings-row"
                   title={tile ? `Show ${s.team_name} on the board` : `${s.team_name} is still at Start`}

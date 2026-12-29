@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPractice } from '../../lib/battleshipsPractice.js';
-import { REVEAL_DELAY_MS } from '../../lib/fireEffect.js';
+import { REVEAL_DELAY_MS, SHOT_LEAD_MS } from '../../lib/fireEffect.js';
 import PracticeFrame, { usePractice } from '../practice/PracticeFrame.jsx';
 import FireEffect from '../FireEffect.jsx';
 import BattleshipsGame from './BattleshipsGame.jsx';
@@ -24,18 +24,24 @@ export default function BattleshipsPractice({
   const setTab = onBoardTab ?? setOwnTab;
 
   const [shot, setShot] = useState(null);
+  const [loaded, setLoaded] = useState(null); // my team's tile whose fuse is burning
   const firing = useRef(null); // the wait until the cannon is done
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const stop = sim.subscribe((e, past) => {
       if (e.type !== 'shot_fired' || past) return;
-      setShot({ nonce: e.id, result: e.payload.result });
+      const mine = e.team_id === teamId;
       setBusy(true);
+      setLoaded(mine ? { id: e.id, tile: sim.tilesFor(teamId).find((t) => t.id === e.payload.tile_id), mine: e.payload.by === `${teamId}-0` } : null);
       clearTimeout(firing.current);
-      firing.current = setTimeout(() => { firing.current = null; setBusy(false); refresh(); }, REVEAL_DELAY_MS);
+      const cannon = () => {
+        setShot({ nonce: e.id, result: e.payload.result });
+        firing.current = setTimeout(() => { firing.current = null; setBusy(false); refresh(); }, REVEAL_DELAY_MS);
+      };
+      if (mine) firing.current = setTimeout(cannon, SHOT_LEAD_MS); else cannon();
     });
-    return () => { stop(); clearTimeout(firing.current); firing.current = null; setShot(null); setBusy(false); };
-  }, [sim, refresh]);
+    return () => { stop(); setLoaded(null); clearTimeout(firing.current); firing.current = null; setShot(null); setBusy(false); };
+  }, [sim, refresh, teamId]);
 
   /** Nothing new shows while the cannon is still going. */
   const later = useCallback(() => { if (!firing.current) refresh(); }, [refresh]);
@@ -74,7 +80,9 @@ export default function BattleshipsPractice({
           { icon: 'play', label: 'Start the game', run: () => sim.startGame(), off: !sim.fleetReady(teamId) },
         ] : running || busy ? [
           { icon: 'award', label: 'You sink a ship', run: on('enemy', () => sim.sinks(teamId)), off: busy },
-          { icon: 'alert', label: 'The enemy fires at you', run: on('fleet', () => sim.fires(enemy)), off: busy },
+          { icon: 'done', label: 'A teammate finishes a tile', run: on('enemy', () => sim.mateFinishes(teamId)), off: busy },
+          { icon: 'activity', label: 'A teammate hands in a screenshot', run: on('enemy', () => sim.mateHandsIn(teamId)), off: busy },
+          { icon: 'alert', label: 'The enemy hits you', run: () => sim.hits(enemy), off: busy },
           { icon: 'activity', label: 'The enemy sinks your ship', run: on('fleet', () => sim.sinks(enemy)), off: busy },
           { icon: 'help', label: 'Get a preview for the pet jar', run: () => sim.addPet(teamId), off: busy },
           { icon: 'finish', label: 'Skip to the end', run: () => sim.playToEnd(), off: busy },
@@ -99,8 +107,11 @@ export default function BattleshipsPractice({
             onBoardTab={setTab}
             tileTools={(tile, onFired) => (running || busy
               // Three of them under each other, so the short form.
-              ? tileTools(() => onFired(tile, sim.finishTask(teamId, tile.id).result), { off: busy, brief: true }) : null)}
+              ? tileTools(() => onFired(tile, sim.finishTask(teamId, tile.id).result), { off: busy, brief: true, one: sim.needsMore(teamId, sim.tileById.get(tile.id)) ? () => sim.handInOne(teamId, tile.id) : null,
+              }) : null)}
             side={side}
+            loaded={loaded}
+            onLoadedSeen={() => setLoaded(null)}
           />
         )}
       </PracticeFrame>

@@ -74,7 +74,7 @@ export function usePractice(create) {
  *   onLeave      back to where it was opened
  *   switchTeams  also offer the other teams' screens (the harness)
  *   onStart      another game was started
- *   children     ({ side, tileTools(finish, { off, brief }) }) => the game's own screen
+ *   children     ({ side, tileTools(finish, { off, brief, one }) }) => the game's own screen
  */
 export default function PracticeFrame({
   practice, game, rows, lead = null, heading = 'Make it happen', sheet = false, onLeave, switchTeams, onStart, children,
@@ -93,9 +93,10 @@ export default function PracticeFrame({
   const press = (fn) => () => { setOpen(false); fn(); refresh(); };
   const shown = rows.filter(Boolean);
 
-  const tileTools = (finish, { off = false, brief = false } = {}) => (
+  const tileTools = (finish, { off = false, brief = false, one = null } = {}) => (
     <div className="practice-tools">
       <button type="button" disabled={off} onClick={() => { finish(); refresh(); }}>Finish this task</button>
+      {one && <button type="button" className="ghost" disabled={off} onClick={() => { one(); refresh(); }}>Hand in one</button>}
       <span className="muted">
         Practice only: no screenshot needed.{!brief && ' Uploading one works too, and stays on this device.'}
       </span>

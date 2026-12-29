@@ -143,4 +143,23 @@ assert.equal(timed.game.status, 'finished');
 for (const t of viewOf(other).tiles) assert.ok(existsSync(new URL(`../public/icons/${t.icon}.png`, import.meta.url)), t.icon);
 assert.equal(new Set(viewOf(other).tiles.map((t) => t.region)).size, REGIONS.length);
 
+// ---- taking the lead, and one screenshot of several ----
+for (let seed = 1; seed <= 40; seed += 1) {
+  for (const stage of ['halfway', 'late']) {
+    const sim = createPractice({ stage, random: seeded(seed) });
+    const other = sim.teams.find((t) => t.id !== sim.me).id;
+    sim.takeLead(other);
+    assert.ok(sim.leads(other) && !sim.leads(sim.me));
+    sim.takeLead(sim.me);
+    assert.ok(sim.leads(sim.me));
+    if (sim.canHandIn(sim.me)) {
+      const count = () => sim.board(sim.me, true).tiles.reduce((n, t) => n + (t.evidence_count ?? 0), 0);
+      const done = () => sim.board(sim.me, true).tiles.filter((t) => t.claim_status === 'completed').length;
+      const was = [count(), done()];
+      sim.mateHandsIn(sim.me);
+      assert.deepEqual([count(), done()], [was[0] + 1, was[1]]);
+    }
+  }
+}
+
 console.log('regions practice self-test: all passed');

@@ -12,7 +12,8 @@ import Dice from './Dice.jsx';
 import { TOUCH } from '../../lib/touch.js';
 
 // The die tumbles at least this long, so a fast answer still reads as a roll.
-const MIN_ROLL_MS = 900;
+// A short one: the die is thrown over the board after it (BigDice).
+const MIN_ROLL_MS = 350;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -28,11 +29,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  * The last move -- ours, whoever on the team made it -- sits under the die,
  * read off the newest `team_moved` event, so a teammate's roll shows here too.
  *
+ * `onMine` is told that this player sent something themselves, and `rollRef` is
+ * handed the roll, for the button on the card that says the tile is done.
+ *
+ * `moving` is that the token has not got there yet: where it goes is not given
+ * away before it does. `throwing` is that the big die is still in the air: the
+ * small one here tumbles along with it, and then lies still on the same number.
+ *
  * `petClaims` is the set of claim ids my team has already traded a pet on,
  * read off the feed. The server refuses a second trade either way; this only
  * stops the panel offering one.
  */
-export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh, tileTools }) {
+export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove, petClaims, onRefresh, tileTools, onMine, rollRef, moving = false, throwing = false }) {
   const { snakesOpenTile, snakesRoll, snakesSpendRollback } = useGameServer();
   const uploaderRef = useRef(null);
   const petRef = useRef(null);
@@ -84,6 +92,9 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
     }
   }
 
+  const roll = () => act('roll', () => snakesRoll(game.id));
+  useImperativeHandle(rollRef, () => () => { if (rollable && !busy) roll(); });
+
   async function onRollback() {
     const ok = await confirm(
       `Your team goes back ${rollbackSize(team.rollbacks_used)}. Tiles you have already `
@@ -111,26 +122,26 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
       <h2 id="snakes-turn-title">
         {team.name}
         <span className="snakes-where">
-          {team.board_tile ? `Tile ${team.board_tile}` : 'At Start'}
+          {moving ? '' : team.board_tile ? `Tile ${team.board_tile}` : 'At Start'}
         </span>
       </h2>
 
       <div className="snakes-roll-row">
-        <Dice value={lastDice} rolling={busy === 'roll'} size="lg" />
+        <Dice value={lastDice} rolling={busy === 'roll' || throwing} size="lg" />
         <p className="snakes-last">
-          {busy === 'roll'
-            ? 'Rolling…'
+          {busy === 'roll' || moving
+            ? 'On the move…'
             : lastText ?? (team.board_tile ? '' : 'Roll the die to leave Start.')}
         </p>
       </div>
 
-      {rollable && (
-        <button className="primary snakes-roll" disabled={Boolean(busy)} onClick={() => act('roll', () => snakesRoll(game.id))}>
+      {rollable && !moving && (
+        <button className="primary snakes-roll" disabled={Boolean(busy)} onClick={roll}>
           {busy === 'roll' ? 'Rolling…' : '🎲 Roll the die'}
         </button>
       )}
 
-      {tile && (
+      {tile && !moving && (
         <div className="snakes-current" id="snakes-task-section">
           <div className="bingo-tile-head">
             <div className="slot-art">
@@ -164,7 +175,7 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
               gameId={game.id}
               teamId={team.id}
               tile={tile}
-              onUploaded={() => onRefresh?.()}
+              onUploaded={() => { onMine?.(); return onRefresh?.(); }}
             />
           )}
 
@@ -181,7 +192,7 @@ export default function SnakesTurnPanel({ game, team, tiles, evidence, lastMove,
         </div>
       )}
 
-      {isActive && team.board_tile > 0 && (
+      {isActive && !moving && team.board_tile > 0 && (
         <div className="snakes-rollback" id="snakes-rollback-section">
           {rollbacks > 0 ? (
             <button

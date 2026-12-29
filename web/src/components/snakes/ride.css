@@ -1,0 +1,58 @@
+/* ============================================================
+   Snakes and Ladders -- a team down a snake or up a ladder (JumpRide)
+   ============================================================ */
+.snakes-ride { z-index: 4; }
+.ride-token { transition: none; }
+.ride-body { fill: #d6453b; stroke: rgba(0, 0, 0, .75); stroke-width: .45; stroke-linejoin: round; filter: drop-shadow(0 .6px .8px rgba(0, 0, 0, .6)); }
+.ride-scales { fill: none; stroke: #8f231c; stroke-width: .8; stroke-dasharray: .6 1.3; }
+.ride-head path { fill: #e2503f; stroke: rgba(0, 0, 0, .75); stroke-width: .28; stroke-linejoin: round; }
+.ride-head .mouth { fill: #4a0b10; stroke: none; }
+.ride-head .fang { fill: #fff; stroke: none; }
+.ride-head .eye { fill: #ffe27a; }
+.ride-head .pupil { fill: #14080a; }
+.ride-rails { fill: none; stroke: #ffd666; stroke-width: .7; stroke-linecap: round; filter: drop-shadow(0 0 1px #ffb700); }
+.ride-rungs path { fill: none; stroke: #fff0b8; stroke-width: .75; stroke-linecap: round; filter: drop-shadow(0 0 .8px #ffc400); }
+/* The board's own copies, while the ride has them. */
+.snakes-jumps .riding, .snakes-markers .riding { opacity: 0; }
+
+/* What happened, on the half of the board the ride is not on. */
+.ride-words {
+  position: absolute; left: 50%; z-index: 5;
+  display: grid; justify-items: center;
+  width: max-content; max-width: 92%;
+  padding: .55rem 1.3rem .65rem;
+  border: 1px solid var(--tint); border-radius: 16px;
+  background: rgba(14, 15, 20, .92);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .6);
+  text-align: center;
+  pointer-events: none;
+  translate: -50% 0;
+  animation: ride-words 2.6s both;
+}
+.ride-words.bite { --tint: #ff5b4d; }
+.ride-words.climb { --tint: var(--gold); animation-duration: 2.1s; }
+.ride-words.top { top: 6%; }
+.ride-words.bottom { bottom: 6%; }
+.ride-words strong { font: 700 clamp(1.3rem, 5vw, 2.1rem)/1.1 "Palatino Linotype", Palatino, Georgia, serif; color: var(--tint); }
+.ride-words.climb strong { color: #ffe9b8; }
+.ride-words span { font-size: .9rem; color: var(--text); }
+@keyframes ride-words {
+  0% { opacity: 0; transform: scale(1.7) rotate(-4deg); }
+  12%, 86% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+/* My own team bitten. */
+.snakes-stage.bitten { animation: snakes-bitten .42s linear .7s; }
+@keyframes snakes-bitten {
+  20% { transform: translate(-6px, 3px) rotate(-.5deg); }
+  40% { transform: translate(6px, -3px) rotate(.5deg); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+
+/* A snake or ladder that got somebody, in the replay. */
+.snake.hot, .ladder.hot { opacity: 1; animation: jump-hot .5s ease-out infinite alternate; }
+.snake.hot .snake-body { stroke-width: 2.2; stroke: #ff5b4d; }
+.ladder.hot .ladder-rail, .ladder.hot .ladder-rung { stroke: #ffd666; stroke-width: .85; }
+@keyframes jump-hot { from { filter: drop-shadow(0 0 0 transparent); } to { filter: drop-shadow(0 0 1.6px #ffcf5c); } }
+@media (prefers-reduced-motion: reduce) { .snakes-stage.bitten, .snake.hot, .ladder.hot { animation: none; } }

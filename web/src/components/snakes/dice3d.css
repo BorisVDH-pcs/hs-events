@@ -1,0 +1,34 @@
+.big-dice { --d: clamp(3.6rem, 19cqw, 7.5rem); position: absolute; inset: 0; z-index: 6; overflow: hidden; border-radius: var(--r-sm); pointer-events: none; animation: dice-away 1.9s both; }
+.snakes-stage { container-type: inline-size; }
+@keyframes dice-away { 0% { background: rgba(5, 7, 12, 0); } 15%, 88% { background: rgba(5, 7, 12, .58); opacity: 1; } 100% { background: rgba(5, 7, 12, 0); opacity: 0; } }
+.dice-path { position: absolute; left: 50%; top: 42%; width: var(--d); height: var(--d); margin: calc(var(--d) / -2); animation: dice-path 1.15s cubic-bezier(.2, .65, .4, 1) both; }
+@keyframes dice-path { from { transform: translate(-58cqw, 26cqw); } }
+.dice-hop { width: 100%; height: 100%; perspective: 900px; animation: dice-hop 1.15s both; }
+@keyframes dice-hop {
+  0% { transform: translateY(-14cqw); animation-timing-function: ease-in; }
+  28% { transform: none; animation-timing-function: ease-out; }
+  50% { transform: translateY(-11cqw); animation-timing-function: ease-in; }
+  72% { transform: none; animation-timing-function: ease-out; }
+  85% { transform: translateY(-3cqw); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
+.dice-shadow { position: absolute; left: -5%; right: -5%; bottom: -16%; height: 26%; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(8px); }
+/* It lies there seen from above, as on a table: what was rolled is on top. */
+.dice-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(calc(var(--rx) + 32deg)) rotateY(var(--ry)); animation: dice-turn 1.15s cubic-bezier(.2, .6, .35, 1) both; }
+@keyframes dice-turn { from { transform: rotateX(calc(var(--rx) + 752deg)) rotateY(calc(var(--ry) - 540deg)); } }
+.dice-cube .side {
+  position: absolute; inset: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); padding: 15%;
+  border: 1px solid #b7a98b; border-radius: 17%;
+  background: radial-gradient(circle at 35% 28%, #fffdf6, #efe5cd 75%, #d9caa8);
+  backface-visibility: hidden;
+}
+/* The other five are in the shade. */
+.dice-cube .side.off { background: radial-gradient(circle at 50% 0%, #cdbf9f, #a8987a); border-color: #8d7f64; }
+.dice-cube .side i { align-self: center; justify-self: center; width: 78%; aspect-ratio: 1; border-radius: 50%; }
+.dice-cube .side i.on { background: radial-gradient(circle at 40% 35%, #4a4038, #14100d 70%); }
+.big-dice p { position: absolute; left: 0; right: 0; top: calc(42% + var(--d) * .85); display: grid; justify-items: center; margin: 0; text-align: center; animation: dice-says .35s cubic-bezier(.2, .9, .3, 1.5) 1.1s both; }
+.big-dice p strong { font: 700 clamp(2.6rem, 14cqw, 5rem)/1 "Palatino Linotype", Palatino, Georgia, serif; color: var(--gold-lit); text-shadow: 0 3px 16px #000; }
+.big-dice p span { order: -1; font-weight: 600; color: var(--text); text-shadow: 0 1px 6px #000; }
+@keyframes dice-says { from { opacity: 0; transform: scale(2); } }
+@media (prefers-reduced-motion: reduce) { .big-dice, .big-dice * { animation: none; } }

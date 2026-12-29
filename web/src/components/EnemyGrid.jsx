@@ -92,6 +92,7 @@ export default function EnemyGrid({
               return (
                 <button
                   key={position}
+                  data-tile={tile.id}
                   className={cls}
                   style={justSunk >= 0 ? { '--w': `${0.3 + justSunk * 0.15}s` } : undefined}
                   disabled={

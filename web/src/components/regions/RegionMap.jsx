@@ -373,6 +373,7 @@ function RegionTiles({ region, activeTile, onTile, onBack }) {
                 <button
                   type="button"
                   className={`regions-zoom-tile ${s}${activeTile === t.id ? ' active' : ''}`}
+                  data-tile={t.id}
                   aria-pressed={activeTile === t.id}
                   onClick={() => onTile?.(t.id)}
                 >

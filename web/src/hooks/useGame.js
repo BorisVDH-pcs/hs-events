@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import { subscribeToGameEvents } from '../lib/gameEvents.js';
 import { createRefreshGate } from '../lib/refreshGate.js';
 import { livePollMs } from '../lib/liveWatch.js';
-import { REVEAL_DELAY_MS } from '../lib/fireEffect.js';
+import { REVEAL_DELAY_MS, SHOT_LEAD_MS } from '../lib/fireEffect.js';
 import { NO_COPY, applyBoard } from '../lib/boardDelta.js';
 
 const BLANK = {
@@ -200,17 +200,37 @@ export function useGame(gameId, session, viewAs = null) {
   // in the same instant -- after a row, or after a server blip reconnects
   // them all at once. A player's own action does not wait for it: onClaim
   // and the uploads call `refresh` directly.
+  //
+  // A shot of my own team has its tile told first (SHOT_LEAD_MS), so it is held
+  // back that much longer. The other rows of a shot (the evidence, the slot it
+  // frees) would give the result away while the fuse burns, so nothing reloads
+  // until the shot is told. One hold at a time: in a stream of shots the board
+  // still moves on after each.
+  const firing = useRef(null); // the team whose shots are told first
+  firing.current = viewTeamId ? null : state.myTeamId;
+  const heldUntil = useRef(0);
   useEffect(() => {
     if (!supabase || !gameId) return undefined;
+    heldUntil.current = 0;
     // Guards the callback against a reply arriving after this effect has been
     // torn down — a game switch tears the old channel down while its own
     // status events are still in flight.
     let current = true;
-    const gate = createRefreshGate(load);
+    const gate = createRefreshGate(() => {
+      const left = heldUntil.current - Date.now();
+      if (left <= 0) return load();
+      gate.request(left);
+      return undefined;
+    });
     setLive('connecting');
     const unsubscribe = subscribeToGameEvents(
       gameId,
-      (row) => gate.request(row?.type === 'shot_fired' ? REVEAL_DELAY_MS : 0),
+      (row) => {
+        if (row?.type !== 'shot_fired') { gate.request(); return; }
+        const delay = REVEAL_DELAY_MS + (row.team_id === firing.current ? SHOT_LEAD_MS : 0);
+        if (Date.now() >= heldUntil.current) heldUntil.current = Date.now() + delay;
+        gate.request(delay);
+      },
       (status) => {
         if (!current) return;
         if (status === 'SUBSCRIBED') { setLive('live'); gate.request(); }

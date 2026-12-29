@@ -5,6 +5,7 @@ import {
 } from '../../lib/regionReplay.js';
 import { REGIONS, pts, regionByKey } from '../../lib/regions.js';
 import { markerColor } from '../../lib/snakes.js';
+import Fireworks from '../fun/Fireworks.jsx';
 import Podium from '../Podium.jsx';
 import { SectionTitle } from '../Icon.jsx';
 import RegionMap from './RegionMap.jsx';
@@ -50,10 +51,10 @@ export function useReplay({ game, refreshKey }) {
 /**
  * The finished game in some twenty seconds: every team's regions, secret until
  * now, come out on the map one by one while the scores race, and then the
- * podium. It plays by itself the first time, and after that waits on the
- * podium for "Watch the replay".
+ * podium. It plays by itself the first time, with fireworks for the winner at
+ * its end, and after that waits on the podium for "Watch the replay".
  */
-export default function RegionReplay({ replay, teams, standings, myTeamId }) {
+export default function RegionReplay({ replay, teams, standings, myTeamId, winner = null }) {
   const { frames, seen, onSeen } = replay;
   const [n, setN] = useState(() => (seen ? frames.length : 0));
   const [playing, setPlaying] = useState(!seen);
@@ -61,7 +62,14 @@ export default function RegionReplay({ replay, teams, standings, myTeamId }) {
   const told = useRef(onSeen);
   told.current = onSeen;
 
-  useEffect(() => { if (over) told.current(); }, [over]);
+  // Once: the first time this browser gets to the end.
+  const [party, setParty] = useState(false);
+  const first = useRef(!seen);
+  useEffect(() => {
+    if (!over) return;
+    if (first.current) { first.current = false; setParty(true); }
+    told.current();
+  }, [over]);
   useEffect(() => {
     if (!playing || over) return undefined;
     const id = setTimeout(() => setN((x) => x + 1), n === 0 ? FIRST_MS : frames[n - 1].ms);
@@ -102,6 +110,9 @@ export default function RegionReplay({ replay, teams, standings, myTeamId }) {
 
   return (
     <section className="card replay" aria-label="Replay of the game">
+      {party && winner && (
+        <Fireworks name={winner.name} color={markerColor(winner.slot)} mine={winner.id === myTeamId} onDone={() => setParty(false)} />
+      )}
       <div className="replay-head">
         <h2><SectionTitle icon="standings">{over ? 'Final result' : 'How it went'}</SectionTitle></h2>
         {!over && <span className="replay-day">Day {now?.day ?? 1}</span>}

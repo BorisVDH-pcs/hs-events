@@ -17,6 +17,9 @@ import RegionOverview from './RegionOverview.jsx';
 import RegionPanel from './RegionPanel.jsx';
 import RegionTilePanel from './RegionTilePanel.jsx';
 import RegionStandings from './RegionStandings.jsx';
+import LootBeams from '../fun/LootBeam.jsx';
+import FinalHour, { useFinalHour } from '../fun/FinalHour.jsx';
+import { LeadBanner, useLead } from '../fun/Lead.jsx';
 import PhoneSheet from '../PhoneSheet.jsx';
 import { ordinal } from '../../lib/history.js';
 import './regions.css';
@@ -117,6 +120,7 @@ export default function RegionsGame({
 
   const look = (m) => {
     if (m.kind === 'crown') { crown(m); return; }
+    if (m.kind === 'task' && !m.line) { setSelected(m.region.key); setTileId(m.tile.id); showBoard(); return; }
     setTileId(null);
     if (m.kind === 'open') { setSelected(m.region.key); setOpening(m.region.key); } else setSelected(null);
     showBoard();
@@ -124,6 +128,9 @@ export default function RegionsGame({
   // The show is for the first step into the region; the next one is as always.
   useEffect(() => { if (opening && selected !== opening) setOpening(null); }, [opening, selected]);
 
+  const scope = `${game.id}:${myTeamId}`;
+  const [lead, leadDone] = useLead({ standings, myTeamId, scope, live: isActive, score: (s) => s.points });
+  const finalHour = useFinalHour(game.ends_at, isActive);
   const replay = useReplay({ game, refreshKey: events?.[0]?.id ?? null });
 
   const select = (key) => {
@@ -194,10 +201,13 @@ export default function RegionsGame({
   return (
     <>
       {moment && <RegionMoment key={moment.id} moment={moment} onDone={nextMoment} onLook={look} />}
+      {lead && !moment && <LeadBanner name={lead} onDone={leadDone} />}
+      <LootBeams tiles={view.tiles} scope={scope} live={isActive && Boolean(myTeamId)} />
+      <FinalHour on={finalHour} endsAt={game.ends_at} />
       {/* The banner names the winner, so it waits for the replay to get there. */}
       {result && !replay.holding && <p className="banner">{result}</p>}
       {replay.frames.length > 0 && (
-        <RegionReplay key={game.id} replay={replay} teams={teams} standings={standings} myTeamId={myTeamId} />
+        <RegionReplay key={game.id} replay={replay} teams={teams} standings={standings} myTeamId={myTeamId} winner={teams.find((t) => t.id === game.winner_team_id)} />
       )}
       {finished && !replay.holding && (
         <Awards
@@ -206,9 +216,9 @@ export default function RegionsGame({
         />
       )}
 
-      <section className="boards">
+      <section className={`boards${finalHour ? ' final-hour' : ''}`}>
         <div className="board-layout territory-layout regions-layout">
-          <div className="feed-col">
+          <div className={`feed-col${replay.holding ? ' held' : ''}`}>
             <div id="regions-standings-section">
               <RegionStandings rows={standings} myTeamId={myTeamId} onFind={(key) => { select(key); showBoard(); }} />
             </div>

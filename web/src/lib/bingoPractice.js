@@ -75,6 +75,23 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     if (open.length) core.finishTask(teamId, core.any(open).id, core.mate(teamId));
   }
 
+  /** You finish everything that is left, which wins. */
+  function finishCard(teamId) {
+    for (const t of todo(teamId)) core.finishTask(teamId, t.id);
+  }
+
+  /** The other way round from the one in front now: a team plays its way to first place at once. */
+  function takeLead(teamId, by = undefined) {
+    const place = () => standings().find((r) => r.team_id === teamId).place;
+    while ((place() > 1 || !done(teamId).length) && todo(teamId).length > 1) core.finishTask(teamId, core.any(todo(teamId)).id, by);
+  }
+  const leads = (teamId) => standings()[0].team_id === teamId && done(teamId).length > 0;
+  /** A teammate hands in one of several. */
+  function mateHandsIn(teamId) {
+    const some = tiles.filter((t) => core.needsMore(teamId, t));
+    if (some.length) core.handInOne(teamId, core.any(some).id, core.mate(teamId));
+  }
+
   const someTeam = () => mateFinishes(core.any(teams).id);
 
   /** The rest of the event at once: everybody plays on until the time is up, or a card is full. */
@@ -95,7 +112,7 @@ export function createPractice({ stage = 'random', random = Math.random, urlFor 
     get game() { return core.game; },
     teams,
     me: teams[0].id,
-    standings, settle, mateFinishes, playToEnd,
+    standings, settle, mateFinishes, finishCard, takeLead, leads, mateHandsIn, playToEnd,
     tilesFor: (teamId) => tiles.map((t) => core.row(teamId, t)),
 
     /** lib/gameServer.js, for one team of this game. */

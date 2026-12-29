@@ -141,7 +141,8 @@ function page(clock, { random = Math.random, answer = () => undefined } = {}) {
 
 // ---- Wired in ----
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
-assert.match(read('hooks/useGame.js'), /createRefreshGate\(load\)/, 'the board loads through the gate');
+assert.match(read('hooks/useGame.js'), /createRefreshGate\(\(\) => \{[^}]*return load\(\);/, 'the board loads through the gate');
+assert.match(read('hooks/useGame.js'), /heldUntil\.current = Date\.now\(\) \+ delay/, 'and not before a shot has been told');
 for (const f of ['bingo/BingoGame', 'territory/TerritoryGame', 'regions/RegionsGame']) {
   assert.match(read(`components/${f}.jsx`), /useSettleAtEnd\(\{/, `${f} spreads out the end of the game`);
 }

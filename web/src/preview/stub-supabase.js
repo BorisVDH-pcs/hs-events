@@ -347,7 +347,7 @@ export const addDemo = () => {
 export const rpcFixtures = {};
 
 /**
- * A realtime channel that never hears anything, for components that subscribe.
+ * A realtime channel that hears nothing by itself, for components that subscribe.
  * It connects at once.
  *
  * window.__previewRealtime plays a dropped socket in the browser console, so
@@ -356,13 +356,14 @@ export const rpcFixtures = {};
  *
  *   __previewRealtime.drop()     every open channel reports CHANNEL_ERROR
  *   __previewRealtime.restore()  ...and SUBSCRIBED again
+ *   __previewRealtime.insert(row)  every open channel hears a new game_events row
  *   __previewRealtime.reads      how many times each RPC has been called, to
  *                                watch the slow poll that runs while it is down
  */
 const openChannels = new Set();
 const quietChannel = () => {
   const ch = {
-    on() { return ch; },
+    on(_kind, _filter, heard) { ch.heard = heard; return ch; },
     subscribe(cb) { ch.cb = cb; openChannels.add(ch); cb?.('SUBSCRIBED'); return ch; },
   };
   return ch;
@@ -370,6 +371,7 @@ const quietChannel = () => {
 export const previewRealtime = {
   drop() { [...openChannels].forEach((ch) => ch.cb?.('CHANNEL_ERROR')); },
   restore() { [...openChannels].forEach((ch) => ch.cb?.('SUBSCRIBED')); },
+  insert(row) { [...openChannels].forEach((ch) => ch.heard?.({ new: row })); },
   get open() { return openChannels.size; },
   get reads() { return { ...previewReads }; },
 };
