@@ -926,6 +926,7 @@ export default function App() {
           // were true when it was written.
           maxActive={maxActive}
           threshold={game.game?.region_threshold ?? 50}
+          passive={game.game?.region_passive}
           status={game.game?.status}
         />
         </Suspense>

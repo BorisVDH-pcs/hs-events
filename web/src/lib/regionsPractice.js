@@ -21,7 +21,7 @@ export { STAGES };
 const LENGTH = 120 * HOUR;
 const TEAMS = practiceTeams();
 
-const MADE_UP = { name: null, threshold: 50, tiles: REGIONS.flatMap((r) => REGION_TASKS[r.key].map(([name, icon, worth, ask], i) => practiceTile(
+const MADE_UP = { name: null, threshold: 50, passive: null, tiles: REGIONS.flatMap((r) => REGION_TASKS[r.key].map(([name, icon, worth, ask], i) => practiceTile(
   `${PRACTICE}tile-${r.key}-${i}`, { position: squaresOf(r.key)[i], name, icon, worth, region: r.key, ...ruleOf(ask) },
 ))) };
 
@@ -40,6 +40,7 @@ export function boardFrom(game, rows, worths) {
   return {
     name: game.name,
     threshold: game.region_threshold,
+    passive: game.region_passive ?? null,
     tiles: rows.map((t) => practiceTile(`${PRACTICE}tile-${t.position}`, {
       position: t.position, name: t.name, icon: t.icon, description: t.description,
       completion: t.completion, required_evidence: t.required_evidence, per_set: t.per_set,
@@ -61,11 +62,11 @@ const MOVES_PER_TILE = 1.7;
  *   urlFor    (file) => something an <img> can show; the file itself is not kept
  */
 export function createPractice({ stage = 'random', board: played = null, random = Math.random, urlFor = () => null } = {}) {
-  const { threshold: THRESHOLD, tiles: TILES } = played ?? MADE_UP;
+  const { threshold: THRESHOLD, passive: PASSIVE, tiles: TILES } = played ?? MADE_UP;
   const MOVES = Math.round(TILES.length * MOVES_PER_TILE);
   const unlocks = new Map(TEAMS.map((t) => [t.id, []]));
   const core = practiceGame({
-    mode: 'regions', game: { region_threshold: THRESHOLD }, teams: TEAMS, tiles: TILES,
+    mode: 'regions', game: { region_threshold: THRESHOLD, region_passive: PASSIVE }, teams: TEAMS, tiles: TILES,
     share: STAGES[stage](random), length: LENGTH, random, urlFor,
     mayOpen: (teamId, tile) => {
       if (!openedBy(teamId, tile.region)) throw new Error('Your team has not opened that region yet');
@@ -79,13 +80,15 @@ export function createPractice({ stage = 'random', board: played = null, random 
   const tilesIn = (key) => TILES.filter((t) => t.region === key);
   const totals = (key) => {
     const total = tilesIn(key).reduce((n, t) => n + t.worth, 0);
-    return { tiles: tilesIn(key).length, total, need: needFor(total, THRESHOLD) };
+    return { tiles: tilesIn(key).length, total, need: key === PASSIVE ? null : needFor(total, THRESHOLD) };
   };
   const pointsOf = (teamId) => done(teamId).reduce((n, t) => n + t.worth, 0);
   const pointsIn = (teamId, key) => done(teamId).filter((t) => t.region === key).reduce((n, t) => n + t.worth, 0);
   const openedBy = (teamId, key) => unlocks.get(teamId).find((u) => u.region === key);
   const funds = (teamId, key) => unlocks.get(teamId).some((u) => u.funded_by === key);
-  const complete = (teamId, key) => pointsIn(teamId, key) >= totals(key).need;
+  const complete = (teamId, key) => key !== PASSIVE && pointsIn(teamId, key) >= totals(key).need;
+  /** Whether the team has picked a region yet; the one everybody has is no pick. */
+  const picked = (teamId) => unlocks.get(teamId).some((u) => u.region !== PASSIVE);
   const lockedFor = (teamId) => REGIONS.filter((r) => !openedBy(teamId, r.key)).map((r) => r.key);
   // As the server: counted the same with every region open, when none can be spent.
   const paying = (teamId) => REGIONS.filter((r) => complete(teamId, r.key) && !funds(teamId, r.key)).map((r) => r.key);
@@ -95,7 +98,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
   function pick(teamId, key, asCaptain = true) {
     core.mustRun('no more picks');
     if (openedBy(teamId, key)) throw new Error(`Your team already has ${nameOf(key)}`);
-    const first = unlocks.get(teamId).length === 0;
+    const first = !picked(teamId);
     if (first && !asCaptain) throw new Error('Your captain picks your first region');
     const fund = first ? null : paying(teamId)[0] ?? null;
     if (!first && !fund) throw new Error(`No pick yet — reach ${THRESHOLD}% of a region's points first`);
@@ -111,7 +114,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
     const { need } = totals(t.region);
     const where = { region: t.region, region_name: nameOf(t.region), region_points: after, region_need: need };
     push('tile_completed', teamId, { tile_id: t.id, ...where, worth: t.worth, points: pointsOf(teamId) });
-    if (after >= need && before < need && !funds(teamId, t.region)) {
+    if (need !== null && after >= need && before < need && !funds(teamId, t.region)) {
       push('region_completed', teamId, {
         ...where, threshold: THRESHOLD, can_pick: lockedFor(teamId).length > 0,
       });
@@ -139,7 +142,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
   /** Somebody else on a team opens a region, where it may. */
   function mateOpens(teamId) {
     const locked = lockedFor(teamId);
-    if (!locked.length || (unlocks.get(teamId).length > 0 && !paying(teamId).length)) return false;
+    if (!locked.length || (picked(teamId) && !paying(teamId).length)) return false;
     pick(teamId, any(locked));
     return true;
   }
@@ -162,7 +165,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
 
   /** A move by one of the teams. The first four are the four first picks. */
   function someTeam() {
-    const fresh = TEAMS.filter((t) => !unlocks.get(t.id).length);
+    const fresh = TEAMS.filter((t) => !picked(t.id));
     if (fresh.length) move(any(fresh).id); else [...TEAMS].sort(() => random() - 0.5).some((t) => move(t.id));
   }
 
@@ -177,7 +180,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
       regions_open: unlocks.get(t.id).map((u) => u.region),
       regions_complete: REGIONS.filter((r) => complete(t.id, r.key)).map((r) => r.key),
       picks: paying(t.id).length,
-      needs_start: unlocks.get(t.id).length === 0,
+      needs_start: !picked(t.id),
     // A tie goes to whoever got there first.
     })).sort((a, b) => b.points - a.points || a.reached - b.reached || a.slot - b.slot)
       .map((r, i) => ({ ...r, place: i + 1 }));
@@ -206,9 +209,10 @@ export function createPractice({ stage = 'random', board: played = null, random 
       tiles: visible.map((t) => row(teamId, t)),
       regions: {
         threshold: THRESHOLD,
+        passive: PASSIVE,
         team_id: teamId,
         is_captain: isCaptain,
-        needs_start: unlocks.get(teamId).length === 0,
+        needs_start: !picked(teamId),
         picks: paying(teamId).length,
         regions: REGIONS.map((r) => {
           const u = openedBy(teamId, r.key);
@@ -242,7 +246,11 @@ export function createPractice({ stage = 'random', board: played = null, random 
       worth: e.type === 'tile_completed' ? e.payload.worth : null,
     })));
 
-  core.at(core.opened0, () => push('game_started', null, {}));
+  // start_game: the region everybody has is open at once, with no line of its own.
+  core.at(core.opened0, () => {
+    push('game_started', null, PASSIVE ? { passive_name: nameOf(PASSIVE) } : {});
+    if (PASSIVE) for (const list of unlocks.values()) list.push({ region: PASSIVE, funded_by: null, opened_at: nowIso() });
+  });
   if (stage !== 'start') {
     core.play(Math.max(TEAMS.length, Math.round(((Date.now() - core.opened0) / LENGTH) * MOVES)), core.opened0, Date.now(), someTeam);
   }
@@ -254,7 +262,7 @@ export function createPractice({ stage = 'random', board: played = null, random 
     me: TEAMS[0].id,
     board, standingsFor, eventsFor,
     pick, finishRegion, mateFinishes, mateOpens, mateHandsIn, takeLead, leads, settle, playToEnd,
-    canOpen: (teamId) => lockedFor(teamId).length > 0 && (!unlocks.get(teamId).length || paying(teamId).length > 0),
+    canOpen: (teamId) => lockedFor(teamId).length > 0 && (!picked(teamId) || paying(teamId).length > 0),
     canHandIn: (teamId) => several(teamId).length > 0,
     canFinish: (teamId) => todo(teamId).length > 0,
 

@@ -35,7 +35,7 @@ export default function RegionOverview({ regions, threshold, finished, onSelect 
       )}
       <p className="muted">
         {finished ? 'Press a region on the map to see its tasks.'
-          : regions.length > 0 ? `The white line is ${threshold}% of the points: reach it to open a new region.`
+          : regions.some((r) => r.need != null) ? `The white line is ${threshold}% of the points: reach it to open a new region.`
             : 'Your first region shows up here.'}
       </p>
       {openGuide && <button type="button" className="link" onClick={openGuide}>How to Play ›</button>}

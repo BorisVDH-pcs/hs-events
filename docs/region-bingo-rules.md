@@ -64,6 +64,19 @@ picked so the game can be played. Each one is easy to change.
 3. If a captain isn't around, the organiser can pick for the team with *act as
    team*.
 
+### A region open to everyone
+
+The organiser can name one region that every team has open from the moment the
+game starts (Set up → Points), such as Karamja. **(decided,
+2026-12-29)**
+
+- It comes next to the first region: the captain still picks one.
+- Its points count for the score, but reaching the line there earns no pick.
+  It has no line, so it is never "complete".
+- It is no secret, so the feed and Discord name it once, when the game starts.
+  Its tiles stay hidden until then, like all others.
+- It is fixed once the game has started.
+
 ### Tiles
 
 4. A team can work any tile in any region it has open, in any order, as many at
@@ -183,6 +196,10 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
     which complete region paid for it. Picks are never stored; they are the
     complete regions that have not paid for one yet, so a revoked screenshot
     takes an unspent pick back by itself.
+  - **The region open to everyone** is `games.region_passive`
+    (`20261229210000_regions_passive.sql`). `start_game` writes a
+    `region_unlocks` row marked `passive` for every team; `regions_totals`
+    gives it no `need`, which is what keeps it from earning a pick.
   - **The rules live in the database**: `regions_pick` checks the captain
     (first pick) and that the team has a pick. `add_evidence` refuses a tile in
     a region the team hasn't opened. `tiles_for_team` hides those tiles, and

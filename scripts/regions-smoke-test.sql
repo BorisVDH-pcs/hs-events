@@ -33,6 +33,8 @@
 --      points come along; the organiser ends it; nobody scored, nobody wins.
 --   3. Room to grow: far more than nine tasks in a region, the edges of the
 --      board, the random deal, and which saved boards load where.
+--   4. Karamja open to every team from the start: its points count, it earns no
+--      pick, and the captain still picks a first region.
 
 -- Puts an empty stand-in for a picture where p_path says it is, as an upload
 -- would, and answers the path: a screenshot without its file is refused
@@ -93,7 +95,7 @@ declare
   v_mate  uuid := gen_random_uuid();
   v_blue  uuid := gen_random_uuid();
   v_out   uuid := gen_random_uuid();
-  g1 uuid; g2 uuid; g3 uuid; gb uuid; card uuid;
+  g1 uuid; g2 uuid; g3 uuid; g4 uuid; gb uuid; card uuid;
   red uuid; blue uuid; solo uuid;
   t uuid[] := array_fill(null::uuid, array[1100]);
   ev uuid; preset uuid;
@@ -817,6 +819,128 @@ begin
                  sqlerrm ilike '%not a Region Bingo board%'
                  and not (select regions from admin_list_board_presets() where id = card), sqlerrm);
     end;
+
+    -- ========================================================
+    -- Game 4: Karamja open to everyone from the start
+    -- ========================================================
+    v_step := 'create game 4 with Karamja (701, 702: worth 2, 3) open to everyone';
+    g4 := admin_new_game('Smoke regions 4', 'regions', array['Red4', 'Blue4'], 10::smallint, null);
+    select id into red  from teams where game_id = g4 and slot = 1;
+    select id into blue from teams where game_id = g4 and slot = 2;
+    for k in 1 .. 11 loop
+      t[(k - 1) * 100 + 1] := pg_temp.smoke_tile(g4, (k - 1) * 100 + 1, 2);
+    end loop;
+    t[702] := pg_temp.smoke_tile(g4, 702, 3);
+    perform admin_set_member(red,  v_red,  'captain');
+    perform admin_set_member(red,  v_mate, 'member');
+    perform admin_set_member(blue, v_blue, 'captain');
+    perform admin_set_region_passive(g4, 'karamja');
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               (select region_passive from games where id = g4) = 'karamja'
+               and (select need is null and total = 5 from regions_totals(g4) where region = 'karamja')
+               and (select need = 1 from regions_totals(g4) where region = 'misthalin'), null);
+
+    v_step := 'a region that does not exist cannot be the open one';
+    begin
+      perform admin_set_region_passive(g4, 'atlantis');
+      v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was saved');
+    exception when others then
+      v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%no such region%', sqlerrm);
+    end;
+
+    perform pg_temp.smoke_as(v_red);
+    v_step := 'a player cannot set it';
+    begin
+      perform admin_set_region_passive(g4, null);
+      v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was saved');
+    exception when others then
+      v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%not your game%', sqlerrm);
+    end;
+    v_step := 'before the start Karamja''s tasks are still hidden';
+    select count(*) into n from tiles_for_me(g4);
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 0, n || ' tiles');
+
+    perform pg_temp.smoke_as(v_admin);
+    perform start_game(g4);
+    v_step := 'at the start both teams have Karamja, from the moment it started';
+    select count(*) into n from region_unlocks u join games x on x.id = u.game_id
+     where u.game_id = g4 and u.region = 'karamja' and u.passive and u.opened_at = x.started_at;
+    select discord_line(e) into s from game_events e where e.game_id = g4 and e.type = 'game_started';
+    select count(*) into n2 from game_events where game_id = g4 and type = 'region_opened';
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               n = 2 and n2 = 0 and s ilike '%**Karamja** is open to every team.', n || ' teams; ' || s);
+
+    v_step := 'and it is fixed from then on';
+    begin
+      perform admin_set_region_passive(g4, null);
+      v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was saved');
+    exception when others then
+      v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%fixed once%', sqlerrm);
+    end;
+
+    perform pg_temp.smoke_as(v_mate);
+    v_step := 'before the first pick Mate sees Karamja''s two tasks and finishes both';
+    select count(*) into n from tiles_for_me(g4);
+    perform pg_temp.smoke_complete(g4, red, t[701]);
+    perform pg_temp.smoke_complete(g4, red, t[702]);
+    st := regions_state(g4, red);
+    select count(*) into n2 from game_events where game_id = g4 and type = 'region_completed';
+    select x.points, x.picks into n3, n4 from regions_standings(g4) x where x.team_id = red;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               n = 2 and n3 = 5, n || ' tiles, ' || n3 || ' points');
+    v_log := v_log || pg_temp.smoke_line('all of Karamja done earns no pick',
+               n2 = 0 and n4 = 0 and (st ->> 'picks')::int = 0
+               and (st ->> 'needs_start')::boolean and st ->> 'passive' = 'karamja'
+               and (select needs_start and regions_open = '{karamja}' and regions_complete = '{}'
+                      from regions_standings(g4) where team_id = red),
+               n2 || ' region_completed, ' || n4 || ' pick(s)');
+
+    v_step := 'the first region is still the captain''s';
+    begin
+      perform regions_pick(g4, 'misthalin');
+      v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was picked');
+    exception when others then
+      v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%captain picks%', sqlerrm);
+    end;
+
+    perform pg_temp.smoke_as(v_red);
+    v_step := 'Karamja cannot be picked';
+    begin
+      perform regions_pick(g4, 'karamja');
+      v_log := v_log || pg_temp.smoke_line(v_step, false, 'it was picked');
+    exception when others then
+      v_log := v_log || pg_temp.smoke_line(v_step, sqlerrm ilike '%already has Karamja%', sqlerrm);
+    end;
+
+    v_step := 'the captain picks Misthalin, free; no second pick without completing it';
+    res := regions_pick(g4, 'misthalin');
+    begin
+      perform regions_pick(g4, 'asgarnia');
+      b := false;
+    exception when others then
+      b := sqlerrm ilike 'No pick yet%';
+    end;
+    v_log := v_log || pg_temp.smoke_line(v_step,
+               (res ->> 'first')::boolean and res ->> 'funded_by' is null and b
+               and not (regions_state(g4, red) ->> 'needs_start')::boolean, res::text);
+
+    v_step := 'Misthalin complete pays for Asgarnia, not Karamja';
+    perform pg_temp.smoke_complete(g4, red, t[1]);
+    res := regions_pick(g4, 'asgarnia');
+    v_log := v_log || pg_temp.smoke_line(v_step, res ->> 'funded_by' = 'misthalin', res::text);
+
+    perform pg_temp.smoke_as(v_admin);
+    perform admin_end_game(g4);
+    v_step := 'the replay: the chosen regions, and every point';
+    select count(*) filter (where worth is null), sum(worth) into n, n2 from regions_replay(g4);
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 2 and n2 = 7, n || ' opened, ' || n2 || ' points');
+
+    v_step := 'a reset closes Karamja too, and a new start opens it again';
+    perform admin_reset_game(g4, true);
+    select count(*) into n from region_unlocks where game_id = g4;
+    perform start_game(g4);
+    select count(*) into n2 from region_unlocks where game_id = g4;
+    v_log := v_log || pg_temp.smoke_line(v_step, n = 0 and n2 = 2, n || ' then ' || n2);
 
     v_step := 'done';
   exception when others then

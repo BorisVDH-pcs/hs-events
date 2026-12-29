@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminSetRegionThreshold, adminSetTileWorth, adminTileWorths } from '../../lib/supabase.js';
+import { adminSetRegionPassive, adminSetRegionThreshold, adminSetTileWorth, adminTileWorths } from '../../lib/supabase.js';
 import { REGIONS, boardProblems, builderRegions, needFor, pts } from '../../lib/regions.js';
 import CardHead from '../CardHead.jsx';
 import TileIcon from '../TileIcon.jsx';
@@ -53,6 +53,8 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
   const [lineError, setLineError] = useState(null);
   const [lineNote, setLineNote] = useState(null);
   useEffect(() => { setLine(savedLine); }, [savedLine]);
+  const [freeBusy, setFreeBusy] = useState(false);
+  const [freeError, setFreeError] = useState(null);
 
   // Read by saves that land after a newer render, so they compare against
   // what is saved now rather than what was saved when the press happened.
@@ -162,7 +164,8 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
     const n = whole(text);
     if (Number.isInteger(n) && n >= MIN && n <= MAX) effective.set(position, n);
   }
-  const regions = builderRegions(tiles, effective, line);
+  const passive = game.region_passive ?? null;
+  const regions = builderRegions(tiles, effective, line, passive);
   const problems = boardProblems(tiles).filter((p) => p.startsWith('A tile sits past'));
   const filledRegions = regions.filter((r) => r.count > 0).length;
   const totalTiles = regions.reduce((n, r) => n + r.count, 0);
@@ -170,7 +173,7 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
   const lineChanged = line !== savedLine;
   // An example in the organiser's own numbers, from the first region that has
   // any: the rule is easier to check against a region you just priced.
-  const example = regions.find((r) => r.total > 0);
+  const example = regions.find((r) => r.total > 0 && r.need !== null);
 
   async function saveLine() {
     setLineBusy(true); setLineError(null); setLineNote(null);
@@ -182,6 +185,18 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
       setLineError(err.message);
     } finally {
       setLineBusy(false);
+    }
+  }
+
+  async function saveFree(key) {
+    setFreeBusy(true); setFreeError(null);
+    try {
+      await adminSetRegionPassive(game.id, key || null);
+      await onSaved?.();
+    } catch (err) {
+      setFreeError(err.message);
+    } finally {
+      setFreeBusy(false);
     }
   }
 
@@ -230,6 +245,25 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
         {lineNote && !lineChanged && <p className="muted notice" role="status">{lineNote}</p>}
       </div>
 
+      <div className="region-line">
+        <div className="region-line-head">
+          <label htmlFor={`region-free-${game.id}`}>Open to every team from the start</label>
+          <select
+            id={`region-free-${game.id}`} value={passive ?? ''} disabled={!editable || freeBusy}
+            onChange={(e) => saveFree(e.target.value)}
+          >
+            <option value="">No region</option>
+            {REGIONS.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
+          </select>
+        </div>
+        <p className="muted">
+          {passive
+            ? 'Its points count for the score, but earn no new region. Captains still pick a first region.'
+            : 'Every team starts with only the region its captain picks.'}
+        </p>
+        {freeError && <p className="error">{freeError}</p>}
+      </div>
+
       {loaded && (
       <p className="region-points-sum">
         {totalTiles === 0
@@ -254,7 +288,7 @@ export default function RegionPoints({ game, tiles, active = true, onSaved }) {
               <h3 id={`region-points-${r.key}`}>{r.name}</h3>
               {r.count > 0 ? (
                 <span className="region-points-need">
-                  needs <b>{r.need}</b> of {r.total}
+                  {r.need === null ? <>open to everyone, {pts(r.total)}</> : <>needs <b>{r.need}</b> of {r.total}</>}
                 </span>
               ) : (
                 <span className="region-points-need missing">No tiles</span>
