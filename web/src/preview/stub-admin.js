@@ -123,6 +123,7 @@ function addGame({ name, mode, grid, status, teamNames, startsAt = null, endsAt 
     line_bonus: 0, remind_minutes: null,
     // Every game row has it (default 50); only Region Bingo reads it.
     region_threshold: 50,
+    region_passive: null,
     // Dink on or off (plugin_drops.sql, 6e): off until an organiser turns it on.
     plugin_drops: false,
     // Hidden or not (20261121140000_hidden_games.sql): not, until an organiser says so.
@@ -1096,6 +1097,15 @@ export function adminSetRegionThreshold(gameId, threshold) {
     return fail('The threshold is a percentage from 1 to 100');
   }
   game(gameId).region_threshold = threshold;
+  return wait(null);
+}
+
+export function adminSetRegionPassive(gameId, region) {
+  const g = game(gameId);
+  if (g.status !== 'setup' && g.status !== 'placement') {
+    return fail('The region open to everyone is fixed once the game has started');
+  }
+  g.region_passive = region;
   return wait(null);
 }
 

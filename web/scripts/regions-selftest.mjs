@@ -144,6 +144,29 @@ assert.equal(progress({ opened: true, points: 9, need: 5 }), 1, 'progress is cap
 assert.equal(lineNote({ points: 3, need: 5, total: 9 }), 'New region at 5 pts · 2 to go');
 assert.equal(lineNote({ points: 5, need: 5, total: 9 }), 'New region at 5 pts ✓');
 assert.equal(lineNote({ opened: false }), null, 'no line without totals');
+
+// The region open to every team from the start: points, but no line and no pick.
+const free = fromServer({
+  tiles: [{ id: 'k', position: 701, claim_status: 'completed' }],
+  regions: {
+    threshold: 50, passive: 'karamja', needs_start: true, is_captain: true, picks: 0, worth: { 701: 4 },
+    regions: [{ key: 'karamja', opened: true, complete: false, funds: false, points: 4, need: null, total: 5 }],
+  },
+});
+assert.equal(regionStatus(free.regions.get('karamja')), 'open');
+assert.match(lineNote(free.regions.get('karamja')), /no new region/);
+assert.ok(!free.regions.get('misthalin').passive);
+assert.match(nextStep(free, { status: 'active' }, 'red'), /Pick your team’s first region on the map. Karamja is already open/);
+assert.equal(pickRefusal({ game: { status: 'active' }, view: free, regionKey: 'desert', myTeamId: 'red' }), null, 'the first pick is still there');
+{
+  const before = fromServer({
+    tiles: [{ id: 'k', position: 701 }],
+    regions: { passive: 'karamja', regions: [{ key: 'karamja', opened: true, points: 0, need: null, total: 5 }] },
+  });
+  assert.equal(momentsBetween(boardMark(before), free)[0].line, false, 'its points earn no region');
+}
+assert.equal(builderRegions([{ position: 701 }], new Map(), 50, 'karamja').find((r) => r.key === 'karamja').need, null);
+assert.match(regionsEventText({ type: 'game_started', payload: { mode: 'regions', passive_name: 'Karamja' } }, ''), /Karamja is open to every team/);
 assert.equal(payingRegion(view)?.key, 'misthalin');
 
 // An empty board (a visitor, or before the state arrives) still has 11 locked regions.

@@ -64,6 +64,7 @@ export default function RegionStandings({ rows, myTeamId, onFind, title = 'Stand
                       );
                     })
                   )}
+                  {s.needs_start && (s.regions_open ?? []).length > 0 && <span className="muted">No first region yet</span>}
                   {s.picks > 0 && <span className="regions-chip pick">{s.picks === 1 ? '1 pick' : `${s.picks} picks`} to spend</span>}
                 </p>
               </li>

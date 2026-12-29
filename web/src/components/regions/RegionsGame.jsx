@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCountdown, pad } from '../../lib/countdown.js';
 import { canSubmit, timeIsUp } from '../../lib/bingo.js';
 import {
-  REGIONS, nextStep, pickRefusal, pts, regionStatus, resultText,
+  REGIONS, nextStep, pickRefusal, pts, regionByKey, regionStatus, resultText,
 } from '../../lib/regions.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import Awards from '../Awards.jsx';
@@ -173,6 +173,7 @@ export default function RegionsGame({
   );
 
   if (isPreparation) {
+    const free = regionByKey.get(game.region_passive)?.name;
     return (
       <>
         {myTeamId && <StartTimeBadge startsAt={game.starts_at} mode={game.mode} />}
@@ -186,7 +187,7 @@ export default function RegionsGame({
           <h2>{game.name}</h2>
           <p className="muted">
             Score points in a region to open the next one. {myRole === 'captain' ? 'You pick' : 'Your captain picks'} the
-            first when the game starts. Most points wins.
+            first when the game starts. {free && `${free} is open to every team from the start. `}Most points wins.
           </p>
         </section>
         <section className="boards" id="regions-map-section">{map}</section>
@@ -213,7 +214,7 @@ export default function RegionsGame({
       {/* The banner names the winner, so it waits for the replay to get there. */}
       {result && !replay.holding && <p className="banner">{result}</p>}
       {replay.frames.length > 0 && (
-        <RegionReplay key={game.id} replay={replay} teams={teams} standings={standings} myTeamId={myTeamId} winner={teams.find((t) => t.id === game.winner_team_id)} />
+        <RegionReplay key={game.id} replay={replay} teams={teams} standings={standings} passive={game.region_passive} myTeamId={myTeamId} winner={teams.find((t) => t.id === game.winner_team_id)} />
       )}
       {finished && !replay.holding && (
         <Awards

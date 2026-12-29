@@ -492,7 +492,7 @@ function subLine(r, finished, short) {
 function statusWords(r, finished) {
   switch (r.status) {
     case 'locked': return finished && r.total != null ? `not opened, ${r.total} points in all` : 'not opened';
-    case 'open': return `opened, ${r.points ?? 0} of ${r.total} points, ${r.need} earns a new region`;
+    case 'open': return `opened, ${r.points ?? 0} of ${r.total} points${r.need == null ? '' : `, ${r.need} earns a new region`}`;
     case 'complete': return `complete (${r.points} points) — its pick is ready`;
     case 'spent': return `complete (${r.points ?? 0} points), its pick spent`;
     default: return '';

@@ -87,9 +87,11 @@ export function regionStatus(r) {
 
 /**
  * The caption under a region's bar (RegionBar): where its line is, and
- * whether the team has reached it. "New region at 5 pts · 2 to go".
+ * whether the team has reached it. "New region at 5 pts · 2 to go". The region
+ * open to everyone has no line.
  */
 export function lineNote(r) {
+  if (r?.passive) return 'Points only, no new region';
   if (r?.need == null) return null;
   const points = r.points ?? 0;
   return points >= r.need
@@ -108,7 +110,9 @@ export function progress(r) {
  * the `regions` object from regions_state), in the shape RegionsGame draws.
  *
  *   regions   Map key -> the region, with its visible tiles and, once opened,
- *             points / need / total
+ *             points / need / total. `passive` on the one every team has from
+ *             the start: its points count, it has no need and earns no pick
+ *   passive   that region's key, or null
  *   tiles     the visible tiles, each with its `worth` and `region`
  */
 export function fromServer({ tiles, regions }) {
@@ -126,6 +130,7 @@ export function fromServer({ tiles, regions }) {
       name: base.name,
       sort: i + 1,
       opened: Boolean(r.opened),
+      passive: base.key === regions?.passive,
       openedAt: r.opened_at ?? null,
       fundedBy: r.funded_by ?? null,
       complete: Boolean(r.complete),
@@ -139,6 +144,7 @@ export function fromServer({ tiles, regions }) {
   }));
   return {
     threshold: regions?.threshold ?? 50,
+    passive: regions?.passive ?? null,
     isCaptain: Boolean(regions?.is_captain),
     needsStart: Boolean(regions?.needs_start),
     picks: regions?.picks ?? 0,
@@ -207,9 +213,10 @@ export function nextStep(view, game, myTeamId) {
   if (game?.status === 'finished') return null;
   if (game?.status !== 'active') return 'The regions open when the organiser starts the game.';
   if (view.needsStart) {
-    return view.isCaptain
+    const free = view.passive ? ` ${regionByKey.get(view.passive).name} is already open.` : '';
+    return (view.isCaptain
       ? 'Pick your team’s first region on the map.'
-      : 'Waiting for your captain to pick your first region.';
+      : 'Waiting for your captain to pick your first region.') + free;
   }
   if (view.picks > 0) return `You have ${picksWord(view.picks)} — choose a new region on the map.`;
   return `Reach ${view.threshold}% of a region’s points to open another.`;
@@ -255,7 +262,8 @@ export function regionsEventText(e, who, tileName = () => null) {
       return `${who} completed ${name ? `“${name}”` : 'a tile'}${region ? ` in ${region}` : ''} (+${p.worth}) — ${pts(Number(p.points))}.`;
     }
     case 'game_started':
-      return 'Region Bingo has begun — captains, pick your team’s first region.';
+      return 'Region Bingo has begun — captains, pick your team’s first region.'
+        + (p.passive_name ? ` ${p.passive_name} is open to every team.` : '');
     case 'game_ended':
       return `${p.reason === 'time_up' ? "Time's up!" : 'The organiser ended the game.'}`
         + (e.team_id ? ` ${who} wins with ${pts(Number(p.points))}.` : ' Nobody scored, so nobody wins.');
@@ -271,9 +279,10 @@ export function regionsEventText(e, who, tileName = () => null) {
 /**
  * The board as the organiser builds it: every region with its squares,
  * the tile on each (or null), and its points. `tiles` are admin_list_tiles
- * rows; `worths` is admin_tile_worths as a Map position -> worth.
+ * rows; `worths` is admin_tile_worths as a Map position -> worth. The region
+ * open to everyone (`passive`) needs nothing: it earns no pick.
  */
-export function builderRegions(tiles, worths = new Map(), threshold = 50) {
+export function builderRegions(tiles, worths = new Map(), threshold = 50, passive = null) {
   const byPos = new Map((tiles ?? []).map((t) => [t.position, t]));
   return REGIONS.map((r) => {
     const squares = squaresOf(r.key).map((position) => {
@@ -282,7 +291,7 @@ export function builderRegions(tiles, worths = new Map(), threshold = 50) {
     });
     const filled = squares.filter((s) => s.tile);
     const total = filled.reduce((sum, s) => sum + s.worth, 0);
-    return { ...r, squares, count: filled.length, total, need: needFor(total, threshold) };
+    return { ...r, squares, count: filled.length, total, need: r.key === passive ? null : needFor(total, threshold) };
   });
 }
 

@@ -53,8 +53,9 @@ export function useReplay({ game, refreshKey }) {
  * now, come out on the map one by one while the scores race, and then the
  * podium. It plays by itself the first time, with fireworks for the winner at
  * its end, and after that waits on the podium for "Watch the replay".
+ * `passive` is the region every team had from the start: lit all along, no news.
  */
-export default function RegionReplay({ replay, teams, standings, myTeamId, winner = null }) {
+export default function RegionReplay({ replay, teams, standings, passive = null, myTeamId, winner = null }) {
   const { frames, seen, onSeen } = replay;
   const [n, setN] = useState(() => (seen ? frames.length : 0));
   const [playing, setPlaying] = useState(!seen);
@@ -89,6 +90,7 @@ export default function RegionReplay({ replay, teams, standings, myTeamId, winne
   }, [frames, openings]);
   const map = useMemo(() => {
     const presence = openedBy(frames, lastOpening, teams, KEYS);
+    if (passive) presence.set(passive, teams);
     const ping = lastOpening > 0 && !over ? frames[lastOpening - 1].opened : null;
     return (
       <RegionMap
@@ -102,7 +104,7 @@ export default function RegionReplay({ replay, teams, standings, myTeamId, winne
         aside={<TeamKey teams={teams} />}
       />
     );
-  }, [frames, lastOpening, teams, over]);
+  }, [frames, lastOpening, teams, over, passive]);
 
   const points = (id) => now?.points[id] ?? 0;
   const top = Math.max(1, ...standings.map((s) => s.points ?? 0));

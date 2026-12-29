@@ -33,6 +33,8 @@ export default function RegionPanel({
   const [error, setError] = useState(null);
   const status = regionStatus(region);
   const refusal = status === 'locked' ? pickRefusal({ game, view, regionKey: region.key, myTeamId }) : null;
+  // Only before the start: from then on every team has it, tasks and all.
+  const forAll = region.key === game.region_passive;
   const canPick = status === 'locked' && !refusal && myTeamId;
 
   async function pick() {
@@ -56,7 +58,7 @@ export default function RegionPanel({
       <div className="bingo-tile-head">
         <div>
           <h2 id="regions-panel-title">{region.name}</h2>
-          <p className="muted">{region.opened ? STATUS[status] : finished ? 'Your team never opened it' : STATUS.locked}</p>
+          <p className="muted">{region.opened ? STATUS[status] : finished ? 'Your team never opened it' : forAll ? 'Open to every team from the start' : STATUS.locked}</p>
         </div>
         <button className="ghost" onClick={onClose} aria-label="Close region">Close</button>
       </div>
@@ -80,15 +82,16 @@ export default function RegionPanel({
       {status === 'locked' && !finished && (
         <div className="regions-locked">
           <p>
-            Its tasks stay hidden until your team opens it.
-            {view.needsStart ? ' Your first region is free.' : ''}
+            {forAll ? 'Its tasks appear when the game starts. Their points count, but earn no new region.'
+              : 'Its tasks stay hidden until your team opens it.'}
+            {view.needsStart && !forAll ? ' Your first region is free.' : ''}
           </p>
           {canPick ? (
             <button className="regions-pick" onClick={pick} disabled={busy}>
               {busy ? 'Opening…' : view.needsStart ? `Start in ${region.name}` : `Open ${region.name}`}
             </button>
           ) : (
-            refusal && <p className="muted">{refusal}</p>
+            refusal && !forAll && <p className="muted">{refusal}</p>
           )}
         </div>
       )}

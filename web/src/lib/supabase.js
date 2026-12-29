@@ -805,6 +805,10 @@ export const regionsReplay = (gameId) => rpc('regions_replay', { p_game_id: game
 export const adminSetRegionThreshold = (gameId, threshold) =>
   rpc('admin_set_region_threshold', { p_game_id: gameId, p_threshold: threshold });
 
+/** Region Bingo: the region every team has open from the start, or null for none. Before the start only. */
+export const adminSetRegionPassive = (gameId, region) =>
+  rpc('admin_set_region_passive', { p_game_id: gameId, p_region: region });
+
 /**
  * Drops from Dink on or off for this game (plugin_drops.sql, 6e; Boris, 2026-11-21).
  * Region Bingo only for now; turning it off works in any mode. Uploading on

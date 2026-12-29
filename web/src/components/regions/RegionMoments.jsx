@@ -116,7 +116,7 @@ export default function RegionMoment({ moment, onDone, onLook }) {
         <p className="moment-kicker">{big && !moment.byTeam ? 'Task complete' : 'Your team finished'}</p>
         <h3>{tile.name}</h3>
         <div className="moment-bar" style={{ '--from': share(from), '--to': share(to), '--at': share(region.need ?? 0) }} aria-hidden="true">
-          <i className="fill" /><i className="mark" />
+          <i className="fill" />{region.need != null && <i className="mark" />}
         </div>
         <p className="moment-note">
           {region.name} {to}/{pts(region.total ?? 0)}
