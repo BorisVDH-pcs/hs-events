@@ -17,7 +17,9 @@ assert.equal(amountText('cooking', 0), '0');
 assert.equal(amountText('ehb', 149.99), '149.9');
 assert.equal(counterText({ metric: 'ehb', gained: 82.4, target: 90 }), '82.4 of 90');
 
-assert.equal(amountText('gp', 0), '0M');
+assert.equal(amountText('gp', 0), '0');
+assert.equal(amountText('gp', 336), '336');
+assert.equal(amountText('gp', 500e3), '500K');
 assert.equal(amountText('gp', 12.3e6), '12.3M');
 assert.equal(amountText('gp', 999.99e6), '999.9M');
 assert.equal(amountText('gp', 1.5e9), '1.5B');

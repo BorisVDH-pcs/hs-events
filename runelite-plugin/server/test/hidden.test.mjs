@@ -119,8 +119,8 @@ ok('and its players still get their board', boardTiles > 0, J(Object.keys(board)
 const readers = (await db.query(
   `select string_agg(proname, ',' order by proname) s from pg_proc
     where pronamespace = 'public'::regnamespace and prosrc ~ '\\mhidden\\M'`)).rows[0].s;
-ok('only the switch, the two sign-up functions, game history, spectating and player stats read it',
-   readers === 'admin_set_game_hidden,event_results,game_history,game_signup_join,game_signup_list,may_spectate_game', readers);
+ok('only the switch, the two sign-up functions, game history, spectating, player stats and the loot test read it',
+   readers === 'admin_set_game_hidden,event_results,game_history,game_signup_join,game_signup_list,loot_test_gp,may_spectate_game', readers);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

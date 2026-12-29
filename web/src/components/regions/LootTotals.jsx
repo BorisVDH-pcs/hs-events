@@ -72,6 +72,9 @@ export default function LootTotals({ game, tiles, loot, teamName, onSaved }) {
           <Smallest key={g.on.dink_min} value={g.on.dink_min} disabled={busy || !editable} region={g.name}
             onSave={(min) => save(g.key, true, min)} />
         )}
+        {g.on?.dink_min != null && g.on.dink_gp && game.hidden && (
+          <p className="muted">Test game: Dink counts from {g.on.dink_gp.toLocaleString('en-GB')} GP here.</p>
+        )}
         {g.on?.teams.length > 0 && (
           <div className="xp-tiles-teams">
             {g.on.teams.map((t) => {

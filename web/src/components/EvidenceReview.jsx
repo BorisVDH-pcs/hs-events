@@ -110,6 +110,8 @@ const REFRESH_MS = 20 * 1000;
  * an empty badge.
  */
 function submissionLabel(r) {
+  // A test game that counts to the coin keeps the worth here (20261229250000).
+  if (r.completion === 'value' && r.detail?.gp) return `${Number(r.detail.gp).toLocaleString('en-GB')} GP`;
   if (r.completion === 'value') return `${millionsLabel(r.points)}m`;
   if (!r.option_label) return null;
   if (r.completion === 'one_set' || r.completion === 'each_set') return r.option_label;

@@ -17,7 +17,7 @@ export const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/web
 /** Dink never sends more: over 8,000,000 bytes it turns the PNG into a smaller JPEG itself. */
 export const MAX_SHRINK_INPUT = 8_000_000;
 
-/** The least a GP tile can count, in GP: a tenth of a million (region_loot.dink_min). */
+/** The least a GP tile can count, in GP: a tenth of a million (region_loot.dink_min). A hidden test game can go lower (dink_gp). */
 const LEAST_LOOT = 100_000;
 
 const TOKEN = /^hse_[0-9a-f]{64}$/;
@@ -84,7 +84,8 @@ export async function handleDink({ token, payloadText, image }, deps) {
   // for one, times how many. The database says which stacks are worth enough,
   // and is only asked when one could be.
   const values = drop.items.map((it) => ({ name: it.name, value: (it.priceEach ?? 0) * it.quantity }));
-  const loot = drop.type === 'LOOT' && values.some((v) => v.value >= LEAST_LOOT)
+  const least = match.small_loot ? 1 : LEAST_LOOT;
+  const loot = drop.type === 'LOOT' && values.some((v) => v.value >= least)
     ? await deps.rpc('plugin_loot_match', { p_token: token, p_rsn: drop.rsn, p_items: values }) : [];
 
   // The key is made from the screenshot as Dink sent it, so a retry is known
@@ -183,7 +184,7 @@ export async function handleDink({ token, payloadText, image }, deps) {
     const best = drop.items[values.reduce((b, v, i) => (v.value > values[b].value ? i : b), 0)];
     const who = { p_token: token, p_rsn: drop.rsn, p_tile_id: tile };
     const { res, refused } = await store('plugin_loot_open', who, 'plugin_loot_submit',
-      { ...who, p_items: values, p_detail: { ...report(best, `${base}:loot:${tile}`), loot: values.filter((v) => v.value >= LEAST_LOOT) } });
+      { ...who, p_items: values, p_detail: { ...report(best, `${base}:loot:${tile}`), loot: values.filter((v) => v.value >= least) } });
     results.push(refused
       ? { item: best.name, verdict: 'loot', submitted: false, refused }
       : { item: best.name, verdict: 'loot', amount, submitted: !res.duplicate, duplicate: res.duplicate });

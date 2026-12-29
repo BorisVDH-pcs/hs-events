@@ -137,6 +137,49 @@ ok('but Dink can', !(await set(ids.org, 'misthalin', true, null)) && (await q('s
 const adm = (await site(ids.org, 'select admin_xp_tiles($1) x', [g]))[0].x;
 ok('the organiser sees each total', adm.loot.length === 1 && adm.loot[0].region === 'misthalin' && Number(adm.loot[0].teams[0].total) > 10000, adm.loot);
 
+// ---------------------------------------------------------------- a hidden test game, from 1 GP
+{
+  const h = (await site(ids.org,
+    `select admin_new_game('Test', 'regions', array['One','Two'], 3::smallint, now() + interval '7 days') id`))[0].id;
+  const one = (await q(`select id from teams where game_id = $1 and name = 'One'`, [h]))[0].id;
+  const two = (await q(`select id from teams where game_id = $1 and name = 'Two'`, [h]))[0].id;
+  const put = async (square, spec) => (await site(ids.org, 'select admin_set_tile($1, $2::smallint, $3::smallint, $4::jsonb) id',
+    [h, Math.floor((square - 1) / 10) + 1, ((square - 1) % 10) + 1, J(spec)]))[0].id;
+  await put(1, { name: 'Small', amount: 1, rule: 'value' }); await put(2, { name: 'Big', amount: 3, rule: 'value' });
+  for (let k = 2; k <= 11; k++) await put((k - 1) * 100 + 1, { name: `Filler ${k}` });
+  await site(ids.org, 'select admin_set_region_loot($1, $2, true, 1)', [h, 'misthalin']);
+  await q(`insert into team_members (team_id, profile_id, role) values ($1,$2,'captain'), ($3,$4,'captain')`, [one, ids.mate, two, ids.blue]);
+  await site(ids.org, 'select start_game($1)', [h]); await site(ids.org, 'select admin_set_plugin_drops($1, true)', [h]);
+  await site(ids.mate, 'select regions_pick($1, $2)', [h, 'misthalin']);
+  const small = () => drop('mate', 'Mate Iron', [['Bones', 40], ['Bear fur', 60, 2], ['Worthless', 0]]);
+  ok('a small drop is nothing by default', (await small()).outcome === 'nothing_submitted');
+  await q('update region_loot set dink_gp = 1 where game_id = $1', [h]);
+  ok('nor with the test setting in a game that is not hidden', (await small()).outcome === 'nothing_submitted');
+  await q('update games set hidden = true where id = $1', [h]);
+  let t = await small();
+  ok('in a hidden one it counts', t.outcome === 'submitted' && t.results.at(-1).verdict === 'loot', t);
+  const gained = async () => (await site(ids.mate, 'select regions_xp($1) x', [h]))[0].x.tiles[0];
+  let c = await gained();
+  ok('to the coin, on the page and by player', Number(c.gained) === 160 && Number(c.players[0].gained) === 160 && Number(c.dink_min) === 1, c);
+  await drop('mate', 'Mate Iron', [['Rune thing', 99839]]);
+  const open = async () => (await q(`select count(*)::int n from tile_claims where team_id = $1 and status = 'completed'`, [one]))[0].n;
+  ok('99,999 GP does not finish the 100K tile', Number((await gained()).gained) === 99999 && (await open()) === 0);
+  await drop('mate', 'Mate Iron', [['Coin', 1]]);
+  ok('one more GP does, and only that one', Number((await gained()).gained) === 100000 && (await open()) === 1);
+  const said = (await q(`select payload from game_events where team_id = $1 and type = 'evidence_submitted' order by id`, [one])).map((e) => Number(e.payload.worth_gp)).sort((a, b) => a - b);
+  ok('the feed has the exact worth', said.join() === '1,160,99839', said);
+  ok('a player of another game is not asked about small loot',
+    (await plugin('select plugin_match($1, $2, $3::jsonb) j', [tok.red, 'Red Main', '[]'])).j.small_loot === false
+    && (await plugin('select plugin_match($1, $2, $3::jsonb) j', [tok.mate, 'Mate Iron', '[]'])).j.small_loot === true);
+  ok('and the game beside it still drops what is under a tenth of a million',
+    (await q('select count(*)::int n from tile_evidence e join tile_claims c on c.id = e.claim_id where c.team_id = $1 and e.detail ? $2', [team.Red, 'gp']))[0].n === 0);
+  const cl = (await q(`select id from tile_claims where team_id = $1 and status <> 'completed'`, [one]))[0].id;
+  await q(`insert into tile_evidence (claim_id, team_id, storage_path, uploaded_by, uploaded_by_name, points)
+    select $1, $3, 'x/' || n, $2, 'Red Mate', 1 from generate_series(1, 297) n`, [cl, ids.mate, one]).catch((e) => ok('fill', false, e.message));
+  await q(`update tile_evidence set detail = '{"gp": 0}' where storage_path like 'x/%'`);
+  ok('after 300 screenshots small ones stop', (await small()).outcome === 'nothing_submitted');
+}
+
 // Switched on halfway: what is in already counts at once.
 const g2 = (await q(`select 1`)).length && !(await set(ids.org, 'asgarnia', true, 100));
 ok('it can be switched on while the game runs', g2);

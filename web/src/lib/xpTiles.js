@@ -27,7 +27,7 @@ export function amountText(metric, n) {
   const v = Math.max(0, Number(n) || 0);
   const cut = (x, d) => String(Math.floor(x * 10 ** d + 1e-6) / 10 ** d);
   if (metric === 'ehb') return cut(v, 1);
-  if (metric === 'gp') return v >= 1e9 ? `${cut(v / 1e9, 2)}B` : `${cut(v / 1e6, 1)}M`;
+  if (metric === 'gp' && v >= 1e6) return v >= 1e9 ? `${cut(v / 1e9, 2)}B` : `${cut(v / 1e6, 1)}M`;
   if (v >= 1e6) return `${cut(v / 1e6, 2)}M`;
   if (v >= 1e3) return `${cut(v / 1e3, 0)}K`;
   return cut(v, 0);
