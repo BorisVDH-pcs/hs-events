@@ -8746,7 +8746,7 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .buyin-pay-sheet .pill.buyin-pill.st-unpaid { color: var(--label-2); background: var(--fill); }
 
 /* ==== group fun and hosting ==================================================
- * Announcements, "I'm on this", awards, and the console controls beside them.
+ * Announcements, awards, and the console controls beside them.
  */
 
 /* What the host just said. Stuck to the top because on a phone the board is
@@ -8786,24 +8786,6 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .announce-sent p { margin: 0; min-width: 0; display: grid; gap: .15rem; overflow-wrap: anywhere; white-space: pre-line; }
 .announce-sent .muted { font-size: .8125rem; }
 .announce-sent button { flex: none; }
-
-/* "I'm on this": a line in the tile's panel, a hand on its square. */
-.on-this {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem;
-  font-size: .875rem;
-}
-.on-this > span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
-.on-this .error { flex-basis: 100%; margin: 0; }
-.on-this-badge {
-  position: absolute; top: 2px; left: 2px;
-  display: inline-flex; align-items: center;
-  padding: .1rem .2rem;
-  border-radius: var(--r-pill);
-  background: rgba(0, 0, 0, .72);
-  color: var(--text);
-  font-size: .6875rem; font-weight: 700; line-height: 1;
-  pointer-events: none;
-}
 
 .standings-row:has(.standings-lines) {
   grid-template-areas: "place team count" "place lines lines" "place bar bar";

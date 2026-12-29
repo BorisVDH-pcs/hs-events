@@ -6,7 +6,6 @@ import {
 } from '../../lib/regions.js';
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import Awards from '../Awards.jsx';
-import useTileMarks from '../../hooks/useTileMarks.js';
 import useXpTiles from '../../hooks/useXpTiles.js';
 import { withCounters } from '../../lib/xpTiles.js';
 import EventFeed from '../EventFeed.jsx';
@@ -81,8 +80,6 @@ export default function RegionsGame({
     REGIONS.map((r) => r.key).filter((key) => regionStatus(view.regions.get(key)) === 'locked'
       && pickRefusal({ game, view, regionKey: key, myTeamId, now }) === null),
   ), [game, view, myTeamId, now]);
-
-  const { marks, toggle } = useTileMarks(game.id, isActive && Boolean(myTeamId), events?.[0]?.id ?? null);
 
   useSettleAtEnd({
     active: isActive, gameId: game.id, endsAt: game.ends_at, now, setNow,
@@ -269,8 +266,6 @@ export default function RegionsGame({
                     onOpen={actions.openTile}
                     onRefresh={onRefresh}
                     onBack={() => setTileId(null)}
-                    marks={marks}
-                    onMark={toggle}
                     me={xp?.me}
                     onUpdateMe={submittable && region.opened ? async () => { const n = await updateMe(); onRefresh?.(); return n; } : null}
                   />

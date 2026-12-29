@@ -396,14 +396,8 @@ export const supabase = {
   removeChannel(ch) { openChannels.delete(ch); },
 };
 
-// "I'm on this" and the end-of-game awards. A harness fills these in.
-export const groupFunFixtures = { marks: [], awards: [] };
-export const tileMarks = () => Promise.resolve([...groupFunFixtures.marks]);
-export const tileMark = (tileId, on) => {
-  groupFunFixtures.marks = groupFunFixtures.marks.filter((m) => !(m.mine && m.tile_id === tileId));
-  if (on) groupFunFixtures.marks.push({ tile_id: tileId, name: 'You', mine: true });
-  return Promise.resolve(null);
-};
+// The end-of-game awards. A harness fills these in.
+export const groupFunFixtures = { awards: [] };
 export const teamRosters = async (gameId) => {
   const { data: teams } = await adminFrom('teams').eq('game_id', gameId);
   const names = ['Zezima', 'Sanchez', 'Thammaron', 'Nieve', 'Duradel', 'B0aty', 'Gunnarican', 'Jashin', 'Sub', 'Iron Ursa', 'Mossy Mage', 'Yew Turn'];
