@@ -110,7 +110,7 @@ from Duke Sucellus counts for Duke's set only.
 ### XP and EHB tiles
 
 A tile can ask for XP in a skill, or for EHB, gained by the whole team together.
-**(decided, 2026-12-29)** The organiser turns it on under Set up → XP tiles, and
+**(decided, 2026-12-29)** The organiser turns it on under Set up → XP & GP tiles, and
 the site then counts it and completes the tile by itself.
 
 - **Counting starts when the team opens the region.** Every account of everyone
@@ -126,6 +126,27 @@ the site then counts it and completes the tile by itself.
   its players.
 - No screenshots are asked for. Only a player whose own account cannot be read is
   offered to hand them in.
+
+### GP tiles
+
+A tile with the rule "Total value in millions" adds up what drops were worth. A region can have
+several, each with a higher target. **(decided, 2026-12-29)** Under Set up → XP &
+GP tiles the organiser can give the GP tiles of one region **one shared total**:
+
+- A drop handed in on any of them counts for all. Each tile is completed when the
+  total reaches its target, so the biggest one finishes the smaller ones.
+- The page always hands in on the open tile with the highest target, whichever
+  tile the player has in front of them.
+- **Dink can add drops by itself**, from a smallest value the organiser sets (10M
+  unless changed). Dink gives a price per item; a stack counts as a whole, and
+  items under the minimum are left out. Only a team that has the region open gets
+  it. The drop may come from **anywhere in the game**: Dink does not say where.
+- A drop that also is what another tile asks for counts for both.
+- One screenshot counts for 1000M at most.
+- A drop handed in by hand that Dink sent as well counts twice. The organiser
+  takes one back under Evidence; tiles the total no longer reaches open again.
+- Once the game runs, a shared total cannot be switched off. Dink can.
+- Tiles in a region where this is off each keep their own total, by hand.
 
 ### Unlocking a region
 

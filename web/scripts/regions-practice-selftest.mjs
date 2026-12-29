@@ -246,6 +246,22 @@ for (let seed = 1; seed <= 40; seed += 1) {
   }
   assert.ok(partway > 10, 'a game that is under way shows progress');
 
+  // GP tiles on one total: handed in on any of them, it counts for all.
+  const gpAt = squaresOf('karamja').slice(0, 3);
+  const gpRows = rows.map((r) => (gpAt.includes(r.position)
+    ? { ...r, completion: 'value', options: [], required_evidence: [200, 500, 900][gpAt.indexOf(r.position)] } : r));
+  const loot = createPractice({ stage: 'start', random: seeded(5),
+    board: boardFrom({ ...event, region_passive: 'karamja' }, gpRows, worths, [], [{ region: 'karamja', dink_min: 100 }]) });
+  const gpTiles = () => gpAt.map((p) => viewOf(loot).tiles.find((t) => t.position === p));
+  assert.ok(gpTiles().every((t) => t.counter.metric === 'gp' && t.counter.dink_min === 10e6));
+  gpTiles().forEach((t) => loot.openTile(loot.me, t.id));
+  loot.addEvidence(loot.me, gpTiles()[2].id, { amount: 210 });
+  assert.deepEqual(gpTiles().map((t) => [t.claim_status === 'completed', t.counter.gained, t.evidence_points]),
+    [[true, 21e6, 210], [false, 21e6, 210], [false, 21e6, 210]]);
+  loot.addEvidence(loot.me, gpTiles()[1].id, { amount: 300 });
+  assert.deepEqual(gpTiles().map((t) => t.claim_status === 'completed'), [true, true, false]);
+  loot.playToEnd();
+
   const sim = createPractice({ stage: 'start', board: real, random: seeded(3) });
   while (sim.canOpen(sim.me) || sim.canFinish(sim.me)) if (!sim.mateOpens(sim.me)) sim.mateFinishes(sim.me);
   assert.ok([...viewOf(sim).regions.values()].every((r) => r.points === r.total), 'every kind of tile can be finished');

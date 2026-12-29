@@ -496,6 +496,13 @@ button.regions-chip:hover { border-color: var(--gold-deep); filter: none; }
 .xp-tiles-teams i i { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
 .xp-tiles-teams .done i i { background: var(--strike); }
 
+.loot-line { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .75rem; }
+.loot-line > span:first-child { display: grid; min-width: 0; }
+.loot-line b { font-weight: 600; font-size: .9rem; }
+.loot-line .muted { font-size: var(--t-footnote); }
+.loot-min { display: flex; gap: .5rem; }
+.loot-min input { width: 5rem; text-align: right; }
+
 .region-counters-add { margin-top: .9rem; }
 .region-counters-add summary { color: var(--gold-lit); font-weight: 600; cursor: pointer; list-style: none; padding: .4rem 0; }
 .region-counters-add summary::-webkit-details-marker { display: none; }

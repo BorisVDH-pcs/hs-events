@@ -149,6 +149,7 @@ export default function EventFeed({ events, teams, myTeamId }) {
             ? 'The shot has been taken back and the tile is unlocked — lock it in again to finish it.'
             : 'The shot has been taken back and the tile is active again.'),
           p.uncompleted && 'The tile is no longer complete.',
+          p.also_uncompleted > 0 && 'A GP tile on the same total is no longer complete.',
           p.ship_refloated && 'A ship is no longer sunk.',
           p.game_reopened && 'The game has been reopened.',
           p.winner_changed && 'The winner has changed.',

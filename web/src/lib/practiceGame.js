@@ -47,12 +47,13 @@ let games = 0;
  *   share     how much of `length` has been played already
  *   urlFor    (file, tile name) => something an <img> can show; the file itself is not kept
  *   mayOpen   (teamId, tile) throws when the team may not work on that tile now
+ *   onEvidence (teamId, tile, points, by) something was handed in; it may finish tiles itself (complete)
  *   onDone    (teamId, tile, claim) a tile was finished; what it returns goes into the answer
  *   onShift   (back) the whole event moved back in time: back(iso) for any time kept outside
  */
 export function practiceGame({
   mode, game: columns = {}, teams, tiles, share, length, timed = true, random, urlFor = () => null,
-  mayOpen = () => {}, onDone = () => {}, onShift = () => {},
+  mayOpen = () => {}, onEvidence = () => {}, onDone = () => {}, onShift = () => {},
 }) {
   games += 1;
   const number = games;
@@ -167,6 +168,8 @@ export function practiceGame({
       option_label: option?.label ?? null, points_awarded: awarded, points_total: claim.points,
       progress: counter(now),
     }, true);
+    onEvidence(teamId, t, awarded, by);
+    if (isDone(teamId, tileId)) return { completed: true };
     if (!tileProgress(now).done) return { completed: false };
     Object.assign(claim, { doneAt: nowIso(), order: nextOrder() });
     return { completed: true, ...onDone(teamId, t, claim) };

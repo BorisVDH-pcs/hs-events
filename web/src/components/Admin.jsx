@@ -2613,7 +2613,7 @@ const CHALLENGE_CONFIG_TABS = CONFIG_TABS.filter((t) => t.key === 'game' || t.ke
 const REGIONS_CONFIG_TABS = [
   ...CONFIG_TABS.slice(0, 2),
   { key: 'points', label: 'Points' },
-  { key: 'xp', label: 'XP tiles' },
+  { key: 'xp', label: 'XP & GP tiles' },
   ...CONFIG_TABS.slice(2),
 ];
 

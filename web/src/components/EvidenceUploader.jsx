@@ -103,9 +103,11 @@ const VERBS = {
  * proof" button with the drop and paste hint under it. Snakes uses it: there
  * the upload is the one thing the team is there to do, and the small dashed
  * box lost out to the rollback button beside it.
+ *
+ * `counted` leaves the counter out, where the screen around it shows one.
  */
 const EvidenceUploader = forwardRef(function EvidenceUploader({
-  claimId, ensureClaimId, gameId, teamId, tile, onUploaded, mode = 'battleships', prominent = false,
+  claimId, ensureClaimId, gameId, teamId, tile, onUploaded, mode = 'battleships', prominent = false, counted = false,
 }, ref) {
   const verbs = VERBS[mode] ?? VERBS.battleships;
   const { uploadEvidence } = useGameServer();
@@ -338,7 +340,7 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
 
   return (
     <div className="evidence">
-      <p className="evidence-count">
+      {!counted && <p className="evidence-count">
         {now.unit}{' '}
         <strong className={now.done ? 'met' : ''}>
           {now.have} / {now.need}{now.suffix ?? ''}
@@ -347,7 +349,7 @@ const EvidenceUploader = forwardRef(function EvidenceUploader({
           <span className="muted"> (+{stagedPoints} staged)</span>
         )}
         {!now.done && <span className="muted"> — {verbs.needed}</span>}
-      </p>
+      </p>}
 
       {/* The price list used to sit here, open on the card whenever the tile
           was weighted and nothing was staged. It has moved behind the "?" in

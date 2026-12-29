@@ -161,6 +161,10 @@ function consequences(p) {
     } else if (p.was_completed) {
       out.push('The tile still meets its target without this piece, so it stays completed and keeps its points.');
     }
+    if (p.also_uncompleted > 0) {
+      out.push(`${p.also_uncompleted === 1 ? 'Another GP tile' : `${p.also_uncompleted} other GP tiles`} on the same total `
+        + `${p.also_uncompleted === 1 ? 'is' : 'are'} no longer complete either.`);
+    }
     if (p.winner_changed) out.push('The game is over, so the winner is checked again — it changes to whoever now has the most points.');
     out.push('Other teams are told nothing, though the standings show the lower score.');
   } else if (p.mode === 'bingo') {
