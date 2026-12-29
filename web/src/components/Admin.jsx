@@ -29,6 +29,7 @@ import { TASK_GRID, homesProblem, placePosition, teamHomes } from '../lib/territ
 import TerritoryHomes from './territory/TerritoryHomes.jsx';
 import TerritoryAdminTrack from './territory/TerritoryAdminTrack.jsx';
 import RegionPoints from './regions/RegionPoints.jsx';
+import RegionCounters from './regions/RegionCounters.jsx';
 import RegionStandings from './regions/RegionStandings.jsx';
 import { REGIONS, boardProblems, pts, regionAt } from '../lib/regions.js';
 import SnakesJumpEditor from './snakes/SnakesJumpEditor.jsx';
@@ -2210,6 +2211,18 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
             </div>
           )}
 
+          {regionsMode && (
+            <div className="config-pane" hidden={configTab !== 'xp'}>
+              <RegionCounters
+                key={game.id}
+                game={game}
+                tiles={tiles}
+                teams={gameTeams}
+                active={activePane === 'configure' && configTab === 'xp'}
+              />
+            </div>
+          )}
+
           <div className="config-pane" hidden={configTab !== 'teams'}>
           <UnplacedPlayers
             key={game.id}
@@ -2600,6 +2613,7 @@ const CHALLENGE_CONFIG_TABS = CONFIG_TABS.filter((t) => t.key === 'game' || t.ke
 const REGIONS_CONFIG_TABS = [
   ...CONFIG_TABS.slice(0, 2),
   { key: 'points', label: 'Points' },
+  { key: 'xp', label: 'XP tiles' },
   ...CONFIG_TABS.slice(2),
 ];
 

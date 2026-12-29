@@ -107,6 +107,25 @@ On a tile with a set per boss, a drop that is in several sets counts for the
 set named after the boss it came from, and for no other: a Chromium ingot
 from Duke Sucellus counts for Duke's set only.
 
+### XP and EHB tiles
+
+A tile can ask for XP in a skill, or for EHB, gained by the whole team together.
+**(decided, 2026-12-29)** The organiser turns it on under Set up → XP tiles, and
+the site then counts it and completes the tile by itself.
+
+- **Counting starts when the team opens the region.** Every account of everyone
+  on the team is read through Wise Old Man at that moment, and what they gain
+  after it counts. A skill the hiscores do not rank starts at 0.
+- Two tiles on the same skill share one count: the bigger one finishes both.
+- Players are read again about every two hours, when they press **Update me**,
+  and once in the last twenty minutes.
+- **The hiscores only change when a player logs out**, so a session already
+  running when the region opened counts whole, and the last one counts only if
+  its player logs out before the end.
+- Where the XP came from cannot be seen. A tile that says how to earn it trusts
+  its players.
+- Screenshots still work on these tiles.
+
 ### Unlocking a region
 
 8. A region is **complete** for a team when that team has at least **x% of the
@@ -216,6 +235,12 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
   `RegionBuilderMap.jsx` inside the usual `BoardBuilder` (try it on
   `/preview-admin.html`, game "Region Bingo — Leagues", Set up → Board). Try it without a database
   on `npm run preview:evidence` at `/preview-regions.html`.
+- **XP and EHB tiles**: `supabase/migrations/20261229220000_region_xp_tiles.sql`
+  says how they are read and counted; `web/src/lib/xpTiles.js`,
+  `XpCounter.jsx` (players) and `RegionCounters.jsx` (organiser) show them. A
+  team's start hangs on its row in `region_unlocks`, so a region opened any
+  other way must still write one. Tests: `scripts/xp-tiles-smoke-test.sql` and
+  `runelite-plugin/server/test/xptiles.test.mjs`.
 - **Crown**: a region whose tasks are all done gets a crown on the map, and the
   whole team sees it land once. Only the look: it is worth no points. The
   practice game plays it too, with **Finish a whole region**.

@@ -7,6 +7,8 @@ import {
 import useSettleAtEnd from '../../hooks/useSettleAtEnd.js';
 import Awards from '../Awards.jsx';
 import useTileMarks from '../../hooks/useTileMarks.js';
+import useXpTiles from '../../hooks/useXpTiles.js';
+import { withCounters } from '../../lib/xpTiles.js';
 import EventFeed from '../EventFeed.jsx';
 import TeamNameEditor from '../TeamNameEditor.jsx';
 import StartTimeBadge from '../StartTimeBadge.jsx';
@@ -47,9 +49,13 @@ import { usePlayerView } from '../../lib/playerView.js';
  * column. A real game passes neither.
  */
 export default function RegionsGame({
-  game, teams, myTeamId, myRole, view, standings, events, evidence, actions, onRefresh, tileTools, side = null,
+  game, teams, myTeamId, myRole, view: board, standings, events, evidence, actions, onRefresh, tileTools, side = null,
 }) {
   const { showBoard } = usePlayerView();
+  const { xp, updateMe } = useXpTiles(
+    game.id, Boolean(myTeamId) && ['active', 'finished'].includes(game.status), game.status === 'active', events?.[0]?.id ?? null,
+  );
+  const view = useMemo(() => withCounters(board, xp), [board, xp]);
   const [selected, setSelected] = useState(null);
   const [tileId, setTileId] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -265,6 +271,8 @@ export default function RegionsGame({
                     onBack={() => setTileId(null)}
                     marks={marks}
                     onMark={toggle}
+                    me={xp?.me}
+                    onUpdateMe={submittable && region.opened ? updateMe : null}
                   />
                   {tileTools?.(tile)}
                 </>

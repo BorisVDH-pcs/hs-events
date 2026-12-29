@@ -1,0 +1,53 @@
+// The wording of Region Bingo's XP and EHB tiles (src/lib/xpTiles.js), and
+// that its list of what can be counted is the database's.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { WOM_COUNTERS, amountText, counterText, guessCounter, myAccountNote, readAmount, withCounters } from '../src/lib/xpTiles.js';
+
+const sql = readFileSync(new URL('../../supabase/migrations/20261229220000_region_xp_tiles.sql', import.meta.url), 'utf8');
+const listed = [.../select array\[([^\]]+)\]/.exec(sql)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+assert.deepEqual(WOM_COUNTERS.map((m) => m.value).sort(), listed.sort());
+
+// Never rounded up to a target that is not reached.
+assert.equal(amountText('cooking', 1999999), '1.99M');
+assert.equal(amountText('cooking', 2000000), '2M');
+assert.equal(amountText('cooking', 1320000), '1.32M');
+assert.equal(amountText('cooking', 950999), '950K');
+assert.equal(amountText('cooking', 0), '0');
+assert.equal(amountText('ehb', 149.99), '149.9');
+assert.equal(counterText({ metric: 'ehb', gained: 82.4, target: 90 }), '82.4 of 90');
+
+assert.equal(readAmount('cooking', '2M'), 2e6);
+assert.equal(readAmount('cooking', '2.5 m'), 2.5e6);
+assert.equal(readAmount('cooking', '750k'), 750000);
+assert.equal(readAmount('cooking', '2,000,000'), 2e6);
+assert.equal(readAmount('ehb', '90'), 90);
+for (const bad of ['', '0', 'lots', '-2m']) assert.equal(readAmount('cooking', bad), null, bad);
+assert.equal(readAmount('ehb', '2m'), null);
+
+const guess = (name) => { const g = guessCounter(name); return g && `${g.metric} ${g.target}`; };
+assert.equal(guess('4M Cooking XP'), 'cooking 4000000');
+assert.equal(guess('750k Runecraft experience'), 'runecrafting 750000');
+assert.equal(guess('2.5M Mining XP'), 'mining 2500000');
+assert.equal(guess('Earn 80 EHB'), 'ehb 80');
+for (const other of ['The Challenge Mode Experience', '3 Dragon axes', '4M coins', 'Any skilling pet', null]) {
+  assert.equal(guess(other), null, String(other));
+}
+
+const now = Date.parse('2026-12-29T12:00:00Z');
+const read = (min) => new Date(now - min * 60000).toISOString();
+assert.equal(myAccountNote([], now).tone, 'warn');
+assert.match(myAccountNote([{ rsn: 'A', problem: 'Not on the hiscores.' }], now).text, /^A: Not on/);
+assert.equal(myAccountNote([{ rsn: 'A', asking: true }], now).tone, 'busy');
+assert.match(myAccountNote([{ rsn: 'A', read_at: read(5) }, { rsn: 'B', read_at: read(130) }], now).text, /2 h ago/);
+assert.equal(myAccountNote([{ rsn: 'A', read_at: null }], now), null);
+
+const tile = { id: 't' };
+const view = { tiles: [tile, { id: 'u' }], regions: new Map([['x', { tiles: [tile] }]]) };
+assert.equal(withCounters(view, null), view);
+const counted = withCounters(view, { tiles: [{ tile_id: 't', gained: 1 }] });
+assert.equal(counted.tiles[0].counter.gained, 1);
+assert.equal(counted.tiles[1].counter, undefined);
+assert.equal(counted.regions.get('x').tiles[0].counter.gained, 1);
+
+console.log('xp tiles: all checks passed');
