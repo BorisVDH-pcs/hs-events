@@ -1,5 +1,5 @@
-// A practice game of Region Bingo: made-up teams, players and tasks, and a
-// stand-in for the server that plays by docs/region-bingo-rules.md. It lives in
+// A practice game of Region Bingo: made-up teams and players on a real event's
+// tiles (boardFrom) or on made-up ones, and a stand-in for the server that plays by docs/region-bingo-rules.md. It lives in
 // memory only (lib/practice.js). The organiser's practice game
 // (components/regions/RegionsPractice.jsx) and the harness
 // (/preview-regions.html) both run on it.
@@ -13,30 +13,56 @@
 import { PRACTICE } from './practice.js';
 import { REGION_TASKS, ruleOf } from './practiceTasks.js';
 import { HOUR, STAGES, practiceGame, practiceTeams, practiceTile } from './practiceGame.js';
-import { REGIONS, needFor, regionByKey, squaresOf } from './regions.js';
+import { REGIONS, boardProblems, needFor, regionAt, regionByKey, squaresOf } from './regions.js';
 
 export { STAGES };
 
 /** A practice event runs five days, and is somewhere in the middle of them. */
 const LENGTH = 120 * HOUR;
-const THRESHOLD = 50;
 const TEAMS = practiceTeams();
 
-const TILES = REGIONS.flatMap((r) => REGION_TASKS[r.key].map(([name, icon, worth, ask], i) => practiceTile(
+const MADE_UP = { name: null, threshold: 50, tiles: REGIONS.flatMap((r) => REGION_TASKS[r.key].map(([name, icon, worth, ask], i) => practiceTile(
   `${PRACTICE}tile-${r.key}-${i}`, { position: squaresOf(r.key)[i], name, icon, worth, region: r.key, ...ruleOf(ask) },
-)));
+))) };
+
+/**
+ * A real event's tiles for a practice game, or null while its board is not
+ * complete. Copies under practice ids: a real id would get past the guard in
+ * lib/practice.js.
+ *
+ *   game     the event
+ *   rows     its tiles (admin_list_tiles)
+ *   worths   its points (admin_tile_worths)
+ */
+export function boardFrom(game, rows, worths) {
+  if (boardProblems(rows).length) return null;
+  const worthAt = new Map(worths.map((w) => [w.position, w.worth]));
+  return {
+    name: game.name,
+    threshold: game.region_threshold,
+    tiles: rows.map((t) => practiceTile(`${PRACTICE}tile-${t.position}`, {
+      position: t.position, name: t.name, icon: t.icon, description: t.description,
+      completion: t.completion, required_evidence: t.required_evidence, per_set: t.per_set,
+      worth: worthAt.get(t.position), region: regionAt(t.position),
+      options: t.options.map(({ id: _real, ...o }) => o),
+    })),
+  };
+}
 const nameOf = (key) => regionByKey.get(key).name;
 
-/** What all teams do together over a whole event. */
-const MOVES = 80;
+/** What all teams do together over a whole event, for every tile on the board. */
+const MOVES_PER_TILE = 1.7;
 
 /**
  * A new practice game, `stage` of the way in (a key of STAGES).
  *
+ *   board     a real event's tiles (boardFrom); made-up ones without
  *   random    () => 0..1, so a test can play the same game twice
  *   urlFor    (file) => something an <img> can show; the file itself is not kept
  */
-export function createPractice({ stage = 'random', random = Math.random, urlFor = () => null } = {}) {
+export function createPractice({ stage = 'random', board: played = null, random = Math.random, urlFor = () => null } = {}) {
+  const { threshold: THRESHOLD, tiles: TILES } = played ?? MADE_UP;
+  const MOVES = Math.round(TILES.length * MOVES_PER_TILE);
   const unlocks = new Map(TEAMS.map((t) => [t.id, []]));
   const core = practiceGame({
     mode: 'regions', game: { region_threshold: THRESHOLD }, teams: TEAMS, tiles: TILES,

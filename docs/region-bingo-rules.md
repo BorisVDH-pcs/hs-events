@@ -199,7 +199,10 @@ Following "Adding another mode" in [multi-game-plan.md](multi-game-plan.md):
   practice game plays it too, with **Finish a whole region**.
 - **Practice game**: Events → **Practise a game** opens the players' screen on
   a made-up game, at a random point, for admins and Region
-  Bingo moderators only. It lives in the page (`web/src/lib/regionsPractice.js`): nothing
+  Bingo moderators only. It has the tiles, points and threshold of the newest
+  Region Bingo that is not over, read each time it is opened, and made-up ones
+  when no board is complete. Never copy those tiles into this public
+  repository: unopened regions are secret. It lives in the page (`web/src/lib/regionsPractice.js`): nothing
   is sent, saved or announced. `web/src/lib/practice.js` says what stops it. A
   change to the rules above has to be made there too.
 - **Celebrations** (`lib/regionMoments.js`, `RegionMoments.jsx`,

@@ -12,6 +12,7 @@
 .practice-bar p { flex: 1; min-width: 0; margin: 0; }
 .practice-bar b { margin-right: .4rem; color: var(--gold); }
 .practice-bar button { min-height: 40px; padding: .3rem .9rem; }
+.practice-bar select { width: auto; }
 
 .practice-side h2 { margin: 0 0 .8rem; }
 .practice-controls h3 { margin: 1.1rem 0 .45rem; color: var(--label-2); font-size: var(--t-footnote); font-weight: 600; }
