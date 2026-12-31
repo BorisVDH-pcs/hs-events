@@ -93,11 +93,11 @@ assert.match(section, /if \(tokens === undefined \|\| tokens === null\) return n
 const lib = readFileSync(new URL('../src/lib/supabase.js', import.meta.url), 'utf8');
 assert.match(lib, /if \(isMissingFunction\(error\)\) return null;/, 'pluginTokens() answers null for a missing function');
 // The Dink settings that stop drops arriving, named as Dink names them.
-assert.match(section, /<strong>Min Loot value<\/strong> and <strong>Screenshot Min Value<\/strong> at 0/,
+assert.match(section, /\['Min Loot value', '0'\], \['Screenshot Min Value', '0'\]/,
   'the steps say to leave both minimums at 0');
-assert.match(section, /<strong>Loot Webhook Override<\/strong> and <strong>Pet Webhook\s+Override<\/strong>/,
+assert.match(section, /<strong>Loot Webhook Override<\/strong> or <strong>Pet Webhook\s+Override<\/strong>/,
   'and name both overrides');
-assert.match(section, /add yours there too, on a\s+new line/, 'a link already in an override gets ours under it');
+assert.match(section, /add yours there too, on a new line/, 'a link already in an override gets ours under it');
 assert.match(section, /If it is empty, leave it empty/, 'and an empty one stays empty');
 // The steps are there with a new link and without one, never twice.
 assert.equal(section.match(/<DinkSteps \/>/g).length, 2);

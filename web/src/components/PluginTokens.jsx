@@ -6,32 +6,66 @@ import {
   MAX_TOKENS, MAX_TOKEN_LABEL, tokenLabelClean, tokenLabelError, tokenMadeText, tokenUsedText,
 } from '../lib/pluginTokens.js';
 
-/** What to set in Dink. In the box with a new link, and below the form otherwise. */
+/** One step of a setup: a number, or a tick once the site knows it is done. */
+export function SetupStep({ title, done = false, children }) {
+  return (
+    <li className={done ? 'done' : undefined}>
+      <h4>{title}</h4>
+      {children}
+    </li>
+  );
+}
+
+// The settings that matter, named and grouped as Dink names them. A drop under
+// Min Loot value is never sent; under Screenshot Min Value it comes without
+// the screenshot it needs (DinkPluginConfig).
+const SETTINGS = [
+  ['Loot', [['Enable loot', 'On'], ['Send Image', 'On'], ['Min Loot value', '0'], ['Screenshot Min Value', '0']]],
+  ['Pets', [['Enable pets', 'On'], ['Send Image', 'On']]],
+];
+
+/** The two steps done in Dink itself, for a list of SetupSteps. */
 export function DinkSteps() {
   return (
-    <ol className="token-once-steps">
-      <li>
-        In Dink&apos;s settings, paste your link into
-        {' '}<strong>Primary Webhook URLs</strong>, on a new line.
-      </li>
-      {/* From Dink's own code (BaseNotifier): an override that holds
-          anything replaces the primary list for that kind of drop, and
-          every box takes one link per line. */}
-      <li>
-        Look at <strong>Loot Webhook Override</strong> and <strong>Pet Webhook
-        Override</strong>. If there is already a link in one, add yours there too, on a
-        new line under it. If it is empty, leave it empty.
-      </li>
-      <li>
-        Turn on <strong>Enable loot</strong> and <strong>Enable pets</strong>,
-        with <strong>Send Image</strong> on for both.
-      </li>
-      {/* DinkPluginConfig: a drop under the first is never sent, under the
-          second it comes without the screenshot it needs. */}
-      <li>
-        Keep <strong>Min Loot value</strong> and <strong>Screenshot Min Value</strong> at 0.
-      </li>
-    </ol>
+    <>
+      <SetupStep title="Paste it in Dink">
+        <p>Open Dink&apos;s settings and paste your link into <strong>Primary Webhook URLs</strong>, on a new line.</p>
+        {/* From Dink's own code (BaseNotifier): an override that holds
+            anything replaces the primary list for that kind of drop, and
+            every box takes one link per line. */}
+        <p className="setup-note">
+          Is there already a link in <strong>Loot Webhook Override</strong> or <strong>Pet Webhook Override</strong>?
+          {' '}Then add yours there too, on a new line. If it is empty, leave it empty.
+        </p>
+      </SetupStep>
+      <SetupStep title="Check these settings">
+        <div className="setup-settings">
+          {SETTINGS.map(([group, rows]) => (
+            <dl key={group}>
+              <div className="setup-group">{group}</div>
+              {rows.map(([name, value]) => (
+                <div key={name}><dt>{name}</dt><dd className={value === 'On' ? 'on' : undefined}>{value}</dd></div>
+              ))}
+            </dl>
+          ))}
+        </div>
+      </SetupStep>
+    </>
+  );
+}
+
+/** A link just made: the only time it is on screen. */
+export function FreshLink({ url, copied, onCopy }) {
+  return (
+    <>
+      <div className="token-once-link">
+        <input readOnly value={url} aria-label="Your Dink link" onFocus={(e) => e.target.select()} />
+        <button type="button" onClick={onCopy}>{copied ? 'Copied ✓' : 'Copy'}</button>
+      </div>
+      <p className="setup-note">
+        You only see this link once. Keep it to yourself: anyone who has it can hand in drops as you.
+      </p>
+    </>
   );
 }
 
@@ -136,18 +170,10 @@ export default function PluginTokens({ hidden = false, onAvailable, onDemo = nul
       {fresh && (
         <div className="token-once" role="status">
           <p className="token-once-title">
-            {fresh.name}: your Dink link, shown only this once
+            {fresh.name}: your Dink link
           </p>
-          <div className="token-once-link">
-            <input
-              readOnly
-              value={fresh.url}
-              aria-label="Your Dink link"
-              onFocus={(e) => e.target.select()}
-            />
-            <button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-          </div>
-          <DinkSteps />
+          <FreshLink url={fresh.url} copied={copied} onCopy={copy} />
+          <ol className="setup-steps"><DinkSteps /></ol>
           <p className="muted">
             Drops count for tiles your team has opened, on your own RuneScape names, not on
             Leagues worlds. Lost the link? Revoke it and make a new one.
@@ -237,7 +263,7 @@ export default function PluginTokens({ hidden = false, onAvailable, onDemo = nul
       {!fresh && (
         <div className="dink-steps">
           <h3>Setting up Dink</h3>
-          <DinkSteps />
+          <ol className="setup-steps"><DinkSteps /></ol>
           {tokens.length > 0 && (
             <p className="muted">
               Made your link earlier? Copy it from the box in Dink where you pasted it.
