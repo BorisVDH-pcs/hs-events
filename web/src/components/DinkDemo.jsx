@@ -3,7 +3,7 @@ import {
   addAccount, dinkDemoOpen, dinkDemoReady, dinkDemoStart, dinkDemoState, makePluginToken, pluginDinkUrl,
 } from '../lib/supabase.js';
 import { demoProblem, demoTasks, readyOrder, readyWords } from '../lib/dinkDemo.js';
-import { DinkSteps } from './PluginTokens.jsx';
+import { DinkSteps, FreshLink, SetupStep } from './PluginTokens.jsx';
 import TileIcon from './TileIcon.jsx';
 
 const LOOK_MS = 5000;
@@ -86,44 +86,42 @@ function Mine({ uid, onAccounts, accountsOpen }) {
   }
 
   const setup = (
-    <>
-      <p className="muted">No Dink yet? In RuneLite, open the Plugin Hub, search for Dink and install it.</p>
-      {demo.names.length > 0 ? (
-        <p>RuneScape name: <strong>{demo.names.join(', ')}</strong></p>
-      ) : (
-        <div className="dink-demo-ask">
-          <p>First add the RuneScape name you play on.</p>
-          <button type="button" onClick={onAccounts}>Add my name</button>
-        </div>
-      )}
-      {fresh ? (
-        <div className="token-once" role="status">
-          <p className="token-once-title">Your Dink link, shown only this once</p>
-          <div className="token-once-link">
-            <input readOnly value={fresh} aria-label="Your Dink link" onFocus={(e) => e.target.select()} />
-            <button type="button" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-          </div>
-          <p className="muted">Keep it to yourself: anyone who has it can hand in drops as you.</p>
-        </div>
-      ) : demo.link ? (
-        <div className="dink-demo-ask">
-          <p>
-            You already have a link. It is in Dink, in the box where you pasted it. Lost it? Make a new one.
-          </p>
-          <button type="button" className="ghost" disabled={busy} onClick={makeLink}>Make a new link</button>
-        </div>
-      ) : (
-        <button type="button" disabled={busy} onClick={makeLink}>Make my link</button>
-      )}
+    <ol className="setup-steps">
+      <SetupStep title="Your RuneScape name" done={demo.names.length > 0}>
+        {demo.names.length > 0 ? <p>{demo.names.join(', ')}</p> : (
+          <>
+            <p>Add the name you play on.</p>
+            <button type="button" onClick={onAccounts}>Add my name</button>
+          </>
+        )}
+      </SetupStep>
+      <SetupStep title="Install Dink" done={Boolean(last)}>
+        <p>In RuneLite, open the <strong>Plugin Hub</strong>, search for Dink and install it.</p>
+      </SetupStep>
+      <SetupStep title={fresh ? 'Copy your link' : 'Your link'} done={Boolean(demo.link) && !fresh}>
+        {fresh ? <FreshLink url={fresh} copied={copied} onCopy={copy} /> : demo.link ? (
+          <>
+            <p>You made one already. It is in Dink, where you pasted it.</p>
+            <button type="button" className="setup-quiet" disabled={busy} onClick={makeLink}>
+              Lost it? Make a new one
+            </button>
+          </>
+        ) : (
+          <>
+            <p>It tells Dink where to send your drops.</p>
+            <button type="button" disabled={busy} onClick={makeLink}>Make my link</button>
+          </>
+        )}
+      </SetupStep>
       <DinkSteps />
-    </>
+    </ol>
   );
 
   return (
     <>
       <p className="muted">
         {done ? 'Your drops arrive as they should. You are ready for the next event.'
-          : 'Set up Dink, kill a few cows and chickens, and see your drops arrive. Nothing here counts for an event.'}
+          : 'Set up Dink once, then kill a few cows and chickens to see your drops arrive. Nothing here counts for an event.'}
       </p>
       {error && <p className="error">{error}</p>}
 
@@ -175,15 +173,15 @@ function Mine({ uid, onAccounts, accountsOpen }) {
           </ul>
         </div>
       ) : !done && (
-        <div className="card">
-          <h3>Nothing arrives?</h3>
+        <details className="card">
+          <summary>Nothing arrives?</summary>
           <ol className="token-once-steps">
             <li>Is there another link in <strong>Loot Webhook Override</strong>? Add yours under it.</li>
             <li>Is <strong>Enable loot</strong> on?</li>
             <li>Is <strong>Min Loot value</strong> 0?</li>
+            <li>Did you wait a few seconds? This page looks for new drops by itself.</li>
           </ol>
-          <p className="muted">This page looks for new drops by itself, every few seconds.</p>
-        </div>
+        </details>
       )}
 
       {last && (
@@ -193,8 +191,7 @@ function Mine({ uid, onAccounts, accountsOpen }) {
         </details>
       )}
       <p className="muted">
-        Pets are too rare to try here, so check that <strong>Enable pets</strong> is on.
-        {' '}You play on mobile? Then you have no Dink: hand in your screenshots on the site.
+        Playing on mobile? There is no Dink there: hand in your screenshots on the site.
       </p>
       {done && (
         <button type="button" className="ghost" disabled={busy} onClick={() => run(() => dinkDemoStart(true))}>

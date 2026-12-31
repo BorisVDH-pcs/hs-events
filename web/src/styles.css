@@ -8876,6 +8876,46 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .health-list button { flex: none; min-height: 44px; }
 .push-settings { min-height: 9rem; }
 
+/* ---- setup steps (PluginTokens.jsx, DinkDemo.jsx): a numbered line down the
+   side, one thing to do beside each number ---- */
+.setup-steps { margin: 0; padding: 0; list-style: none; counter-reset: setup; }
+.setup-steps > li {
+  position: relative; counter-increment: setup;
+  display: grid; justify-items: start; gap: var(--s-2);
+  padding: .2rem 0 var(--s-6) 2.9rem;
+}
+.setup-steps > li:last-child { padding-bottom: 0; }
+.setup-steps > li::before {
+  content: counter(setup); position: absolute; left: 0; top: 0;
+  display: grid; place-items: center; width: 1.85rem; height: 1.85rem; border-radius: 50%;
+  background: var(--fill); color: var(--text); font-size: var(--t-footnote); font-weight: 600;
+}
+.setup-steps > li.done::before { content: '✓'; background: rgba(48, 209, 88, .18); color: var(--strike-lit); }
+.setup-steps > li:not(:last-child)::after {
+  content: ''; position: absolute; left: .9rem; top: 2.3rem; bottom: .35rem; width: 1px; background: var(--line);
+}
+.setup-steps h4 { margin: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.45; color: var(--text); }
+.setup-steps p { margin: 0; font-size: .9375rem; line-height: 1.5; color: var(--label-2); }
+.setup-steps p strong { color: var(--text); font-weight: 600; }
+.setup-steps .token-once-link { width: 100%; }
+.setup-steps .setup-note, .token-once .setup-note { font-size: var(--t-footnote); color: var(--label-2); }
+.setup-steps button.setup-quiet {
+  padding: .3rem 0; border: 0; background: none; color: var(--gold-lit); font-size: var(--t-footnote); font-weight: 500;
+}
+.setup-settings {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--s-3); width: 100%;
+}
+.setup-settings dl {
+  align-self: start; margin: 0; padding: .3rem .9rem; border-radius: var(--r-md); background: var(--fill-3);
+  font-size: var(--t-footnote);
+}
+.setup-settings dl > div { display: flex; justify-content: space-between; gap: var(--s-3); padding: .5rem 0; }
+.setup-settings dl > div + div:not(:nth-child(2)) { border-top: 1px solid var(--line); }
+.setup-settings .setup-group { padding-bottom: 0; color: var(--label-3); }
+.setup-settings dt { color: var(--text); }
+.setup-settings dd { margin: 0; font-weight: 600; color: var(--text); }
+.setup-settings dd.on { color: var(--strike-lit); }
+
 /* ---- the Dink demo (DinkDemo.jsx) ---- */
 .dink-demo { max-width: 46rem; margin: 0 auto; display: grid; gap: var(--s-4); }
 .dink-demo > div { display: grid; gap: var(--s-4); }
@@ -8885,8 +8925,9 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .dink-demo .card { display: grid; gap: var(--s-3); margin: 0; }
 .dink-demo .card button { justify-self: start; }
 .dink-demo-problem { border-color: var(--gold-dim); }
-.dink-demo-ask { display: grid; gap: var(--s-2); }
 .dink-demo details.card:not([open]) { gap: 0; }
+.dink-demo details[open] > summary { margin-bottom: var(--s-4); }
+.dink-demo-setup > h3 { margin-bottom: var(--s-3); font-size: var(--t-title3); }
 .dink-demo summary { font-weight: 600; cursor: pointer; }
 .dink-demo-count { font-size: var(--t-title3); }
 .dink-demo-tasks {
