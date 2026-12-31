@@ -8875,3 +8875,51 @@ button.buyin-line:hover .buyin-chevron { color: var(--gold); }
 .health-what pre { max-height: 14rem; overflow: auto; font-size: .75rem; white-space: pre-wrap; }
 .health-list button { flex: none; min-height: 44px; }
 .push-settings { min-height: 9rem; }
+
+/* ---- the Dink demo (DinkDemo.jsx) ---- */
+.dink-demo { max-width: 46rem; margin: 0 auto; display: grid; gap: var(--s-4); }
+.dink-demo > div { display: grid; gap: var(--s-4); }
+.dink-demo > div[hidden] { display: none; }
+.dink-demo h2, .dink-demo h3, .dink-demo p { margin: 0; }
+.dink-demo > h2 { font-size: var(--t-title1); color: var(--text); text-transform: none; }
+.dink-demo .card { display: grid; gap: var(--s-3); margin: 0; }
+.dink-demo .card button { justify-self: start; }
+.dink-demo-problem { border-color: var(--gold-dim); }
+.dink-demo-ask { display: grid; gap: var(--s-2); }
+.dink-demo details.card:not([open]) { gap: 0; }
+.dink-demo summary { font-weight: 600; cursor: pointer; }
+.dink-demo-count { font-size: var(--t-title3); }
+.dink-demo-tasks {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--s-3);
+  margin: 0; padding: 0; list-style: none;
+}
+.dink-demo-tasks li {
+  position: relative; display: grid; align-content: start; gap: .15rem;
+  padding: var(--s-4); border: 1px solid var(--hairline); border-radius: var(--r-xl); background: var(--panel);
+}
+.dink-demo-tasks li.done { border-color: var(--ship-lit); background: rgba(48, 209, 88, .10); }
+.dink-demo-tasks .muted { font-size: var(--t-footnote); }
+.dink-demo-icon { height: 2.75rem; margin-bottom: var(--s-2); }
+.dink-demo-icon img { width: auto; height: 100%; image-rendering: pixelated; }
+.dink-demo-tick, .dink-demo-progress { position: absolute; top: var(--s-4); right: var(--s-4); font-weight: 700; }
+.dink-demo-tick { color: var(--strike); font-size: var(--t-title3); line-height: 1; }
+.dink-demo-progress { color: var(--gold-lit); font-size: var(--t-subhead); font-variant-numeric: tabular-nums; }
+.dink-demo-rows { margin: 0; padding: 0; list-style: none; }
+.dink-demo-rows li {
+  display: flex; justify-content: space-between; gap: var(--s-3);
+  padding: var(--s-3) 0; border-top: 1px solid var(--line);
+}
+.dink-demo-rows li:first-child { border-top: 0; }
+.dink-demo-rows small { display: block; color: var(--label-2); font-size: var(--t-footnote); }
+.dink-demo-rows span:last-child { flex: none; color: var(--label-2); }
+.dink-demo-rows span.ok { color: var(--strike-lit); }
+.dink-demo-rows span.warn { color: var(--gold-lit); }
+.card.dink-demo-open { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.card.dink-demo-open h2 { font-size: var(--t-title2); color: var(--text); text-transform: none; }
+.card.dink-demo-open h2, .card.dink-demo-open p { margin: 0; }
+.home-dink {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4);
+  margin: var(--s-5) 0 0; padding: var(--s-4) var(--s-5);
+  background: var(--panel); border: 1px solid var(--hairline); border-radius: var(--r-xl);
+}
+.home-dink > svg { flex: none; color: var(--gold); }

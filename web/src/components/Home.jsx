@@ -44,7 +44,7 @@ const GameHistory = part(() => import('./GameHistory.jsx'));
  */
 export default function Home({
   games, history, onPick, onSpectate, displayName, onOpenAccounts,
-  accountsOpen = false, onRefresh = null,
+  accountsOpen = false, onRefresh = null, onDinkDemo = null, dinkDemoDone = false,
 }) {
   const { mine, open } = groupGames(games);
   const { current, finished } = splitFinished(mine);
@@ -173,6 +173,18 @@ export default function Home({
             ? 'Nothing running right now — your finished events are under Game history.'
             : 'You are not in anything yet. When an organiser starts an event it will show up here.'}
         </p>
+      )}
+
+      {/* Until it is done; an organiser keeps it, for the list of who is ready. */}
+      {onDinkDemo && (
+        <div className="home-dink">
+          <Icon name={dinkDemoDone ? 'done' : 'play'} size={28} />
+          <div className="home-no-rsn-words">
+            <strong>{dinkDemoDone ? 'Your Dink is ready' : 'Test your Dink'}</strong>
+            <span>{dinkDemoDone ? 'See who else is.' : 'Four easy tasks show whether your drops arrive.'}</span>
+          </div>
+          <button type="button" className="ghost" onClick={onDinkDemo}>{dinkDemoDone ? 'Open' : 'Start'}</button>
+        </div>
       )}
 
       {/* ---- Your games ----

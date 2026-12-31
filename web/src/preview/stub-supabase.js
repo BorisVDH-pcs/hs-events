@@ -861,3 +861,14 @@ export function buyinSendStub({ gameId, path, claimed, paidVia, note }) {
   });
   return later(null);
 }
+
+/** The Dink demo, for the App harness (`?dink=new|going|problem|done`). Null: a database without it. */
+export const dinkDemoFixtures = { state: null, ready: [] };
+export const dinkDemoState = () => Promise.resolve(dinkDemoFixtures.state && { ...dinkDemoFixtures.state });
+export const dinkDemoStart = (again = false) => {
+  Object.assign(dinkDemoFixtures.state, { started: true },
+    again ? { done: false, drops: 0, cowhides: 0, chickens: 0, gp: 0, arrived: [] } : {});
+  return Promise.resolve(null);
+};
+export const dinkDemoReady = () => Promise.resolve(dinkDemoFixtures.ready);
+export const dinkDemoOpen = (open) => { dinkDemoFixtures.state.open_to_all = open; return Promise.resolve(null); };

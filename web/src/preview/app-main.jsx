@@ -18,7 +18,7 @@
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../App.jsx';
-import { preview, previewGames, previewSignups } from './stub-supabase.js';
+import { dinkDemoFixtures, preview, previewGames, previewSignups } from './stub-supabase.js';
 import { previewBoardGames, tableFixtures } from './stub-admin.js';
 import { seedBuyins } from './buyin-fixtures.js';
 import { seedRunningGames } from './play-fixtures.js';
@@ -59,6 +59,29 @@ previewSignups.rows = [
     starts_at: null, created_at: ago(2), signups: 6, joined: true,
   },
 ];
+
+// `?dink=new|going|problem|done`: the Dink demo, open to this player at that point.
+const dinkAt = new URLSearchParams(window.location.search).get('dink');
+if (dinkAt) {
+  const drop = (id, items, source, gp, problem = null, rsn = 'Zezima') =>
+    ({ id, at: new Date(Date.now() - (9 - id) * 120000).toISOString(), items, source, gp, problem, rsn });
+  const cow = 'Cowhide, Raw beef, Bones';
+  const going = [
+    drop(4, 'Raw chicken, Bones', 'Chicken', 56), drop(3, cow, 'Cow', 183), drop(2, cow, 'Cow', 183, 'no_screenshot'),
+  ];
+  dinkDemoFixtures.state = {
+    allowed: true, open_to_all: false, started: true, done: dinkAt === 'done', names: ['Zezima'],
+    link: dinkAt === 'new' ? null : { used_at: ago(0) },
+    ...(dinkAt === 'new' ? { drops: 0, cowhides: 0, chickens: 0, gp: 0 }
+      : dinkAt === 'done' ? { drops: 9, cowhides: 6, chickens: 3, gp: 1266 }
+        : { drops: 2, cowhides: 1, chickens: 1, gp: 239 }),
+    arrived: dinkAt === 'new' ? []
+      : dinkAt === 'problem' ? [drop(5, cow, 'Cow', 183, 'unknown_name', 'Zezima Alt'), ...going] : going,
+  };
+  dinkDemoFixtures.ready = [
+    ['ready', 4], ['problem', 1, 'no_screenshot'], ['none', 0], ['link', 0], ['going', 3], ['waiting', 0],
+  ].map(([state, done, problem = null], i) => ({ id: `r${i}`, name: `Player ${i + 1}`, state, done, problem }));
+}
 
 /*
  * `?buyin=1` puts a 25m buy-in on both board events: the bingo not signed up
