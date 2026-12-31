@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { adminAllProfileAccounts } from '../lib/supabase.js';
-import { otherNames } from '../lib/accounts.js';
 import CardHead from './CardHead.jsx';
 import MoreMenu from './MoreMenu.jsx';
 import PasswordResetDialog from './PasswordResetDialog.jsx';
@@ -104,10 +103,13 @@ function Players({ players, busy, confirm, resets, deletions, onOpenLog, onReset
   // name, so "zezima alt" has to find Zezima_Alt. Folded on both sides.
   const fold = (t) => (t ?? '').toLowerCase().replace(/[\s_-]+/g, '');
   const q = fold(query);
+  // What the search hit when the player name alone does not explain it.
+  const foundBy = (p) => (!q || fold(p.display_name).includes(q)
+    ? []
+    : (rsns?.[p.id] ?? []).map((a) => a.rsn).filter((rsn) => fold(rsn).includes(q)));
   const shown = players
     .filter((p) => !filtered || nameless(p))
-    .filter((p) => !q || fold(p.display_name).includes(q)
-      || (rsns?.[p.id] ?? []).some((a) => fold(a.rsn).includes(q)));
+    .filter((p) => fold(p.display_name).includes(q) || foundBy(p).length > 0);
 
   return (
     <section className="card">
@@ -142,10 +144,17 @@ function Players({ players, busy, confirm, resets, deletions, onOpenLog, onReset
         {shown.map((p) => (
           <li key={p.id}>
             <span className="account-who">
-              <strong>{p.display_name}</strong>
-              {nameless(p)
-                ? <span className="account-rsns none">No RuneScape name yet</span>
-                : <OtherNames {...otherNames(p.display_name, rsns?.[p.id])} />}
+              {/* Set or not set, and nothing about which names: those are
+                  under the three dots. Printing only the names that differ
+                  made the players without a line look unlinked. */}
+              <strong>
+                {p.display_name}
+                {rsns?.[p.id]?.length > 0 && (
+                  <span className="account-set" role="img" aria-label="RuneScape name set" title="RuneScape name set">✓</span>
+                )}
+              </strong>
+              {nameless(p) && <span className="account-rsns none">No RuneScape name yet</span>}
+              {foundBy(p).length > 0 && <span className="account-rsns">{foundBy(p).join(', ')}</span>}
             </span>
             <MoreMenu
               label={`More for ${p.display_name}`}
@@ -213,18 +222,6 @@ function Players({ players, busy, confirm, resets, deletions, onOpenLog, onReset
         />
       )}
     </section>
-  );
-}
-
-/** Nothing at all for a player who only plays under the name above it. */
-function OtherNames({ main, alts }) {
-  if (!main && alts.length === 0) return null;
-  return (
-    <span className="account-rsns">
-      {main && <>plays as <b>{main}</b></>}
-      {main && alts.length > 0 && ', '}
-      {alts.length > 0 && `also ${alts.join(', ')}`}
-    </span>
   );
 }
 

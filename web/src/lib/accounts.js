@@ -113,20 +113,3 @@ export function accountStatusShort(account) {
   }
   return { tone: 'ok', text: 'Found on the hiscores.' };
 }
-
-/**
- * The RuneScape names worth printing under a player's name.
- *
- * Most people register under the name they play under, so listing every name
- * prints nearly everybody twice. What is left out is the player name itself.
- * `main` is set when they play under something else, which is the line an
- * organiser is looking for; `alts` is whatever other names they have.
- */
-export function otherNames(displayName, accounts) {
-  const own = rsnKey(displayName);
-  const others = (accounts ?? []).filter((a) => rsnKey(a.rsn) !== own);
-  return {
-    main: others.find((a) => a.is_primary)?.rsn ?? null,
-    alts: others.filter((a) => !a.is_primary).map((a) => a.rsn),
-  };
-}
