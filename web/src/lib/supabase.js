@@ -388,6 +388,25 @@ export const revokePluginToken = (id) =>
 /** What the player pastes into Dink for this token. */
 export const pluginDinkUrl = (token) => dinkUrl(URL, token);
 
+// ---- The Dink demo (supabase/migrations/20261231120000_dink_demo.sql)
+
+/** This player's demo, or null when the database has none yet. */
+export async function dinkDemoState() {
+  const { data, error } = await supabase.rpc('dink_demo_state');
+  if (isMissingFunction(error)) return null;
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/** Start it, or with `again` start over. */
+export const dinkDemoStart = (again = false) => rpc('dink_demo_start', { p_again: again });
+
+/** Every player and how far they are. Organisers only. */
+export const dinkDemoReady = () => rpc('admin_dink_demo_ready');
+
+/** Open the demo to every player, or keep it to organisers. Admins only. */
+export const dinkDemoOpen = (open) => rpc('admin_dink_demo_open', { p_open: open });
+
 /**
  * Which evidence in a game a plugin sent, and what it reported, for the
  * review screen's "Sent by plugin". Organisers and the game's moderators only,

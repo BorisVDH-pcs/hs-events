@@ -268,7 +268,7 @@ function dealShortfall(r) {
 // moderator the games of the modes they run. Hiding a pane is a courtesy,
 // not a lock -- the database refuses the call either way.
 // headerSlot: a place in the site header, where a phone's event switcher goes.
-export default function Admin({ onViewAs, onPractice = null, isAdmin = true, modes = NO_MODES, headerSlot = null } = {}) {
+export default function Admin({ onViewAs, onPractice = null, onDinkDemo = null, isAdmin = true, modes = NO_MODES, headerSlot = null } = {}) {
   const [games, setGames] = useState([]);
   const [teams, setTeams] = useState([]);
   const [profiles, setProfiles] = useState([]);
@@ -1360,6 +1360,16 @@ export default function Admin({ onViewAs, onPractice = null, isAdmin = true, mod
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {onDinkDemo && (
+        <section className="card dink-demo-open">
+          <div>
+            <h2>Dink demo</h2>
+            <p className="muted">Test your own Dink, and see which players are ready.</p>
+          </div>
+          <button type="button" onClick={onDinkDemo}>Open the demo</button>
         </section>
       )}
 

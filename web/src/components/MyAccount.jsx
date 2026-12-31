@@ -29,7 +29,7 @@ import PushSettings from './PushSettings.jsx';
  * their alts, and a settings screen should not publish them. The primary name
  * is as public as it always was, through profiles.
  */
-export default function MyAccount({ profileId, onClose, page = 'names' }) {
+export default function MyAccount({ profileId, onClose, page = 'names', onDemo = null }) {
   const [accounts, setAccounts] = useState(null);
   const [rsn, setRsn] = useState('');
   const [busy, setBusy] = useState(false);
@@ -220,7 +220,7 @@ export default function MyAccount({ profileId, onClose, page = 'names' }) {
         </div>
 
         {/* Renders nothing until the database has plugin tokens. */}
-        <PluginTokens hidden={tab !== 'tokens'} onAvailable={setHasTokens} />
+        <PluginTokens hidden={tab !== 'tokens'} onAvailable={setHasTokens} onDemo={onDemo} />
 
         {tab === 'push' && (
           <div role="tabpanel" aria-label="Notifications"><PushSettings profileId={profileId} /></div>

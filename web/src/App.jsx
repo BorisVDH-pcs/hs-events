@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import part from './components/part.jsx';
 import Announcements from './components/Announcements.jsx';
 import {
-  supabase, isSupabaseConfigured, myModeratorModes,
+  supabase, isSupabaseConfigured, dinkDemoState, myModeratorModes,
   gameSignupJoin, gameSignupLeave,
 } from './lib/supabase.js';
 import { useGame } from './hooks/useGame.js';
@@ -38,6 +38,7 @@ import { refreshPush, switchPushOff } from './lib/push.js';
 const Admin = part(() => import('./components/Admin.jsx'));
 const Guide = part(() => import('./components/Guide.jsx'));
 const MyAccount = part(() => import('./components/MyAccount.jsx'));
+const DinkDemo = part(() => import('./components/DinkDemo.jsx'));
 const Players = part(() => import('./components/players/Players.jsx'));
 const Away = part(() => import('./components/fun/Away.jsx'));
 const Unlock = part(() => import('./components/fun/Unlock.jsx'));
@@ -172,6 +173,10 @@ export default function App() {
   // The players, in the place of Home: { id } is one player's page, { id: null }
   // the list of them, null is Home itself. Only read while `home` is true.
   const [players, setPlayers] = useState(null);
+  // The Dink demo, also in the place of Home and only read while `home` is true.
+  // `dink` is what the server says of it: { allowed, done }, null without one.
+  const [demo, setDemo] = useState(false);
+  const [dink, setDink] = useState(null);
 
   // The chosen game, mirrored so the roster refresh can read it without taking
   // it as a dependency -- which would rebuild the refresh on every switch.
@@ -241,7 +246,7 @@ export default function App() {
     // Signed out, or swapped for another player on a shared phone: drop the
     // previous roster rather than briefly offering it to whoever is next.
     if (!uid) {
-      setMyGames([]); setGameId(null); setViewAs(null); setPlaying(false); setHome(true); setPlayers(null);
+      setMyGames([]); setGameId(null); setViewAs(null); setPlaying(false); setHome(true); setPlayers(null); setDemo(false); setDink(null);
       setHistory(undefined);
       return;
     }
@@ -260,6 +265,13 @@ export default function App() {
     listGameHistory().then((rows) => { if (!cancelled) setHistory(rows); });
     return () => { cancelled = true; };
   }, [uid, home]);
+
+  useEffect(() => {
+    if (!uid || demo) return undefined;
+    let cancelled = false;
+    dinkDemoState().then((d) => { if (!cancelled) setDink(d); }, () => {});
+    return () => { cancelled = true; };
+  }, [uid, home, demo]);
 
   // Home's own reload, for when it has just closed an event that ran past its
   // end time (Home.jsx, challenge_tick): the card leaves the lists above and
@@ -330,6 +342,7 @@ export default function App() {
   // The player screen: for players, for an organiser viewing a team, and for
   // an organiser who has stepped into their own game.
   const playerScreen = !isOrganiser || viewing || playingOwn;
+  const atHome = home && !players && !demo;
   // The board itself. `playerScreen` stays a statement about WHO this is --
   // the unseen-event counter in the tab title still wants it while somebody
   // sits on Home, because they are still in the event. This is a statement
@@ -585,6 +598,7 @@ export default function App() {
     setViewAs(null);
     setHome(true);
     setPlayers(null);
+    setDemo(false);
     window.scrollTo({ top: 0 });
     // Home is drawn from `myGames`, and the screen being left is exactly where
     // that list goes stale. Signing up for a challenge is ChallengeGame's own
@@ -605,6 +619,17 @@ export default function App() {
     setViewAs(null);
     setHome(true);
     setPlayers({ id, fresh });
+    setDemo(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  function openDinkDemo() {
+    resetBoardState();
+    setViewAs(null);
+    setAccountsOpen(false);
+    setHome(true);
+    setPlayers(null);
+    setDemo(true);
     window.scrollTo({ top: 0 });
   }
 
@@ -733,7 +758,7 @@ export default function App() {
 
             The subtitle still follows the game on screen; the console is every
             game, and Home is none of them. */}
-        {home && !players ? (
+        {atHome ? (
           <Wordmark mode={null} />
         ) : (
           <button type="button" className="home-link" onClick={goHome} aria-label="Home">
@@ -790,7 +815,7 @@ export default function App() {
             <button className="ghost console-wide" onClick={playMine}>Play my game</button>
           )}
           {/* Where the rail is not: it has Home on it. */}
-          {!consoleScreen && (!home || players) && (
+          {!consoleScreen && !atHome && (
             <button className="ghost player-wide player-home" onClick={goHome}>Home</button>
           )}
           {!consoleScreen && !players && (
@@ -807,7 +832,7 @@ export default function App() {
             label="Your menu"
             title={displayName || 'Signed in'}
             items={[
-              (!home || players) && { key: 'home', label: 'Home', onSelect: goHome },
+              !atHome && { key: 'home', label: 'Home', onSelect: goHome },
               { key: 'players', label: 'Players', onSelect: () => openPlayers() },
               showBoard && { key: 'guide', label: 'How to Play', onSelect: openGuide },
               consoleScreen && canPlay && { key: 'play', label: 'Play my game', onSelect: playMine },
@@ -838,6 +863,7 @@ export default function App() {
           <MyAccount
             profileId={uid}
             page={accountsOpen === 'push' ? 'push' : undefined}
+            onDemo={dink?.allowed && !(home && demo) ? openDinkDemo : null}
             onClose={() => setAccountsOpen(false)}
           />
         </Suspense>
@@ -854,7 +880,7 @@ export default function App() {
       <div className="app-split">
       {!consoleScreen && (
         <SideNav
-          atHome={home && !players}
+          atHome={atHome}
           atPlayers={home && Boolean(players)}
           onPlayers={() => openPlayers()}
           gameName={practice ? 'Practice game' : inGame?.name ?? null}
@@ -894,7 +920,16 @@ export default function App() {
         </Suspense>
       )}
 
-      {home && !players && (
+      {home && demo && (
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <DinkDemo
+            uid={uid} isOrganiser={isOrganiser} isAdmin={isAdmin}
+            onAccounts={() => setAccountsOpen(true)} accountsOpen={Boolean(accountsOpen)}
+          />
+        </Suspense>
+      )}
+
+      {atHome && (
         <Home
           games={myGames}
           history={history}
@@ -904,6 +939,8 @@ export default function App() {
           onOpenAccounts={() => setAccountsOpen(true)}
           accountsOpen={Boolean(accountsOpen)}
           onRefresh={refreshHome}
+          onDinkDemo={dink?.allowed && (!dink.done || isOrganiser) ? openDinkDemo : null}
+          dinkDemoDone={dink?.done === true}
         />
       )}
 
@@ -940,7 +977,7 @@ export default function App() {
       {isOrganiser && (
         <div hidden={viewing || playingOwn || home || Boolean(practice)}>
           <Suspense fallback={<p className="muted">Loading the console…</p>}>
-            <Admin onViewAs={enterView} onPractice={startPractice} isAdmin={isAdmin} modes={modModes} headerSlot={headerSlot} />
+            <Admin onViewAs={enterView} onPractice={startPractice} onDinkDemo={dink?.allowed ? openDinkDemo : null} isAdmin={isAdmin} modes={modModes} headerSlot={headerSlot} />
           </Suspense>
         </div>
       )}
@@ -1250,7 +1287,7 @@ export default function App() {
 
       {!consoleScreen && (
         <PlayerBar
-          on={home ? (players ? 'players' : 'home') : suggesting ? null : view}
+          on={home ? (players ? 'players' : demo ? null : 'home') : suggesting ? null : view}
           hasGame={hasGame}
           hasViews={hasViews}
           boardLabel={isChallenge ? 'Event' : 'Board'}

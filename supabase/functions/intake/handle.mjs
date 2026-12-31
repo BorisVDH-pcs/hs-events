@@ -55,17 +55,25 @@ export async function handleDink({ token, payloadText, image }, deps) {
   // is not a 2xx, three times by default, after 2, 4 and 8 seconds
   // (DiscordMessageHandler), so a 401 or 400 is retried too; that only costs
   // three calls.
-  if (!drop.ok) return { status: 200, outcome: 'ignored', reason: drop.reason };
+  if (!drop.ok) {
+    // A level or a quest says the link works; the demo says what is missing.
+    if (drop.reason === 'not_a_drop') await noteForDemo(deps, token, payloadText, image, { problem: 'not_loot' });
+    return { status: 200, outcome: 'ignored', reason: drop.reason };
+  }
+  const refuse = async (reason) => {
+    await noteForDemo(deps, token, payloadText, image, { drop, problem: reason });
+    return { status: 200, outcome: 'ignored', reason };
+  };
   // Decided by Boris, 2026-11-21: a drop on a Leagues or other seasonal world
-  // does not count. Refused before the database is asked, so it costs nothing.
-  if (drop.seasonal) return { status: 200, outcome: 'ignored', reason: 'seasonal_world' };
-  if (!image) return { status: 200, outcome: 'ignored', reason: 'no_screenshot' };
-  if (!(image.type in IMAGE_TYPES)) return { status: 200, outcome: 'ignored', reason: 'screenshot_type' };
+  // does not count. Refused before anything is matched.
+  if (drop.seasonal) return refuse('seasonal_world');
+  if (!image) return refuse('no_screenshot');
+  if (!(image.type in IMAGE_TYPES)) return refuse('screenshot_type');
   // Over the bucket's limit: only a PNG as Dink writes it can be made smaller
   // (shrink.mjs). Checked from its header alone, before anything is asked.
   const tooBig = image.bytes.length > MAX_BYTES;
   if (tooBig && (image.type !== 'image/png' || image.bytes.length > MAX_SHRINK_INPUT || !canShrink(image.bytes))) {
-    return { status: 200, outcome: 'ignored', reason: 'screenshot_too_large' };
+    return refuse('screenshot_too_large');
   }
 
   let match;
@@ -78,6 +86,7 @@ export async function handleDink({ token, payloadText, image }, deps) {
     throw e;
   }
   // From here on the database has accepted the token.
+  if (match.demo) await noteForDemo(deps, token, payloadText, image, { drop });
   if (!match.account_ok) return { status: 200, outcome: 'ignored', reason: 'unknown_account', tokenChecked: true };
 
   // GP tiles count what a drop was worth, whatever it was: the price Dink sends
@@ -198,6 +207,27 @@ export async function handleDink({ token, payloadText, image }, deps) {
     results,
     ...(resized ? { resized } : {}),
   };
+}
+
+/**
+ * Tells the Dink demo what arrived (20261231120000_dink_demo.sql). The
+ * database keeps it only for a player who opened the demo. Whatever goes wrong
+ * here must never cost a player a drop in a real event, so it is only logged.
+ */
+async function noteForDemo(deps, token, payloadText, image, { drop = null, problem = null }) {
+  try {
+    await deps.rpc('dink_demo_note', {
+      p_token: token,
+      p_rsn: drop?.rsn ?? null,
+      p_dedupe: await dedupeKey(payloadText, image?.bytes ?? new Uint8Array()),
+      p_problem: problem,
+      p_from: drop?.from ?? null,
+      p_items: (drop?.items ?? []).map((it) => (
+        { name: it.name, quantity: it.quantity, value: (it.priceEach ?? 0) * it.quantity })),
+    });
+  } catch (e) {
+    console.error('demo note failed:', e.message);
+  }
 }
 
 /**

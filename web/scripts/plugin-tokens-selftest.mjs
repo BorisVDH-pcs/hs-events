@@ -86,14 +86,15 @@ assert.match(tokenMadeText('2025-03-04T12:00:00Z', now), /2025/, 'the year when 
 // Read from the source rather than rendered: the repo has no DOM for its tests.
 
 const account = readFileSync(new URL('../src/components/MyAccount.jsx', import.meta.url), 'utf8');
-assert.match(account, /<PluginTokens hidden=\{tab !== 'tokens'\} onAvailable=\{setHasTokens\} \/>/, 'My Account shows the section');
+assert.match(account, /<PluginTokens hidden=\{tab !== 'tokens'\} onAvailable=\{setHasTokens\} onDemo=\{onDemo\} \/>/, 'My Account shows the section');
 const section = readFileSync(new URL('../src/components/PluginTokens.jsx', import.meta.url), 'utf8');
 assert.match(section, /if \(tokens === undefined \|\| tokens === null\) return null;/,
   'no section until the first answer, and none at all without plugin tokens');
 const lib = readFileSync(new URL('../src/lib/supabase.js', import.meta.url), 'utf8');
 assert.match(lib, /if \(isMissingFunction\(error\)\) return null;/, 'pluginTokens() answers null for a missing function');
 // The Dink settings that stop drops arriving, named as Dink names them.
-assert.match(section, /<strong>Min Loot value<\/strong> at 0/, 'the steps say to leave the minimum at 0');
+assert.match(section, /<strong>Min Loot value<\/strong> and <strong>Screenshot Min Value<\/strong> at 0/,
+  'the steps say to leave both minimums at 0');
 assert.match(section, /<strong>Loot Webhook Override<\/strong> and <strong>Pet Webhook\s+Override<\/strong>/,
   'and name both overrides');
 assert.match(section, /add yours there too, on a\s+new line/, 'a link already in an override gets ours under it');

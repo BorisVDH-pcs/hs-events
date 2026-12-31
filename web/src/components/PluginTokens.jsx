@@ -7,7 +7,7 @@ import {
 } from '../lib/pluginTokens.js';
 
 /** What to set in Dink. In the box with a new link, and below the form otherwise. */
-function DinkSteps() {
+export function DinkSteps() {
   return (
     <ol className="token-once-steps">
       <li>
@@ -26,9 +26,10 @@ function DinkSteps() {
         Turn on <strong>Enable loot</strong> and <strong>Enable pets</strong>,
         with <strong>Send Image</strong> on for both.
       </li>
-      {/* DinkPluginConfig: a drop under the minimum is never sent. */}
+      {/* DinkPluginConfig: a drop under the first is never sent, under the
+          second it comes without the screenshot it needs. */}
       <li>
-        Keep <strong>Min Loot value</strong> at 0.
+        Keep <strong>Min Loot value</strong> and <strong>Screenshot Min Value</strong> at 0.
       </li>
     </ol>
   );
@@ -52,7 +53,7 @@ function DinkSteps() {
  *
  * It stays mounted behind the other tab: a new link is shown only once.
  */
-export default function PluginTokens({ hidden = false, onAvailable }) {
+export default function PluginTokens({ hidden = false, onAvailable, onDemo = null }) {
   const [tokens, setTokens] = useState(undefined);
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -230,6 +231,9 @@ export default function PluginTokens({ hidden = false, onAvailable }) {
 
       {/* Always here, for a link made earlier too. While a new link is on
           screen they sit in its box instead, so they never show twice. */}
+      {onDemo && (
+        <div className="row"><button className="ghost" onClick={onDemo}>Test it in the Dink demo</button></div>
+      )}
       {!fresh && (
         <div className="dink-steps">
           <h3>Setting up Dink</h3>
