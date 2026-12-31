@@ -2400,7 +2400,7 @@ label {
 .account-who { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
 .account-who strong { font-size: .9375rem; font-weight: 600; }
 .account-rsns { font-size: var(--t-footnote); line-height: var(--lh-snug); color: var(--label-2); }
-.account-rsns b { font-weight: 500; color: var(--text); }
+.account-set { margin-left: .4rem; color: var(--strike); font-size: .8125rem; }
 /* Worth seeing at a glance: nothing this player enters can be matched on the
    hiscores until they add one. */
 .account-rsns.none { color: #ff9f0a; }
